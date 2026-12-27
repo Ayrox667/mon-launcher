@@ -1,7 +1,7 @@
 {
   "name": "game-launcher",
   "productName": "Launcher",
-  "version": "0.22.0",
+  "version": "0.24.0",
   "description": "Launcher de jeu",
   "author": "Launcher",
   "private": true,
@@ -37,6 +37,7 @@
       "icon": "build/icon.png",
       "extendInfo": {
         "NSDesktopFolderUsageDescription": "Pour créer les raccourcis sur ton bureau.",
+        "NSDownloadsFolderUsageDescription": "Pour trouver le fichier que Claude te donne.",
         "NSDocumentsFolderUsageDescription": "Pour ranger tes sauvegardes et tes jeux créés.",
         "NSFileProviderDomainUsageDescription": "Pour partager ton launcher entre tes ordinateurs."
       }
