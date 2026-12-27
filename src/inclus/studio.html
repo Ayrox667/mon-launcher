@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Mon Studio Pixel</title>
+<style>
+:root { color-scheme: dark; --ink: #0f1215; --panel: #191d22; --raise: #242a31; --line: #323941; --text: #eceff1; --muted: #9ea8b1; --main: #eceff1; --on-main: #14181c; --bad: #ff9d8a; --good: #86d6a3; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; overflow: hidden; color: var(--text); background: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; user-select: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: var(--raise); border-radius: 8px; height: 36px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+button:hover:enabled { background: #303841; } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--main); color: var(--on-main); font-weight: 600; } button.main:hover:enabled { background: #fff; }
+button.flat { background: none; color: var(--muted); } button.flat:hover:enabled { color: var(--text); background: none; }
+button.on { background: var(--main); color: var(--on-main); }
+input:not([type=color], [type=checkbox], [type=range]), select, textarea { background: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+textarea { resize: none; user-select: text; }
+:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+input[type=color] { width: 44px; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+input[type=range], input[type=checkbox] { accent-color: var(--main); }
+label { display: inline-flex; align-items: center; gap: 8px; }
+h1 { font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; } h2 { font-size: 19px; font-weight: 650; }
+#home { height: 100%; overflow-y: auto; padding: 44px max(32px, calc(50vw - 480px)) 40px; }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; } .top h1 { margin-right: auto; }
+#docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.doc { background: var(--panel); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.doc .open { height: auto; background: none; border-radius: 0; padding: 0; text-align: left; flex: 1; white-space: normal; } .doc .open:hover { background: var(--raise); }
+.doc .view { height: 130px; display: grid; place-items: center; background: #0b0d10; overflow: hidden; } .doc canvas { image-rendering: pixelated; max-width: 100%; max-height: 112px; }
+.doc b, .doc small { display: block; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .doc b { margin-top: 12px; font-weight: 600; } .doc small { color: var(--muted); margin-bottom: 4px; font-size: 13px; }
+.doc div.acts { display: flex; padding: 0 4px 6px; } .doc .acts button { height: 30px; padding: 0 10px; font-size: 13px; }
+.empty { grid-column: 1 / -1; padding: 40px 0; color: var(--muted); max-width: 46ch; user-select: text; }
+#note { margin-top: 22px; font-size: 13px; color: var(--muted); }
+#edit { height: 100%; display: grid; grid-template-rows: 56px minmax(0, 1fr); }
+#edit > header { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#title { font-weight: 600; background: none !important; border-color: transparent !important; width: 260px; } #title:hover, #title:focus { border-color: var(--line) !important; }
+#saved { color: var(--muted); font-size: 13px; margin-right: auto; }
+dialog { margin: auto; width: 460px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+dialog::backdrop { background: #000a; } dialog h2 { margin-bottom: 14px; }
+.stack { display: grid; gap: 12px; } .stack > label { display: grid; gap: 5px; } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .end { justify-content: flex-end; margin-top: 6px; }
+.muted { color: var(--muted); font-size: 14px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--on-main); padding: 10px 18px; border-radius: 10px; font-weight: 500; z-index: 50; max-width: 80vw; }
+
+#work { display: grid; grid-template: minmax(0, 1fr) 104px / 60px minmax(0, 1fr) 232px; min-height: 0; }
+#tools { grid-row: 1 / 3; background: var(--panel); border-right: 1px solid var(--line); padding: 10px 9px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; scrollbar-width: none; }
+#tools button { width: 42px; height: 40px; flex: none; padding: 0; background: none; } #tools button:hover { background: var(--raise); } #tools button.on { background: var(--main); }
+#tools svg { width: 21px; height: 21px; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#stage { min-width: 0; overflow: auto; display: grid; place-items: center; padding: 20px; touch-action: none; }
+#board { background: repeating-conic-gradient(#d3d6d9 0 25%, #f2f3f4 0 50%) 0 0 / 16px 16px; cursor: crosshair; display: block; }
+#side { background: var(--panel); border-left: 1px solid var(--line); padding: 14px; overflow-y: auto; display: grid; gap: 14px; align-content: start; scrollbar-width: thin; }
+#pal { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; } #pal button { height: 28px; padding: 0; border-radius: 6px; box-shadow: inset 0 0 0 1px #ffffff2e; } #pal .on { outline: 2px solid var(--text); outline-offset: 1px; }
+#film { display: grid; place-items: center; height: 112px; background: #0b0d10; border-radius: 8px; } #film canvas { image-rendering: pixelated; }
+#frames { grid-column: 2 / 4; background: var(--panel); border-top: 1px solid var(--line); display: flex; align-items: center; gap: 8px; padding: 0 14px; overflow-x: auto; }
+#frames .f { width: 68px; height: 68px; padding: 0; position: relative; flex: none; background: #0b0d10; border: 2px solid transparent; } #frames .on { border-color: var(--main); }
+#frames canvas { image-rendering: pixelated; max-width: 56px; max-height: 56px; vertical-align: middle; } #frames small { position: absolute; left: 5px; top: 1px; font-size: 11px; color: var(--muted); }
+#side .row button { flex: 1; padding: 0 6px; font-size: 14px; } #side h3 { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<div id="home"><div id="docs"></div></div>
+<div id="edit" hidden>
+  <header>
+    <button id="back" class="flat">Mes dessins</button><input id="title" maxlength="60" aria-label="Nom du dessin"><span id="saved"></span>
+    <button id="undo" title="Ctrl ou Cmd + Z">Annuler</button><button id="redo">Rétablir</button>
+    <button id="export">Exporter</button><button id="send" class="main">Utiliser dans un jeu</button>
+  </header>
+  <div id="work">
+    <div id="tools" role="toolbar" aria-label="Outils"></div>
+    <div id="stage"><canvas id="board"></canvas></div>
+    <div id="side">
+      <div><h3>Couleurs</h3><div id="pal"></div></div>
+      <div class="row"><input type="color" id="color" aria-label="Couleur"><button id="addcolor">Garder la couleur</button></div>
+      <label>Pinceau <input type="range" id="brush" min="1" max="6" value="1" style="width:100px"><span id="brushn">1</span></label>
+      <label><input type="checkbox" id="mirror"> Symétrie</label>
+      <label><input type="checkbox" id="grid" checked> Quadrillage</label>
+      <div class="row"><button id="fliph">Miroir ↔</button><button id="flipv">Miroir ↕</button></div>
+      <div class="row"><button id="size">Taille du dessin</button></div>
+      <div><h3>Animation</h3><div id="film"><canvas id="preview"></canvas></div></div>
+      <div class="row"><button id="play">Lire</button></div>
+      <label>Vitesse <input type="range" id="fps" min="1" max="24" style="width:100px"><span id="fpsn"></span></label>
+      <label><input type="checkbox" id="onion"> Voir l'image d'avant</label>
+    </div>
+    <div id="frames"></div>
+  </div>
+</div>
+<dialog id="dialog"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...kids) { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; }
+let toastTimer;
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500); }
+function dialogue(title, ...kids) {
+  const d = $('dialog'); d.replaceChildren(el('h2', { textContent: title }), ...kids); d.showModal(); return d;
+}
+const fermer = () => $('dialog').close();
+function pickFile(accept) {
+  return new Promise((ok) => { const f = $('file'); f.accept = accept; f.value = ''; f.onchange = () => ok(f.files[0]); f.oncancel = () => ok(null); f.click(); });
+}
+function download(data, name, type) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name.replace(/[\\/:*?"<>|]/g, ' ') });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const toDataURL = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+const loadImage = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const PNG = /^data:image\/png;base64,[\w+/=]+$/;
+
+// Documents : gardés sur l'ordinateur, enregistrés tout seuls
+let dbReady;
+function store(mode, fn) {
+  dbReady ??= new Promise((ok, no) => { const r = indexedDB.open(APP.key, 1); r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return dbReady.then((db) => new Promise((ok, no) => { const t = db.transaction('docs', mode), q = fn(t.objectStore('docs')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }));
+}
+let doc = null, timer, dirty = false;
+async function flush() {
+  clearTimeout(timer); if (!doc || !dirty) return; dirty = false;
+  APP.save?.(); doc.date = Date.now();
+  try { await store('readwrite', (s) => s.put(doc)); $('saved').textContent = 'Enregistré'; }
+  catch { dirty = true; $('saved').textContent = ''; toast("L'enregistrement n'a pas marché. L'ordinateur est peut-être plein."); }
+}
+function changed() { dirty = true; $('saved').textContent = 'Enregistrement…'; clearTimeout(timer); timer = setTimeout(flush, 300); }
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+// Appelé par le launcher juste avant de fermer la fenêtre : rien n'est perdu
+window.terminer = async () => { if ($('saved').textContent === 'Enregistrement…') { await flush(); await store('readonly', (s) => s.count()); } };
+async function home() {
+  await flush(); if (doc) APP.close?.(); doc = null; document.title = APP.nom; $('edit').hidden = true; $('home').hidden = false;
+  const docs = (await store('readonly', (s) => s.getAll())).sort((a, b) => b.date - a.date);
+  $('saveall').disabled = !docs.length;
+  $('docs').replaceChildren(...docs.map((d) => {
+    const open = el('button', { className: 'open' }, el('div', { className: 'view' }, APP.view(d)), el('b', { textContent: d.name }), el('small', { textContent: APP.meta(d) }));
+    open.onclick = () => openDoc(d);
+    return el('div', { className: 'doc' }, open, el('div', { className: 'acts' },
+      el('button', { className: 'flat', textContent: 'Copier', onclick: async () => { await store('readwrite', (s) => s.put({ ...d, id: crypto.randomUUID(), name: `${d.name} (copie)`, date: Date.now() })); home(); } }),
+      el('button', { className: 'flat', textContent: 'Supprimer', onclick: async () => { if (!confirm(`Supprimer « ${d.name} » ? Tu ne pourras pas le récupérer.`)) return; await store('readwrite', (s) => s.delete(d.id)); home(); } })));
+  }), ...(docs.length ? [] : [el('p', { className: 'empty', textContent: APP.vide })]));
+}
+async function openDoc(d) {
+  try { await APP.open(d); } catch (e) { console.warn(e); return toast('Ce document ne peut pas être ouvert.'); }
+  doc = d; dirty = false; $('home').hidden = true; $('edit').hidden = false; $('title').value = document.title = d.name; $('saved').textContent = ''; APP.show?.();
+}
+const create = async (name, data) => { await openDoc({ id: crypto.randomUUID(), name, date: Date.now(), data }); changed(); };
+async function restore(file) {
+  try {
+    const b = JSON.parse(await file.text()); if (b.app !== APP.key || !Array.isArray(b.docs)) throw 0;
+    const have = new Map((await store('readonly', (s) => s.getAll())).map((d) => [d.id, JSON.stringify(d.data)])); let n = 0;
+    for (const d of b.docs) {
+      if (!d.data || !APP.valid(d.data)) continue;
+      const c = { id: String(d.id), name: String(d.name).slice(0, 60), date: Number(d.date) || Date.now(), data: d.data }, same = have.get(c.id);
+      if (same === JSON.stringify(c.data)) continue; if (same) { c.id = crypto.randomUUID(); c.name += ' (sauvegarde)'; }
+      await store('readwrite', (s) => s.put(c)); n++;
+    }
+    await home(); toast(n ? `Récupéré : ${n}` : 'Tout est déjà là.');
+  } catch { toast("Ce fichier n'est pas une sauvegarde de cette appli."); }
+}
+function startApp() {
+  $('home').prepend(el('div', { className: 'top' }, el('h1', { textContent: APP.nom }),
+    el('button', { className: 'flat', textContent: 'Restaurer', onclick: async () => { const f = await pickFile('.sauvegarde'); if (f) restore(f); } }),
+    el('button', { id: 'saveall', className: 'flat', textContent: 'Tout sauvegarder', onclick: async () => { download(JSON.stringify({ app: APP.key, docs: await store('readonly', (s) => s.getAll()) }), `${APP.nom} ${new Date().toISOString().slice(0, 10)}.sauvegarde`, 'application/json'); } }),
+    ...APP.boutons()));
+  $('back').onclick = home;
+  $('title').oninput = () => { doc.name = $('title').value.trim() || 'Sans nom'; document.title = doc.name; changed(); };
+  $('title').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('title').blur(); };
+  home();
+}
+
+const PALETTE = ['#000000', '#3b3f46', '#7c838c', '#bfc5cb', '#ffffff', '#5a2a1c', '#94512d', '#c98a52', '#f0c79a', '#7a1f2b', '#c8372d', '#f0733a', '#f6b73c', '#fbe36b', '#1f5b34', '#3d9a45', '#9ad05a', '#17415e', '#2673b8', '#5ab6ea', '#b9e6f5', '#3f2b73', '#8350b8', '#e889b5'];
+const MAXI = 128, IMAGES = 60;
+const APP = {
+  key: 'mon-studio-pixel', nom: 'Mon Studio Pixel', vide: "Crée ton premier dessin : un personnage, une pièce, un décor. Tu pourras l'animer, l'exporter en image et l'utiliser dans Mon Créateur de jeux.",
+  meta: (d) => `${d.data.w} × ${d.data.h}${d.data.n > 1 ? `, ${d.data.n} images` : ''}`,
+  view: (d) => { const c = canvasOf(d.data.w, d.data.h), k = Math.max(1, Math.floor(112 / Math.max(d.data.w, d.data.h))); c.style.width = `${d.data.w * k}px`; loadImage(d.data.sheet).then((i) => c.getContext('2d').drawImage(i, 0, 0)).catch(() => {}); return c; },
+  valid: (d) => [d.w, d.h].every((v) => Number.isInteger(v) && v > 0 && v <= MAXI) && Number.isInteger(d.n) && d.n > 0 && d.n <= IMAGES && PNG.test(d.sheet),
+  boutons: () => [el('button', { textContent: 'Ouvrir une image', onclick: importer }), el('button', { className: 'main', textContent: 'Nouveau dessin', onclick: nouveau })],
+  async open(d) {
+    const { w, h, n, sheet } = d.data, i = await loadImage(sheet), c = canvasOf(w * n, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0);
+    frames = Array.from({ length: n }, (_, k) => new Uint32Array(x.getImageData(k * w, 0, w, h).data.buffer)); W = w; H = h; cur = 0; undos = []; redos = []; sel = null; tool = 'pen';
+    pal = d.data.pal || [...PALETTE]; $('fps').value = d.data.fps || 8;
+  },
+  show() { drawTools(); drawPal(); setFps(); fit(); drawFrames(); },
+  save() { Object.assign(doc.data, { w: W, h: H, n: frames.length, fps: +$('fps').value, sheet: sheetOf().toDataURL(), pal }); },
+  close() { stop(); },
+};
+let frames = [], W = 16, H = 16, cur = 0, undos = [], redos = [], sel = null, clip = null, tool = 'pen', color = '#c8372d', zoom = 20, pal = [], hover = null;
+const rgba = (hex) => (0xff000000 | parseInt(hex.slice(5, 7), 16) << 16 | parseInt(hex.slice(3, 5), 16) << 8 | parseInt(hex.slice(1, 3), 16)) >>> 0;
+const hexOf = (v) => `#${[v & 255, v >> 8 & 255, v >> 16 & 255].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+const picture = (f, w = W, h = H) => { const c = canvasOf(w, h); c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(f.buffer), w, h), 0, 0); return c; };
+function sheetOf(k = 1) { const c = canvasOf(W * frames.length * k, H * k), x = c.getContext('2d'); x.imageSmoothingEnabled = false; frames.forEach((f, i) => x.drawImage(picture(f), i * W * k, 0, W * k, H * k)); return c; }
+
+// Historique : seules les images modifiées sont copiées, pour rester léger
+const snap = () => ({ frames: [...frames], cur, W, H });
+function before() { undos.push(snap()); if (undos.length > 200) undos.shift(); redos = []; }
+function travel(from, to) { if (!from.length) return; to.push(snap()); ({ frames, cur, W, H } = from.pop()); frames = [...frames]; sel = null; fit(); drawFrames(); changed(); }
+$('undo').onclick = () => travel(undos, redos); $('redo').onclick = () => travel(redos, undos);
+function edit(fn) { before(); frames[cur] = frames[cur].slice(); fn(frames[cur]); after(); }
+function after() { draw(); thumb(cur); changed(); }
+
+/* Dessin */
+let waiting = false;
+function draw() { if (!waiting) { waiting = true; requestAnimationFrame(() => { waiting = false; if (doc) paint(); }); } }
+function paint() {
+  const b = $('board'), dpr = devicePixelRatio, z = zoom * dpr, x = b.getContext('2d'); if (b.width !== Math.round(W * z)) { b.width = Math.round(W * z); b.height = Math.round(H * z); }
+  x.clearRect(0, 0, b.width, b.height); x.imageSmoothingEnabled = false;
+  if ($('onion').checked && cur) { x.globalAlpha = 0.3; x.drawImage(picture(frames[cur - 1]), 0, 0, b.width, b.height); x.globalAlpha = 1; }
+  x.drawImage(picture(frames[cur]), 0, 0, b.width, b.height);
+  if ($('grid').checked && zoom >= 7) { x.strokeStyle = '#0000002b'; x.lineWidth = 1; x.beginPath(); for (let i = 1; i < W; i++) { const p = Math.round(i * z) + 0.5; x.moveTo(p, 0); x.lineTo(p, b.height); } for (let i = 1; i < H; i++) { const p = Math.round(i * z) + 0.5; x.moveTo(0, p); x.lineTo(b.width, p); } x.stroke(); }
+  if ($('mirror').checked) { x.fillStyle = '#e0455e'; x.fillRect(b.width / 2 - 1, 0, 2, b.height); }
+  const box = (r, dash) => { x.setLineDash(dash); x.strokeStyle = '#ffffff'; x.lineWidth = 3; x.strokeRect(r.x * z, r.y * z, r.w * z, r.h * z); x.strokeStyle = '#101317'; x.lineWidth = 1.5; x.strokeRect(r.x * z, r.y * z, r.w * z, r.h * z); x.setLineDash([]); };
+  if (sel) box(sel, [6, 4]); else if (hover && 'pen eraser'.includes(tool)) { const n = +$('brush').value, o = (n - 1) >> 1; box({ x: hover[0] - o, y: hover[1] - o, w: n, h: n }, []); }
+}
+function fit() { const s = $('stage'); zoom = Math.max(2, Math.floor(Math.min((s.clientWidth - 40) / W, (s.clientHeight - 40) / H))); size(); }
+function size() { $('board').width = 0; $('board').style.width = `${W * zoom}px`; $('board').style.height = `${H * zoom}px`; draw(); }
+new ResizeObserver(() => { if (doc) fit(); }).observe($('stage'));
+$('stage').addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const z = Math.max(2, Math.min(60, zoom + (e.deltaY < 0 ? 1 : -1) * Math.max(1, zoom >> 3))); if (z !== zoom) { zoom = z; size(); } }, { passive: false });
+
+const put = (f, x, y, v) => { if (x >= 0 && y >= 0 && x < W && y < H) f[y * W + x] = v; };
+function dot(f, x, y, v) { const n = +$('brush').value, o = (n - 1) >> 1; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = x - o + i, b = y - o + j; put(f, a, b, v); if ($('mirror').checked) put(f, W - 1 - a, b, v); } }
+function line(x0, y0, x1, y1, fn) { const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { fn(x0, y0); if (x0 === x1 && y0 === y1) return; const q = 2 * e; if (q >= dy) { e += dy; x0 += sx; } if (q <= dx) { e += dx; y0 += sy; } } }
+function shape(f, a, b, v) {
+  const [x0, x1] = [a[0], b[0]].sort((p, q) => p - q), [y0, y1] = [a[1], b[1]].sort((p, q) => p - q);
+  if (tool === 'line') return line(...a, ...b, (x, y) => dot(f, x, y, v));
+  if (tool === 'rect') { for (let x = x0; x <= x1; x++) { dot(f, x, y0, v); dot(f, x, y1, v); } for (let y = y0; y <= y1; y++) { dot(f, x0, y, v); dot(f, x1, y, v); } return; }
+  const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, rx = (x1 - x0) / 2, ry = (y1 - y0) / 2; // ovale
+  for (let x = x0; x <= x1; x++) { const d = ry * Math.sqrt(Math.max(0, 1 - ((x - cx) / (rx || 1)) ** 2)); dot(f, x, Math.ceil(cy - d - 0.5), v); dot(f, x, Math.floor(cy + d + 0.5), v); }
+  for (let y = y0; y <= y1; y++) { const d = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / (ry || 1)) ** 2)); dot(f, Math.ceil(cx - d - 0.5), y, v); dot(f, Math.floor(cx + d + 0.5), y, v); }
+}
+function fill(f, x, y, v) { const old = f[y * W + x]; if (old === v) return; const todo = [y * W + x]; while (todo.length) { const p = todo.pop(); if (f[p] !== old) continue; f[p] = v; const c = p % W; if (c) todo.push(p - 1); if (c < W - 1) todo.push(p + 1); if (p >= W) todo.push(p - W); if (p < W * (H - 1)) todo.push(p + W); } }
+const cell = (e) => { const r = $('board').getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / zoom), Math.floor((e.clientY - r.top) / zoom)]; };
+function lift() { // détache la sélection : base = l'image sans elle
+  if (sel.buf) return; sel.buf = new Uint32Array(sel.w * sel.h); sel.base = frames[cur].slice();
+  for (let j = 0; j < sel.h; j++) for (let i = 0; i < sel.w; i++) { const p = (sel.y + j) * W + sel.x + i; sel.buf[j * sel.w + i] = sel.base[p]; sel.base[p] = 0; }
+}
+function stamp() { const f = sel.base.slice(); for (let j = 0; j < sel.h; j++) for (let i = 0; i < sel.w; i++) { const v = sel.buf[j * sel.w + i]; if (v) put(f, sel.x + i, sel.y + j, v); } frames[cur] = f; }
+$('board').oncontextmenu = (e) => e.preventDefault();
+$('board').onpointerdown = (e) => {
+  if (e.button === 1) return; stop(); const b = $('board'), a = cell(e), v = tool === 'eraser' || e.button === 2 ? 0 : rgba(color), inside = a[0] >= 0 && a[1] >= 0 && a[0] < W && a[1] < H; b.setPointerCapture(e.pointerId);
+  if (tool === 'pick') { const p = inside && frames[cur][a[1] * W + a[0]]; if (p) setColor(hexOf(p)); setTool('pen'); return; }
+  if (tool === 'fill') { if (inside) edit((f) => fill(f, ...a, v)); return; }
+  if (tool === 'select') {
+    if (sel && a[0] >= sel.x && a[1] >= sel.y && a[0] < sel.x + sel.w && a[1] < sel.y + sel.h) { before(); lift(); const from = { x: sel.x, y: sel.y }; b.onpointermove = (m) => { const c = cell(m); sel.x = from.x + c[0] - a[0]; sel.y = from.y + c[1] - a[1]; stamp(); draw(); }; b.onpointerup = () => { idle(); after(); }; return; }
+    sel = null; b.onpointermove = (m) => { const c = cell(m).map((n, k) => Math.max(0, Math.min([W, H][k] - 1, n))), s = a.map((n, k) => Math.max(0, Math.min([W, H][k] - 1, n))); sel = { x: Math.min(s[0], c[0]), y: Math.min(s[1], c[1]), w: Math.abs(s[0] - c[0]) + 1, h: Math.abs(s[1] - c[1]) + 1 }; draw(); }; b.onpointerup = idle; draw(); return;
+  }
+  before(); const base = frames[cur]; let f = frames[cur] = base.slice(), last = a;
+  if ('pen eraser'.includes(tool)) { dot(f, ...a, v); b.onpointermove = (m) => { for (const c of m.getCoalescedEvents?.().length ? m.getCoalescedEvents() : [m]) { const p = cell(c); line(...last, ...p, (x, y) => dot(f, x, y, v)); last = p; } hover = last; draw(); }; }
+  else { shape(f, a, a, v); b.onpointermove = (m) => { f = frames[cur] = base.slice(); shape(f, a, cell(m), v); draw(); }; }
+  b.onpointerup = b.onpointercancel = () => { idle(); after(); }; draw();
+};
+const idle = () => { const b = $('board'); b.onpointerup = b.onpointercancel = null; b.onpointermove = (e) => { const c = cell(e); if (hover?.join() !== c.join()) { hover = c; draw(); } }; };
+idle(); $('board').onpointerleave = () => { hover = null; draw(); };
+
+/* Outils et couleurs */
+const TOOLS = [['pen', 'Crayon (B)', 'M4 20l1-4L16.5 4.5l3 3L8 19z', 'b'], ['eraser', 'Gomme (E)', 'M8 20h12M5 15l9-9 5 5-9 9H8z', 'e'], ['fill', 'Pot de peinture (G)', 'M5 12l7-7 7 7-7 7zM5 12h14M20 16v3', 'g'], ['pick', 'Prendre une couleur (I)', 'M4 20l1-4 8-8 3 3-8 8zM12 7l5 5M14.5 8.5L18 5l1.500 1.500L16 10', 'i'], ['line', 'Trait (L)', 'M5 19L19 5', 'l'], ['rect', 'Rectangle (R)', 'M4 6h16v12H4z', 'r'], ['oval', 'Ovale (O)', 'M12 5a8 7 0 100 14 8 7 0 000-14', 'o'], ['select', 'Sélection (S)', 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4', 's']];
+function setTool(t) { tool = t; if (t !== 'select') sel = null; drawTools(); draw(); }
+function drawTools() { $('tools').replaceChildren(...TOOLS.map(([id, title, d]) => { const b = el('button', { title, className: tool === id ? 'on' : '', onclick: () => setTool(id) }); b.setAttribute('aria-label', title); b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}"/></svg>`; return b; })); }
+function setColor(c) { color = c; $('color').value = c; drawPal(); if (tool === 'eraser') setTool('pen'); }
+function drawPal() { $('color').value = color; $('pal').replaceChildren(...pal.map((c) => { const b = el('button', { title: c, className: c === color ? 'on' : '', onclick: () => setColor(c) }); b.style.background = c; b.setAttribute('aria-label', `Couleur ${c}`); return b; })); }
+$('color').oninput = () => { color = $('color').value; drawPal(); };
+$('addcolor').onclick = () => { if (pal.includes(color)) return toast('Cette couleur est déjà là.'); if (pal.length >= 60) return toast('La palette est pleine.'); pal = [...pal, color]; drawPal(); changed(); };
+$('brush').oninput = () => { $('brushn').textContent = $('brush').value; }; for (const id of ['mirror', 'grid', 'onion']) $(id).onchange = draw;
+const flip = (h) => edit((f) => { const o = f.slice(); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) f[y * W + x] = o[(h ? y : H - 1 - y) * W + (h ? W - 1 - x : x)]; sel = null; });
+$('fliph').onclick = () => flip(true); $('flipv').onclick = () => flip(false);
+$('size').onclick = () => {
+  const w = el('input', { type: 'number', min: 1, max: MAXI, value: W }), h = el('input', { type: 'number', min: 1, max: MAXI, value: H });
+  const form = el('form', { className: 'stack' }, el('div', { className: 'row' }, el('label', {}, 'Largeur', w), el('label', {}, 'Hauteur', h)), el('p', { className: 'muted', textContent: "Le dessin reste au centre, posé en bas. S'il est plus grand, il est coupé." }), el('div', { className: 'row end' }, el('button', { type: 'button', className: 'flat', textContent: 'Annuler', onclick: fermer }), el('button', { className: 'main', textContent: 'Changer' })));
+  form.onsubmit = (e) => { e.preventDefault(); const [nw, nh] = [w, h].map((i) => Math.max(1, Math.min(MAXI, Math.round(+i.value) || 1))), dx = Math.floor((nw - W) / 2), dy = nh - H; before();
+    frames = frames.map((f) => { const n = new Uint32Array(nw * nh); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (x + dx >= 0 && x + dx < nw && y + dy >= 0) n[(y + dy) * nw + x + dx] = f[y * W + x]; return n; }); W = nw; H = nh; sel = null; fermer(); fit(); drawFrames(); changed(); };
+  dialogue('Taille du dessin', form);
+};
+addEventListener('keydown', (e) => {
+  if (!doc || $('dialog').open || /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox') return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? travel(redos, undos) : travel(undos, redos); }
+  else if (mod && k === 'y') { e.preventDefault(); travel(redos, undos); }
+  else if (mod && k === 'a') { e.preventDefault(); setTool('select'); sel = { x: 0, y: 0, w: W, h: H }; draw(); }
+  else if (mod && (k === 'c' || k === 'x') && sel) { e.preventDefault(); const f = frames[cur], buf = sel.buf?.slice() || new Uint32Array(sel.w * sel.h).map((_, i) => f[(sel.y + (i / sel.w | 0)) * W + sel.x + i % sel.w]); clip = { x: sel.x, y: sel.y, w: sel.w, h: sel.h, buf }; if (k === 'x') wipe(); }
+  else if (mod && k === 'v' && clip) { e.preventDefault(); setTool('select'); before(); sel = { ...clip, buf: clip.buf.slice(), base: frames[cur].slice() }; stamp(); after(); }
+  else if (mod) return;
+  else if ((k === 'delete' || k === 'backspace') && sel) { e.preventDefault(); wipe(); }
+  else if (k === 'escape') { sel = null; draw(); }
+  else if (k.startsWith('arrow') && sel) { e.preventDefault(); before(); lift(); sel.x += (k === 'arrowright') - (k === 'arrowleft'); sel.y += (k === 'arrowdown') - (k === 'arrowup'); stamp(); after(); }
+  else { const t = TOOLS.find((o) => o[3] === k); if (t) setTool(t[0]); }
+});
+function wipe() { before(); lift(); frames[cur] = sel.base.slice(); sel = null; after(); }
+
+/* Animation */
+const thumb = (i) => { const c = $('frames').children[i]?.querySelector('canvas'); if (c) { const x = c.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(picture(frames[i]), 0, 0); } if (!playing) film(cur); };
+function drawFrames() {
+  const k = Math.max(1, Math.floor(56 / Math.max(W, H)));
+  $('frames').replaceChildren(...frames.map((f, i) => { const c = canvasOf(W, H); if (W * k <= 56) c.style.width = `${W * k}px`; c.getContext('2d').drawImage(picture(f), 0, 0); const b = el('button', { className: `f${i === cur ? ' on' : ''}`, onclick: () => { cur = i; sel = null; stop(); drawFrames(); draw(); } }, el('small', { textContent: i + 1 }), c); b.setAttribute('aria-label', `Image ${i + 1}`); return b; }),
+    el('button', { textContent: 'Copier cette image', onclick: () => addFrame(true) }), el('button', { textContent: 'Image vide', onclick: () => addFrame(false) }),
+    ...(frames.length > 1 ? [el('button', { textContent: '←', title: 'Déplacer avant', disabled: !cur, onclick: () => move(-1) }), el('button', { textContent: '→', title: 'Déplacer après', disabled: cur === frames.length - 1, onclick: () => move(1) }), el('button', { className: 'flat', textContent: 'Supprimer', onclick: () => { before(); frames.splice(cur, 1); cur = Math.min(cur, frames.length - 1); sel = null; drawFrames(); draw(); changed(); } })] : []));
+  film(cur);
+}
+function addFrame(copy) { if (frames.length >= IMAGES) return toast(`${IMAGES} images au maximum.`); before(); frames.splice(cur + 1, 0, copy ? frames[cur].slice() : new Uint32Array(W * H)); cur++; sel = null; drawFrames(); draw(); changed(); $('frames').children[cur].scrollIntoView({ inline: 'nearest' }); }
+function move(d) { before(); [frames[cur], frames[cur + d]] = [frames[cur + d], frames[cur]]; cur += d; drawFrames(); draw(); changed(); }
+let playing = null, at = 0;
+function film(i) { const c = $('preview'), k = Math.max(0.5, Math.floor(100 / Math.max(W, H)) || 0.75); if (c.width !== W || c.height !== H) { c.width = W; c.height = H; } c.style.width = `${W * k}px`; const x = c.getContext('2d'); x.clearRect(0, 0, W, H); x.drawImage(picture(frames[i]), 0, 0); }
+function stop() { clearInterval(playing); playing = null; $('play').textContent = 'Lire'; if (doc) film(cur); }
+function start() { clearInterval(playing); $('play').textContent = 'Arrêter'; playing = setInterval(() => { if (!document.hidden) film(at = (at + 1) % frames.length); }, 1000 / $('fps').value); }
+$('play').onclick = () => { if (playing) return stop(); if (frames.length < 2) return toast("Ajoute d'abord une deuxième image en bas."); start(); };
+const setFps = () => { $('fpsn').textContent = $('fps').value; }; $('fps').oninput = () => { setFps(); if (playing) start(); changed(); };
+
+/* Nouveau, ouvrir, exporter */
+const fresh = (w, h, sheet = canvasOf(w, h).toDataURL(), n = 1) => ({ w, h, n, fps: 8, sheet, pal: [...PALETTE] });
+function nouveau() {
+  const choice = (n, text) => el('button', { onclick: () => { fermer(); create('Nouveau dessin', fresh(n, n)); }, textContent: `${n} × ${n}, ${text}` });
+  dialogue('Quelle taille ?', el('div', { className: 'stack' }, choice(16, 'idéal pour un jeu'), choice(32, 'plus de détails'), choice(64, 'un décor ou un grand personnage'), choice(128, 'une affiche'), el('div', { className: 'row end' }, el('button', { className: 'flat', textContent: 'Annuler', onclick: fermer }))));
+}
+async function importer() {
+  const f = await pickFile('.png,.jpg,.jpeg,.gif,.webp'); if (!f) return;
+  try { const i = await loadImage(await toDataURL(f)), k = Math.min(1, MAXI / Math.max(i.width, i.height)), w = Math.max(1, Math.round(i.width * k)), h = Math.max(1, Math.round(i.height * k)), c = canvasOf(w, h), x = c.getContext('2d'); x.drawImage(i, 0, 0, w, h);
+    const p = x.getImageData(0, 0, w, h); for (let a = 3; a < p.data.length; a += 4) p.data[a] = p.data[a] < 128 ? 0 : 255; x.putImageData(p, 0, 0);
+    await create(f.name.replace(/\.[^.]+$/, '').slice(0, 60), fresh(w, h, c.toDataURL())); if (k < 1) toast(`Image réduite à ${w} × ${h} pixels.`);
+  } catch { toast('Cette image ne peut pas être ouverte.'); }
+}
+const blob = (c) => new Promise((ok) => c.toBlob(ok));
+$('export').onclick = () => {
+  const scale = el('select', {}, ...[1, 2, 4, 8, 16].map((n) => el('option', { value: n, textContent: `${W * n} × ${H * n} pixels`, selected: n === 8 })));
+  const go = (text, note, fn) => el('button', { textContent: text, title: note, onclick: async () => { const k = +scale.value; fermer(); download(await fn(k), `${doc.name}.${text.includes('GIF') ? 'gif' : 'png'}`, ''); } });
+  dialogue('Exporter', el('div', { className: 'stack' }, el('label', {}, 'Taille', scale),
+    go('Image PNG', '', (k) => { const c = canvasOf(W * k, H * k), x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(picture(frames[cur]), 0, 0, W * k, H * k); return blob(c); }),
+    ...(frames.length > 1 ? [go('Animation GIF', '', (k) => gif(k)), go('Toutes les images côte à côte (PNG)', '', (k) => blob(sheetOf(Math.min(k, Math.max(1, Math.floor(16000 / (W * frames.length)))))))] : []),
+    el('div', { className: 'row end' }, el('button', { className: 'flat', textContent: 'Fermer', onclick: fermer }))));
+};
+function gif(k) {
+  const count = new Map(); for (const f of frames) for (const v of f) if (v) count.set(v, (count.get(v) || 0) + 1);
+  const cols = [...count].sort((a, b) => b[1] - a[1]).slice(0, 255).map((c) => c[0]), index = new Map([[0, 0], ...cols.map((c, i) => [c, i + 1])]);
+  const near = (v) => { if (index.has(v)) return index.get(v); let best = 0, d = 1e9; cols.forEach((c, i) => { const q = [0, 8, 16].reduce((s, b) => s + ((c >> b & 255) - (v >> b & 255)) ** 2, 0); if (q < d) { d = q; best = i + 1; } }); index.set(v, best); return best; };
+  let bits = 2; while (1 << bits < cols.length + 1) bits++; const out = [], w = W * k, h = H * k, u16 = (n) => out.push(n & 255, n >> 8);
+  out.push(...[...'GIF89a'].map((c) => c.charCodeAt(0))); u16(w); u16(h); out.push(0xf0 | bits - 1, 0, 0); for (let i = 0; i < 1 << bits; i++) { const c = i ? cols[i - 1] || 0 : 0; out.push(c & 255, c >> 8 & 255, c >> 16 & 255); }
+  out.push(0x21, 0xff, 11, ...[...'NETSCAPE2.0'].map((c) => c.charCodeAt(0)), 3, 1, 0, 0, 0);
+  for (const f of frames) {
+    out.push(0x21, 0xf9, 4, 0x09); u16(Math.round(100 / $('fps').value)); out.push(0, 0, 0x2c); u16(0); u16(0); u16(w); u16(h); out.push(0, bits);
+    const bytes = []; let acc = 0, n = 0, size = bits + 1, next = (1 << bits) + 2, table = new Map(); const emit = (c) => { acc |= c << n; n += size; while (n >= 8) { bytes.push(acc & 255); acc >>>= 8; n -= 8; } };
+    const row = f.length && Array.from(f, near); emit(1 << bits); let p = row[0];
+    for (let i = 1; i < w * h; i++) { const c = row[(i / w / k | 0) * W + (i % w / k | 0)], key = p << 8 | c, t = table.get(key); if (t !== undefined) { p = t; continue; } emit(p); if (next < 4096) { table.set(key, next++); if (next - 1 === 1 << size && size < 12) size++; } else { emit(1 << bits); table = new Map(); next = (1 << bits) + 2; size = bits + 1; } p = c; }
+    emit(p); emit((1 << bits) + 1); if (n) bytes.push(acc & 255); for (let i = 0; i < bytes.length; i += 255) { const part = bytes.slice(i, i + 255); out.push(part.length, ...part); } out.push(0);
+  }
+  out.push(0x3b); return new Uint8Array(out);
+}
+$('send').onclick = async () => {
+  await flush(); if (!window.atelier) return toast("Exporte le dessin en PNG, puis ouvre-le dans Mon Créateur de jeux.");
+  const r = await atelier.garder({ id: doc.id, name: doc.name, frames: frames.length, fps: +$('fps').value, src: sheetOf().toDataURL() }); toast(r.error || 'Ajouté. Tu le retrouveras dans Mon Créateur de jeux, avec « Changer l\'image ».');
+};
+startApp();
+</script>
+</body>
+</html>

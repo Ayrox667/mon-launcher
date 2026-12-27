@@ -1,0 +1,7 @@
+#!/usr/bin/env node
+// Remplace wine pendant la création de l'installateur : electron-builder ne s'en sert que pour
+// extraire le désinstalleur, et il sait le faire sans (méthode prévue pour macOS).
+const path = require('path');
+const { UninstallerReader } = require(path.join(__dirname, '../node_modules/app-builder-lib/out/targets/nsis/nsisUtil.js'));
+const installer = process.argv[2];
+UninstallerReader.exec(installer, path.join(path.dirname(installer), `${path.basename(installer, 'exe')}__uninstaller.exe`)).catch((e) => { console.error(e); process.exit(1); });

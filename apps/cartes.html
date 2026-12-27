@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Cartes de révision</title>
+<style>
+/*commun.css*/
+.doc .view { height: 92px; align-content: center; } .count { font-size: 34px; font-weight: 650; line-height: 1.1; text-align: center; } .count small { padding: 0; margin: 0; font-weight: 400; }
+#list { overflow-y: auto; padding: 24px max(24px, calc(50vw - 460px)) 40px; scrollbar-width: thin; }
+#modes { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 22px; padding-bottom: 20px; border-bottom: 1px solid var(--line); } #modes p { margin-right: auto; }
+.card { display: grid; grid-template-columns: 1fr 1fr 92px 36px; gap: 8px; margin-bottom: 8px; align-items: start; } .card textarea { background: var(--panel); border-color: transparent; width: 100%; field-sizing: content; min-height: 42px; max-height: 160px; } .card textarea:focus { border-color: var(--line); }
+.card small { color: var(--muted); align-self: center; font-size: 13px; text-align: center; } .card button { padding: 0; align-self: center; }
+.heads { color: var(--muted); font-size: 13px; padding: 0 11px; margin-bottom: 6px; }
+#study { position: fixed; inset: 0; background: var(--ink); z-index: 4; display: grid; grid-template-rows: 56px 3px minmax(0, 1fr) auto; }
+#study header { display: flex; align-items: center; gap: 14px; padding: 0 16px; } #study header span { margin-left: auto; color: var(--muted); }
+#bar { background: var(--raise); } #bar i { display: block; height: 100%; background: var(--main); width: 0; transition: width .2s; }
+#face { place-self: center; width: min(720px, calc(100vw - 60px)); max-height: 100%; overflow-y: auto; padding: 24px 10px; text-align: center; display: grid; gap: 22px; justify-items: center; user-select: text; }
+#question { font-size: 30px; line-height: 1.3; font-weight: 600; white-space: pre-wrap; overflow-wrap: anywhere; } #answer { font-size: 23px; line-height: 1.4; white-space: pre-wrap; overflow-wrap: anywhere; border-top: 1px solid var(--line); padding-top: 22px; width: 100%; }
+#reply { width: min(420px, 100%); font-size: 18px; text-align: center; } #choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; } #choices button { height: auto; min-height: 58px; padding: 12px 16px; white-space: normal; overflow-wrap: anywhere; } #choices .good { background: #22503a; } #choices .bad { background: #5a2c2a; }
+#verdict.good { color: var(--good); } #verdict.bad { color: var(--bad); }
+#acts { display: flex; justify-content: center; gap: 10px; padding: 18px 18px 30px; min-height: 92px; } #acts button { height: 44px; padding: 0 22px; } kbd { font: inherit; font-size: 12px; opacity: .65; margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { #bar i { transition: none; } }
+</style>
+</head>
+<body>
+<div id="home"><div id="docs"></div></div>
+<div id="edit" hidden>
+  <header>
+    <button id="back" class="flat">Mes paquets</button><input id="title" maxlength="60" aria-label="Nom du paquet"><span id="saved"></span>
+    <button id="paste">Coller une liste</button><button id="claude">Créer avec Claude</button><button id="add">Ajouter une carte</button>
+  </header>
+  <div id="list"><div id="modes"></div><div class="card heads"><span>Question</span><span>Réponse</span><span></span><span></span></div><div id="cards"></div></div>
+</div>
+<div id="study" hidden><header><button id="stopstudy">Arrêter</button><span id="where"></span></header><div id="bar"><i></i></div><div id="face"></div><div id="acts"></div></div>
+<dialog id="dialog"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+/*commun.js*/
+// Révision espacée : une carte sue revient de plus en plus tard, une carte ratée revient tout de suite.
+const DAYS = [0, 1, 3, 7, 16, 35], today = () => { const d = new Date(); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const full = (d) => d.cards.filter((c) => c.q.trim() && c.a.trim()), due = (d) => full(d).filter((c) => !c.box || c.next <= today());
+const state = (c) => !c.box ? 'Nouvelle' : c.next <= today() ? 'À revoir' : c.next === today() + 1 ? 'Demain' : `Dans ${c.next - today()} j`;
+const APP = {
+  key: 'mes-cartes', nom: 'Cartes de révision', vide: "Crée ton premier paquet : une leçon, du vocabulaire, des dates. Tu écris les questions et les réponses, et l'appli te les redemande au bon moment.",
+  meta: (d) => { const n = full(d.data).length; return `${n} carte${n > 1 ? 's' : ''}`; },
+  view: (d) => { const n = due(d.data).length, e = el('div', { className: 'count' }, String(n), el('small', { textContent: 'à réviser' })); return e; },
+  valid: (d) => Array.isArray(d.cards) && d.cards.every((c) => typeof c.q === 'string' && typeof c.a === 'string'),
+  boutons: () => [el('button', { className: 'main', textContent: 'Nouveau paquet', onclick: () => create('Nouveau paquet', { cards: [vide()] }) })],
+  async open(d) { data = d.data; }, show() { drawCards(); }, close() { $('study').hidden = true; },
+};
+let data;
+const vide = (q = '', a = '') => ({ q, a, box: 0, next: 0 });
+const norm = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/g, 'oe').replace(/[’']/g, "'").replace(/[.,;:!?()"«»]/g, ' ').replace(/\s+/g, ' ').trim();
+function drawModes() {
+  const n = due(data).length, all = full(data).length;
+  $('modes').replaceChildren(el('p', {}, el('b', { textContent: n ? `${n} carte${n > 1 ? 's' : ''} à réviser aujourd'hui` : all ? "C'est fini pour aujourd'hui" : 'Écris ta première carte' }), el('div', { className: 'muted', textContent: all ? `${data.cards.filter((c) => c.box >= 4).length} bien sue${data.cards.filter((c) => c.box >= 4).length > 1 ? 's' : ''} sur ${all}` : 'Une question à gauche, sa réponse à droite.' })),
+    el('button', { textContent: 'Choisir la bonne réponse', disabled: new Set(full(data).map((c) => norm(c.a))).size < 4, title: 'Il faut au moins 4 réponses différentes', onclick: () => begin('qcm') }),
+    el('button', { textContent: 'Écrire la réponse', disabled: !all, onclick: () => begin('ecrire') }), el('button', { className: 'main', textContent: n ? 'Réviser' : 'Tout revoir', disabled: !all, onclick: () => begin('carte') }));
+}
+function row(c) {
+  const area = (k, label) => { const t = el('textarea', { value: c[k], rows: 1, maxLength: 2000 }); t.setAttribute('aria-label', label); t.oninput = () => { c[k] = t.value; drawModes(); changed(); }; return t; };
+  const q = area('q', 'Question'), a = area('a', 'Réponse'), e = el('div', { className: 'card' }, q, a, el('small', { textContent: state(c) }), el('button', { className: 'flat', textContent: '×', title: 'Supprimer la carte', onclick: () => { data.cards = data.cards.filter((x) => x !== c); e.remove(); drawModes(); changed(); } }));
+  a.onkeydown = (k) => { if (k.key === 'Tab' && !k.shiftKey && data.cards.at(-1) === c && c.q.trim() && c.a.trim()) { k.preventDefault(); add(); } }; return e;
+}
+function drawCards() { drawModes(); $('cards').replaceChildren(...data.cards.map(row)); }
+function add() { const c = vide(), e = row(c); data.cards.push(c); $('cards').append(e); e.firstChild.focus(); e.scrollIntoView({ block: 'nearest' }); changed(); }
+$('add').onclick = add;
+function lire(text) { // une carte par ligne : question, séparateur, réponse
+  return text.replace(/^```.*$/gm, '').split(/\r?\n/).map((l) => { const m = /^(.*?)\s*(?:\t|::|\||;)\s*(.*)$/.exec(l.trim().replace(/^\|/, '').replace(/^[-*•]\s+/, '')) || /^(.*?)\s+(?:=|→|[-–])\s+(.*)$/.exec(l.trim()); return m && m[1].trim() && m[2].trim() ? vide(m[1].trim(), m[2].trim().replace(/\s*\|$/, '')) : null; }).filter(Boolean);
+}
+function paste(text) {
+  const found = lire(text); if (!found.length) return toast('Aucune carte trouvée. Il faut une carte par ligne : question ; réponse');
+  const known = new Set(data.cards.map((c) => `${norm(c.q)}|${norm(c.a)}`)), fresh = found.filter((c) => { const k = `${norm(c.q)}|${norm(c.a)}`; return !known.has(k) && known.add(k); });
+  data.cards = [...data.cards.filter((c) => c.q.trim() || c.a.trim()), ...fresh]; fermer(); drawCards(); changed(); toast(fresh.length ? `${fresh.length} carte${fresh.length > 1 ? 's' : ''} ajoutée${fresh.length > 1 ? 's' : ''}.` : 'Ces cartes sont déjà dans le paquet.');
+}
+const pasteForm = (note) => { const t = el('textarea', { rows: 8, placeholder: 'chat ; cat\nchien ; dog' }), f = el('form', { className: 'stack' }, el('label', {}, note, t), el('div', { className: 'row end' }, el('button', { type: 'button', className: 'flat', textContent: 'Annuler', onclick: fermer }), el('button', { className: 'main', textContent: 'Ajouter les cartes' }))); f.onsubmit = (e) => { e.preventDefault(); paste(t.value); }; return f; };
+$('paste').onclick = () => dialogue('Coller une liste', pasteForm('Une carte par ligne : question ; réponse'));
+$('claude').onclick = () => {
+  const ask = el('textarea', { rows: 5, readOnly: true, value: 'Fais-moi 20 cartes de révision à partir de la leçon que je te donne.\nÉcris une carte par ligne, comme ceci : question ; réponse\nRéponses courtes. Pas de numéros, pas de titre, pas d\'autre texte.\n\nMa leçon :\n' });
+  dialogue('Créer avec Claude', el('div', { className: 'stack' }, el('label', {}, '1. Copie cette demande dans Claude, avec ta leçon (texte ou photo).', ask), el('button', { textContent: 'Copier la demande', onclick: () => { ask.focus(); ask.select(); toast(document.execCommand('copy') ? 'Copié. Colle-la dans Claude.' : 'Sélectionne le texte et copie-le.'); } }), pasteForm('2. Colle ici la réponse.')));
+};
+
+/* Révision */
+let run = null;
+const mix = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+function begin(mode) { const d = due(data), list = mix(d.length ? d : full(data)); run = { mode, todo: list, total: list.length, good: 0, again: new Set() }; $('study').hidden = false; document.activeElement?.blur(); next(); }
+function next() {
+  const c = run.card = run.todo[0]; run.shown = false; $('where').textContent = c ? `Encore ${run.todo.length}` : ''; $('bar').firstChild.style.width = `${100 * (1 - run.todo.length / run.total)}%`;
+  if (!c) { const first = run.total - run.again.size; $('face').replaceChildren(el('div', { id: 'question', textContent: 'Révision terminée' }), el('p', { className: 'muted', textContent: `${first} sur ${run.total} du premier coup` })); $('acts').replaceChildren(el('button', { className: 'main', textContent: 'Revenir au paquet', onclick: endStudy })); return; }
+  $('face').replaceChildren(el('div', { id: 'question', textContent: c.q }));
+  if (run.mode === 'carte') $('acts').replaceChildren(btn('Voir la réponse', 'Espace', show, 'main'));
+  if (run.mode === 'ecrire') { const i = el('input', { id: 'reply', placeholder: 'Ta réponse', autocomplete: 'off' }); i.onkeydown = (e) => { if (run.shown) return; e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); check(i.value); } }; $('face').append(i); $('acts').replaceChildren(btn('Vérifier', 'Entrée', () => check(i.value), 'main'), btn('Je ne sais pas', '', () => check(''))); i.focus(); }
+  if (run.mode === 'qcm') {
+    const others = [], seen = new Set([norm(c.a)]); for (const o of mix(full(data))) if (!seen.has(norm(o.a)) && others.length < 3) { seen.add(norm(o.a)); others.push(o.a); }
+    const box = el('div', { id: 'choices' }, ...mix([c.a, ...others]).map((a, i) => el('button', { textContent: a, onclick: (e) => { if (run.shown) return; run.shown = true; const ok = a === c.a; for (const b of box.children) if (b.textContent === c.a) b.classList.add('good'); if (!ok) e.currentTarget.classList.add('bad'); after(ok); } }))); $('face').append(box); $('acts').replaceChildren();
+  }
+}
+const btn = (text, key, fn, cls = '') => el('button', { textContent: text, className: cls, onclick: fn }, ...(key ? [el('kbd', { textContent: key })] : []));
+function show() { if (run.shown) return; run.shown = true; $('face').append(el('div', { id: 'answer', textContent: run.card.a })); $('acts').replaceChildren(btn('À revoir', '1', () => grade(false)), btn('Je savais', '2', () => grade(true), 'main')); }
+function check(text) { if (run.shown) return; run.shown = true; const ok = !!norm(text) && norm(run.card.a).split(/\s*\/\s*/).concat(norm(run.card.a)).includes(norm(text)); $('reply').disabled = true; $('face').append(el('p', { id: 'verdict', className: ok ? 'good' : 'bad', textContent: ok ? 'Juste' : 'La bonne réponse :' }), el('div', { id: 'answer', textContent: run.card.a })); after(ok, !ok && !!norm(text)); }
+function after(ok, disagree) { $('acts').replaceChildren(...(disagree ? [btn("J'avais juste", '', () => grade(true))] : []), btn('Continuer', 'Entrée', () => grade(ok), 'main')); run.go = () => grade(ok); }
+function grade(ok) {
+  const c = run.todo.shift(); run.go = null; const retry = run.again.has(c);
+  if (ok) { if (!retry && (!c.box || c.next <= today())) c.box = Math.min(5, (c.box || 0) + 1); else c.box = Math.max(1, c.box); c.next = Math.max(c.next, today() + DAYS[c.box]); } else { run.again.add(c); c.box = 0; c.next = 0; run.todo.splice(Math.min(run.todo.length, 3), 0, c); }
+  changed(); next();
+}
+function endStudy() { $('study').hidden = true; run = null; drawCards(); }
+$('stopstudy').onclick = endStudy;
+addEventListener('keydown', (e) => {
+  if (!run || $('study').hidden) return; const k = e.key; if (k === 'Escape') return endStudy(); if (e.repeat) return;
+  if (k === ' ' && run.mode === 'carte') { e.preventDefault(); if (run.card && !run.shown) show(); return; }
+  if (run.mode === 'carte' && run.shown && (k === '1' || k === '2')) return grade(k === '2');
+  if (run.mode === 'qcm' && !run.shown && '1234'.includes(k)) return $('choices')?.children[k - 1]?.click();
+  if (k === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); if (run.go) run.go(); else if (!run.card) endStudy(); }
+});
+startApp();
+</script>
+</body>
+</html>

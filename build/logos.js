@@ -1,0 +1,19 @@
+// Dessine le logo et les icônes des applis incluses. À relancer seulement si un dessin change.
+const { chromium } = require('playwright'), path = require('path'), fs = require('fs');
+const carre = (fond, dedans) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect x="50" y="50" width="412" height="412" rx="94" fill="${fond}"/>${dedans}</svg>`;
+const bloc = (x, y, c, s = 36) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" fill="${c}"/>`;
+const LOGOS = {
+  '../build/icon': carre('#171b20', '<path fill="#f3f5f6" d="M146 140h62v170h158v62H146z"/><path fill="#f0a03c" stroke="#f0a03c" stroke-width="14" stroke-linejoin="round" d="M254 147v112l99-56z"/>'),
+  office: carre('#285a9e', '<path fill="#f3f5f6" d="M160 122h132l60 60v208H160z"/><path fill="#a9c3e6" d="M292 122l60 60h-60z"/><path stroke="#285a9e" stroke-width="18" d="M194 232h124M194 276h124M194 320h78"/>'),
+  studio: carre('#5d3a86', [[312, 128], [276, 164], [312, 164, 1], [348, 164], [240, 200], [276, 200, 1], [312, 200, 1], [204, 236], [240, 236, 1], [276, 236, 1], [168, 272], [204, 272, 1], [240, 272, 1], [276, 200, 1]].map(([x, y]) => bloc(x, y, '#f3f5f6')).join('') + bloc(132, 308, '#f6c453') + bloc(168, 308, '#f6c453') + bloc(132, 344, '#f6c453') + bloc(204, 308, '#f3f5f6') + '<path fill="#f3f5f6" opacity=".45" d="M240 344h140v36H240z"/>'),
+  createur: carre('#256b4e', '<path fill="#f3f5f6" d="M124 330h264v54H124z"/><path fill="#9ccdb6" d="M286 230h102v36H286z"/><rect x="152" y="246" width="60" height="84" rx="8" fill="#f6c453"/><circle cx="337" cy="182" r="24" fill="#f6c453"/><path fill="none" stroke="#f3f5f6" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 30" d="M190 212c14-52 62-74 104-46"/>'),
+  cartes: carre('#a8482b', '<rect x="196" y="128" width="170" height="216" rx="20" fill="#e2ab98" transform="rotate(10 281 236)"/><rect x="148" y="160" width="176" height="222" rx="20" fill="#f3f5f6"/><path fill="none" stroke="#a8482b" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" d="M196 274l30 32 54-66"/>'),
+};
+(async () => {
+  const b = await chromium.launch(), p = await b.newPage();
+  const png = async (svg, size, file) => { await p.setViewportSize({ width: size, height: size }); await p.setContent(`<style>*{margin:0}svg{display:block;width:${size}px;height:${size}px}</style>${svg}`); await p.screenshot({ path: file, omitBackground: true }); };
+  for (const [name, svg] of Object.entries(LOGOS)) {
+    if (name.startsWith('..')) { await png(svg, 1024, path.join(__dirname, 'icon.png')); await png(svg.replace('viewBox="0 0 512 512"', 'viewBox="44 44 424 424"'), 256, path.join(__dirname, '../src/icon.png')); } else await png(svg, 256, path.join(__dirname, `../src/icones/${name}.png`));
+  }
+  await b.close();
+})();

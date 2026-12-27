@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Attrape les étoiles</title>
+<style>
+  body { margin: 0; height: 100vh; overflow: hidden; background: #17233f; color: white; font: 24px system-ui, sans-serif; }
+  p { margin: 0; padding: 24px; }
+  #etoile { position: absolute; font-size: 90px; line-height: 1; border: 0; padding: 0; background: none; color: #ffd257; cursor: pointer; }
+</style>
+<p id="texte"></p>
+<button id="etoile" aria-label="Étoile">★</button>
+<script>
+  const texte = document.getElementById('texte');
+  const etoile = document.getElementById('etoile');
+  let score = 0;
+
+  function placer() {
+    etoile.style.left = 5 + Math.random() * 80 + '%';
+    etoile.style.top = 15 + Math.random() * 65 + '%';
+  }
+  function afficher() {
+    texte.textContent = `Étoiles : ${score} / 5`;
+  }
+
+  etoile.onclick = () => {
+    score++;
+    afficher();
+    placer();
+    if (score === 5) {
+      texte.textContent = 'Gagné !';
+      etoile.hidden = true;
+    }
+  };
+
+  afficher();
+  placer();
+</script>
+</html>

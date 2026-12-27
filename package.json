@@ -1,0 +1,67 @@
+{
+  "name": "game-launcher",
+  "productName": "Launcher",
+  "version": "0.19.0",
+  "description": "Launcher de jeu",
+  "author": "Launcher",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node test/smoke.js && node test/extras.js && node test/shortcut.js && node test/inclus.js && node test/integre.js && node test/maj.js && node test/perso.js && node test/jeux.js && node test/synchro.js && node test/travail.js",
+    "build:win": "node assemble.js && electron-builder --win nsis --x64 --publish never",
+    "build:mac": "node assemble.js && electron-builder --mac dir --arm64",
+    "applis": "node assemble.js"
+  },
+  "build": {
+    "appId": "com.game.launcher",
+    "protocols": [
+      {
+        "name": "Launcher",
+        "schemes": [
+          "mon-launcher"
+        ]
+      }
+    ],
+    "files": [
+      "src/**/*",
+      "launcher.config.json"
+    ],
+    "win": {
+      "signExecutable": false,
+      "icon": "build/icon.png"
+    },
+    "mac": {
+      "identity": null,
+      "category": "public.app-category.games",
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSDesktopFolderUsageDescription": "Pour créer les raccourcis sur ton bureau.",
+        "NSDocumentsFolderUsageDescription": "Pour ranger tes sauvegardes et tes jeux créés.",
+        "NSFileProviderDomainUsageDescription": "Pour partager ton launcher entre tes ordinateurs."
+      }
+    },
+    "electronLanguages": [
+      "fr",
+      "en",
+      "en-US"
+    ],
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "artifactName": "Installer-Launcher-${version}-Windows.exe",
+      "createDesktopShortcut": true,
+      "shortcutName": "Launcher",
+      "installerLanguages": [
+        "fr_FR"
+      ],
+      "language": "1036",
+      "differentialPackage": false
+    },
+    "publish": null
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  }
+}

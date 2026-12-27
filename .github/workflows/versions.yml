@@ -1,0 +1,114 @@
+# À chaque envoi sur GitHub : teste le launcher, fabrique les versions Mac et Windows, puis les publie.
+name: Versions
+on:
+  push:
+    branches: [main, master]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+concurrency: versions
+permissions:
+  contents: read
+env:
+  PLAYWRIGHT: playwright@1.63.0
+
+jobs:
+  numero:
+    name: Choisir le numéro
+    runs-on: ubuntu-latest
+    outputs:
+      derniere: ${{ steps.n.outputs.derniere }}
+    steps:
+      - id: n
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "derniere=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name 2>/dev/null | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)" >> "$GITHUB_OUTPUT"
+
+  tests:
+    name: Tests (${{ matrix.test }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [smoke, extras, shortcut, inclus, integre, maj, perso, jeux, synchro, travail]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci && npm install --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
+      - run: sudo apt-get install -y ffmpeg xvfb zip unzip python3-pil
+      - run: node assemble.js
+      - run: xvfb-run -a node test/${{ matrix.test }}.js || xvfb-run -a node test/${{ matrix.test }}.js # un deuxième essai si l'ordinateur de GitHub était lent
+
+  mac:
+    name: Version Mac
+    needs: numero
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node build/version.js "${{ needs.numero.outputs.derniere }}" "$GITHUB_REPOSITORY"
+      - run: node assemble.js && npx electron-builder --mac dir --arm64 -c.directories.output=dist-mac
+      - name: Signer
+        run: codesign --force --deep --sign - dist-mac/mac-arm64/Launcher.app && codesign --verify --deep --strict dist-mac/mac-arm64/Launcher.app
+      - name: Ouvrir le launcher sur un vrai Mac
+        run: npm install --no-save $PLAYWRIGHT && node build/essai.js dist-mac/mac-arm64/Launcher.app/Contents/MacOS/Launcher
+      - run: mkdir -p dist && bash build/zip.sh mac
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: dist/*.zip, if-no-files-found: error }
+
+  windows:
+    name: Version Windows
+    needs: numero
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: node build/version.js "${{ needs.numero.outputs.derniere }}" "$GITHUB_REPOSITORY"
+      - run: chmod +x build/wine && PATH="$PWD/build:$PATH" npm run build:win
+      - run: bash build/zip.sh win
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: dist/*.zip, if-no-files-found: error }
+
+  essai-windows:
+    name: Installer sur un vrai Windows
+    needs: [numero, windows]
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: recu }
+      - shell: bash
+        run: node build/version.js "${{ needs.numero.outputs.derniere }}" "$GITHUB_REPOSITORY"
+      - shell: pwsh
+        run: |
+          Expand-Archive (Get-Item recu/*.zip) installateur
+          Start-Process (Get-Item installateur/*.exe) -ArgumentList '/S' -Wait
+          npm install --no-save --ignore-scripts $env:PLAYWRIGHT
+          node build/essai.js "$env:LOCALAPPDATA/Programs/game-launcher/Launcher.exe"
+
+  publier:
+    name: Publier
+    needs: [tests, mac, essai-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: versions, merge-multiple: true }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          V=$(ls versions | sed -nE 's/^Launcher-([0-9.]+)-Windows\.zip$/\1/p')
+          test -n "$V" && test -f "versions/Launcher-$V-Mac-Neo.zip"
+          gh release create "v$V" versions/*.zip --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Launcher $V" --notes "${MESSAGE:-Nouvelle version}"

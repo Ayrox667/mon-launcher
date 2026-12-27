@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' media: data:; font-src 'self'; media-src media:">
+<title>Launcher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="scene" aria-hidden="true"><img id="emblem" alt="" hidden><img id="cover" alt="" hidden></div>
+<header>
+  <button id="look" title="Personnaliser le launcher"><img id="logo" alt=""><h1 id="library"></h1></button>
+  <div id="espaces" role="group" aria-label="Espace"><button data-espace="jeux">Jeux</button><button data-espace="travail">Travail</button></div>
+  <div id="update" hidden><span id="update-text"></span><button id="download">Télécharger</button></div>
+  <button id="mode-console">Console</button>
+  <button id="stats-ouvrir">Statistiques</button>
+  <button id="personnaliser">Personnaliser</button>
+  <button id="maj">Mise à jour</button>
+  <div class="window"><button id="min" aria-label="Réduire"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button><button id="close" aria-label="Fermer"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button></div>
+</header>
+<main>
+  <input id="name" aria-label="Nom" maxlength="60" spellcheck="false" title="Clique pour renommer">
+  <p id="tagline"></p>
+  <strong id="status" role="status"></strong>
+  <video id="player" controls hidden></video>
+  <div id="actions">
+    <button id="play"></button>
+    <button id="install">Télécharger</button>
+    <button id="tout">Tout ouvrir</button>
+    <button id="edit">Modifier le groupe</button>
+    <button id="ai">Modifier avec l'IA</button>
+    <button id="undo">Revenir en arrière</button>
+    <button id="captures"></button>
+    <button id="shortcut">Raccourci bureau</button>
+    <button id="more" popovertarget="menu" aria-label="Plus d'options" title="Plus d'options"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></button>
+  </div>
+</main>
+<div id="menu" popover>
+  <label id="category-row">Ranger dans
+    <select id="category"><option value="jeux">Jeux</option><option value="applis">Applis</option></select>
+  </label>
+  <label id="ou-row">Montrer dans
+    <select id="ou"><option value="jeux">Jeux</option><option value="travail">Travail</option><option value="deux">Les deux</option></select>
+  </label>
+  <button id="image">Mettre une image</button>
+  <button id="no-image">Enlever l'image</button>
+  <button id="folder">Montrer le fichier</button>
+  <button id="remove">Retirer du launcher</button>
+  <span id="path"></span>
+</div>
+<section>
+  <div id="bar">
+    <nav id="tabs" aria-label="Catégories"></nav>
+    <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque">
+    <button id="nouveau-projet">Nouveau projet</button>
+    <button id="ai-home">Assistant IA</button>
+    <button id="add">Ajouter</button>
+  </div>
+  <div id="games"></div>
+</section>
+<div id="projet" hidden>
+  <button id="p-retour" class="link">Retour</button>
+  <input id="p-nom" aria-label="Nom du projet" maxlength="60" spellcheck="false" title="Clique pour renommer">
+  <p id="p-resume"></p>
+  <div class="ligne"><button id="p-tout" class="bouton fort">Tout ouvrir</button><button id="p-ajouter" class="bouton">Ajouter au projet</button><span id="p-info" class="error" role="alert"></span></div>
+  <div id="p-colonnes">
+    <div>
+      <h2>Tâches</h2>
+      <form id="p-form"><input id="p-tache" maxlength="200" placeholder="Nouvelle tâche" aria-label="Nouvelle tâche"><input id="p-date" type="date" aria-label="Pour quel jour (facultatif)" title="Pour quel jour (facultatif)"><button class="bouton">Ajouter</button></form>
+      <ul id="p-taches"></ul>
+      <h2>Notes</h2>
+      <textarea id="p-notes" maxlength="100000" aria-label="Notes" placeholder="Idées, consignes, numéros de page..."></textarea>
+    </div>
+    <div>
+      <h2>Pour s'y mettre</h2>
+      <p id="p-vide">Ajoute tes documents, tes dossiers, tes sites et tes applis : « Tout ouvrir » les lancera ensemble.</p>
+      <ul id="p-membres"></ul>
+    </div>
+  </div>
+</div>
+<footer id="mini" hidden>
+  <b id="mini-name"></b>
+  <button id="mini-pause"></button><button id="mini-next">Suivant</button><button id="mini-stop">Arrêter</button>
+</footer>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <h3 id="dialog-title"></h3>
+  <div id="step-menu" class="choices">
+    <button id="add-biblio"><b>Déjà dans ma bibliothèque</b><span>Tu coches ce qu'il te faut</span></button>
+    <button id="add-projet"><b>Un projet</b><span>Ses fichiers, ses tâches et ses notes</span></button>
+    <button id="add-fichier"><b>Un document</b><span>PDF, Word, image...</span></button>
+    <button id="add-dossier"><b>Un dossier</b><span>Il s'ouvre d'un clic</span></button>
+    <button id="add-game"><b>Un jeu</b><span>Tu choisis son fichier</span></button>
+    <button id="add-app"><b>Une appli</b><span>Dans la liste des applis installées</span></button>
+    <button id="add-site"><b>Un site web</b><span>Tu colles son adresse</span></button>
+    <button id="add-media"><b>Musique ou vidéo</b><span>Lue dans le launcher</span></button>
+    <button id="add-group"><b>Un groupe</b><span>Plusieurs éléments lancés d'un clic</span></button>
+    <button id="add-inclus"><b>Les applis incluses</b><span>Remettre celles que tu as retirées</span></button>
+  </div>
+  <div id="step-app">
+    <input id="app-search" type="search" placeholder="Chercher une appli" aria-label="Chercher une appli">
+    <div id="app-list" class="list"></div>
+    <button id="app-file" class="link">Elle n'est pas dans la liste : choisir son fichier</button>
+  </div>
+  <form id="step-site">
+    <label>Adresse <input id="site-url" placeholder="youtube.com"></label>
+    <label>Nom (facultatif) <input id="site-name" maxlength="60"></label>
+    <button class="primary">Ajouter le site</button>
+  </form>
+  <form id="step-projet">
+    <label>Nom du projet ou de la matière <input id="projet-nom" maxlength="60" placeholder="Exposé d'histoire"></label>
+    <button class="primary">Créer le projet</button>
+  </form>
+  <form id="step-group">
+    <label id="group-name-row">Nom du groupe <input id="group-name" maxlength="60" placeholder="Soirée gaming"></label>
+    <div id="group-list" class="list"></div>
+    <button id="group-ok" class="primary">Enregistrer le groupe</button>
+  </form>
+  <div id="step-aihome">
+    <div class="choices">
+      <button id="ai-new"><b>Créer un jeu</b><span>Tu le décris, Claude l'écrit</span></button>
+      <button id="ai-chat"><b>Poser une question</b><span>Ouvre Claude dans ton navigateur</span></button>
+    </div>
+    <b>Modifier un de mes jeux</b>
+    <div id="ai-games" class="list"></div>
+  </div>
+  <form id="step-ai">
+    <label><span id="ai-label"></span>
+      <textarea id="ai-request" rows="4" placeholder="Ajoute un niveau 2 plus difficile"></textarea></label>
+    <button class="primary">Copier et ouvrir Claude</button>
+    <button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button>
+  </form>
+  <div id="step-paste">
+    <p><b>1.</b> Dans Claude, colle la demande (Cmd+V ou Ctrl+V).</p>
+    <div id="ai-send">
+      <p><b>2.</b> Ajoute le fichier du jeu : glisse ce cadre dans la page de Claude.</p>
+      <div id="ai-drag" draggable="true"></div>
+      <button id="ai-show" class="link">Je n'arrive pas à le glisser : montrer le fichier</button>
+    </div>
+    <p><b id="ai-last"></b> Envoie, télécharge le fichier que Claude te donne, puis mets-le ici.</p>
+    <button id="ai-drop" class="drop">Dépose le fichier ici, ou clique pour le choisir</button>
+    <details><summary>Claude m'a donné du code, pas un fichier</summary>
+      <label id="ai-file-row">Fichier à remplacer <select id="ai-file"></select></label>
+      <button id="ai-read" class="link">J'ai copié le code</button>
+    </details>
+  </div>
+  <div id="step-check">
+    <p id="ai-size"></p>
+    <ul id="ai-changes"></ul>
+    <label id="ai-title-row">Nom du jeu <input id="ai-title" maxlength="60"></label>
+    <pre id="ai-code" class="list"></pre>
+    <button id="ai-apply" class="primary">Mettre le jeu à jour</button>
+  </div>
+  <div id="step-maj">
+    <p id="maj-text"></p>
+    <button id="maj-drop" class="drop">Dépose le fichier ici, ou clique pour le choisir</button>
+    <button id="maj-install" class="primary">Installer et redémarrer</button>
+  </div>
+  <p id="dialog-error" role="alert"></p>
+  <button id="cancel" class="link">Annuler</button>
+</dialog>
+<dialog id="perso" aria-labelledby="perso-titre">
+  <nav>
+    <h3 id="perso-titre">Personnaliser</h3>
+    <button data-page="style">Style</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
+    <span id="version"></span>
+  </nav>
+  <div id="pages">
+    <button id="perso-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
+    <section id="page-style">
+      <p id="style-espace"></p>
+      <h4>Thème</h4><div data-choix="theme" class="themes"></div>
+      <h4>Couleur</h4><div id="couleurs"><label title="Autre couleur"><input id="couleur" type="color" aria-label="Autre couleur"></label></div>
+      <h4>Fond</h4><div data-choix="ambiance" class="seg"></div>
+      <div id="mon-fond">
+        <div class="ligne"><button id="fond-set" class="bouton"></button><button id="fond-clear" class="link">Enlever</button></div>
+        <div id="curseurs"><label class="curseur">Assombrir <input id="voile" type="range" min="0" max="90"></label><label class="curseur">Flou <input id="flou" type="range" min="0" max="30"></label></div>
+      </div>
+      <h4>Taille du texte et des boutons</h4><div data-choix="zoom" class="seg"></div>
+      <button id="reset" class="link">Remettre le style d'origine</button>
+    </section>
+    <section id="page-biblio">
+      <h4>Taille des vignettes</h4><div data-choix="tuiles" class="seg"></div>
+      <h4>Forme des vignettes</h4><div data-choix="forme" class="seg"></div>
+      <h4>Ranger par</h4><div data-choix="tri" class="seg deux"></div>
+      <h4>Au démarrage, montrer</h4><div data-choix="accueil" class="seg"></div>
+      <label class="coche"><span>Favoris en premier</span><input type="checkbox" data-coche="favorisHaut"></label>
+      <label class="coche"><span>Afficher les noms</span><input type="checkbox" data-coche="noms"></label>
+      <label class="coche"><span>Afficher le type<small>Jeu Python, site web, musique...</small></span><input type="checkbox" data-coche="genres"></label>
+      <label class="coche"><span>Grand bandeau en haut<small>Sinon il est réduit, et la liste a plus de place.</small></span><input type="checkbox" data-coche="bandeau"></label>
+    </section>
+    <section id="page-identite">
+      <h4>Nom du launcher</h4><input id="nom" maxlength="30" aria-label="Nom du launcher">
+      <h4>Logo</h4><div class="ligne"><img id="logo-vu" alt=""><button id="logo-set" class="bouton">Choisir une image</button><button id="logo-clear" class="link">Enlever</button></div>
+      <h4>Bureau</h4><button id="launcher-shortcut" class="bouton">Mettre le launcher sur le bureau</button>
+    </section>
+    <section id="page-usage">
+      <h4>Recherche rapide</h4><p>Une petite barre pour lancer un jeu ou une appli depuis n'importe où, tant que le launcher est ouvert ou réduit.</p>
+      <div class="ligne"><select id="touche" aria-label="Raccourci clavier"></select><button id="essayer" class="bouton">Essayer</button></div>
+      <p id="touche-prise" class="error" hidden>Une autre appli utilise déjà ce raccourci. Choisis-en un autre.</p>
+      <h4>Captures d'écran</h4><p>Cette touche prend une photo pendant que tu joues. Les photos vont dans ton dossier Images, dans « Launcher ».</p>
+      <select id="photo" aria-label="Touche des captures"></select>
+      <p id="photo-prise" class="error" hidden>Une autre appli utilise déjà cette touche. Choisis-en une autre.</p>
+      <h4>Manette</h4><label class="coche"><span>Ouvrir le mode console avec la manette<small>Dans un jeu HTML, garde Select et Start appuyés une seconde pour le fermer.</small></span><input type="checkbox" data-coche="manette"></label>
+      <h4>Pendant que tu joues</h4><label class="coche"><span>Réduire le launcher quand un jeu se lance</span><input type="checkbox" data-coche="reduire"></label>
+      <h4>Affichage</h4><label class="coche"><span>Animations</span><input type="checkbox" data-coche="animations"></label>
+    </section>
+    <section id="page-synchro">
+      <h4>Le même launcher sur tes ordinateurs</h4>
+      <p>Tes projets avec leurs tâches et leurs notes, tes textes de Mon Office, tes sites et les documents rangés dans Google Drive se retrouvent sur chaque ordinateur.</p>
+      <div id="sy-choix">
+        <p>Connecte tes deux ordinateurs au même compte Google. Rien n'est effacé : les deux launchers sont réunis, après une sauvegarde.</p>
+        <p id="sy-absent">Google Drive n'est pas installé sur cet ordinateur, ou il n'est pas ouvert. Installe-le, connecte-toi, puis reviens ici.</p>
+        <div class="ligne"><button id="sy-google" class="bouton fort">Utiliser Google Drive</button><button id="sy-installer" class="bouton fort">Télécharger Google Drive</button><button id="sy-verifier" class="link">C'est fait, vérifier</button></div>
+        <button id="sy-dossier" class="link">Choisir un autre dossier</button>
+      </div>
+      <div id="sy-marche">
+        <p id="sy-etat" role="status"></p>
+        <div class="ligne"><button id="sy-maintenant" class="bouton fort">Synchroniser maintenant</button><button id="sy-ouvrir" class="link">Ouvrir le dossier</button></div>
+        <div id="sy-passer-bloc"><p>Ta synchro passe par un autre dossier que Google Drive. Pour changer, fais-le sur chaque ordinateur.</p><button id="sy-passer" class="bouton">Passer à Google Drive</button></div>
+        <h4>Tes ordinateurs</h4><div id="sy-ordis" class="lignes"></div>
+        <div id="sy-manque-bloc"><h4>À installer ici</h4><p id="sy-manque"></p><p>Ces applis sont sur ton autre ordinateur. Installe-les, puis ajoute-les avec le même nom : elles reprennent leur place dans tes projets.</p></div>
+        <p id="sy-gros"></p>
+        <button id="sy-arreter" class="link">Arrêter la synchro ici</button>
+      </div>
+      <h4>Ce qui reste sur chaque ordinateur</h4>
+      <p>Tes jeux, tes jeux créés, tes dessins, tes cartes, tes favoris, ton temps de jeu, ton style, la musique, les vidéos, les captures d'écran, et les documents rangés hors de Google Drive.</p>
+    </section>
+    <section id="page-sauve">
+      <h4>Tout garder dans un fichier</h4>
+      <p>Ta liste, tes images, tes réglages, tes documents, tes dessins, tes cartes et tes jeux créés. Marche aussi pour passer du Mac à Windows.</p>
+      <p>Pas dedans : les jeux et applis installés sur l'ordinateur, ta musique, tes vidéos et tes captures d'écran.</p>
+      <p id="sauvee"></p>
+      <div class="ligne"><button id="sauver" class="bouton fort">Créer une sauvegarde</button><button id="restaurer" class="bouton">Remettre une sauvegarde</button></div>
+      <div id="confirmer" hidden><p id="confirmer-texte"></p><button id="restaurer-ok" class="bouton fort">Remplacer et redémarrer</button></div>
+<label class="coche"><span>Sauvegarder toute seule<small>Une fois par semaine. Les quatre dernières sont gardées.</small></span><input type="checkbox" data-coche="sauveAuto"></label>
+      <h4>Où sont mes sauvegardes</h4><p id="sauve-ou"></p>
+      <div class="ligne"><button id="sauve-ouvrir" class="bouton">Ouvrir le dossier</button><button id="sauve-changer" class="link">Changer de dossier</button></div>
+      <div id="sauve-liste" class="lignes"></div>
+      <h4>Launcher</h4><button id="perso-maj" class="bouton">Mettre le launcher à jour</button>
+    </section>
+    <p id="perso-info" role="status"></p>
+  </div>
+</dialog>
+<dialog id="stats" class="large" aria-labelledby="stats-titre">
+  <div class="tete"><h3 id="stats-titre">Temps de jeu</h3><button id="stats-fermer" class="bouton">Fermer</button></div>
+  <div class="chiffres"><p><b id="s-jour"></b>aujourd'hui</p><p><b id="s-semaine"></b>cette semaine</p><p><b id="s-total"></b>en tout</p></div>
+  <div class="tete"><b id="s-titre"></b><span><button id="s-avant" aria-label="Semaine précédente">←</button><button id="s-apres" aria-label="Semaine suivante">→</button></span></div>
+  <div id="s-graphe"></div>
+  <div class="tete"><b>Tes jeux préférés</b><select id="s-periode" aria-label="Période"><option value="semaine">Cette semaine-là</option><option value="tout">Depuis le début</option></select></div>
+  <ol id="s-top"></ol>
+  <p id="s-vide">Pas encore de partie sur cette période.</p>
+</dialog>
+<dialog id="galerie" class="large" aria-labelledby="g-titre">
+  <div class="tete"><h3 id="g-titre"></h3><button id="galerie-fermer" class="bouton">Fermer</button></div>
+  <div id="g-liste"></div>
+  <p id="g-vide">Il n'y a plus de capture pour ce jeu.</p>
+  <div id="g-une">
+    <img id="g-image" alt="Capture en grand">
+    <div class="ligne"><button id="g-avant" class="bouton" aria-label="Capture précédente">←</button><button id="g-apres" class="bouton" aria-label="Capture suivante">→</button><span id="g-nom"></span><button id="g-retour" class="link">Toutes les captures</button></div>
+    <div class="ligne"><button id="g-couverture" class="bouton">Mettre en image du jeu</button><button id="g-montrer" class="bouton">Montrer le fichier</button><button id="g-jeter" class="link">Mettre à la corbeille</button></div>
+  </div>
+  <p id="g-erreur" class="error" role="alert"></p>
+</dialog>
+<div id="console" hidden>
+  <img id="c-fond" alt="" hidden>
+  <div id="c-haut"><b id="c-nom"></b><nav id="c-onglets" aria-label="Catégories"></nav><span id="c-heure"></span></div>
+  <div id="c-milieu"><div id="c-piste"></div></div>
+  <div id="c-bas" aria-live="polite"><h2 id="c-titre"></h2><p id="c-info"></p></div>
+  <div id="c-aide"><button id="c-lancer" tabindex="-1"><i data-xbox="A" data-ps="✕"></i>Lancer</button><button id="c-favori" tabindex="-1"><i data-xbox="X" data-ps="□"></i>Favori</button><button id="c-quitter" tabindex="-1"><i data-xbox="B" data-ps="○"></i>Quitter</button><span>Au clavier : flèches, Entrée, F et Échap</span></div>
+</div>
+<script src="theme.js"></script>
+<script src="renderer.js"></script>
+<script src="plus.js"></script>
+<script src="console.js"></script>
+<script src="projets.js"></script>
+<script src="perso.js"></script>
+</body>
+</html>
