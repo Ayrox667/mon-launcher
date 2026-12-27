@@ -12,6 +12,23 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 ul { list-style: none; padding: 0; }
 
+/* Thèmes prêts à l'emploi */
+[data-palette=nuit] { --fg: 232 236 245; --ink: #10141f; --panel: #1b2233; --well: #0c101a; --text: #e8ecf5; --muted: #a5b0c8; --off: #38425c; --tile: #1d2538; --calm: #202a42; }
+[data-palette=foret] { --fg: 230 240 232; --ink: #14201a; --panel: #1e2f26; --well: #101a15; --text: #e6f0e8; --muted: #a3b8a9; --off: #3a5144; --tile: #21332a; --calm: #24392e; }
+[data-palette=ocean] { --fg: 226 243 247; --ink: #0b2530; --panel: #123644; --well: #081d26; --text: #e2f3f7; --muted: #9bbcc6; --off: #2a5564; --tile: #14394a; --calm: #174153; }
+[data-palette=soleil] { --fg: 252 235 228; --ink: #2b1722; --panel: #3e2230; --well: #22111b; --text: #fcebe4; --muted: #d0adb0; --off: #63404f; --tile: #432534; --calm: #4c2a3b; }
+[data-palette=bonbon] { --fg: 74 27 53; --ink: #fff0f6; --panel: #ffffff; --well: #ffeaf3; --text: #4a1b35; --muted: #84506b; --off: #e9c3d5; --tile: #fbdce9; --calm: #f8d3e3; }
+[data-palette=retro] { --fg: 243 233 192; --ink: #1a1a14; --panel: #26261c; --well: #13130e; --text: #f3e9c0; --muted: #b9b08c; --off: #4a4836; --tile: #2b2b20; --calm: #33321f; }
+[data-palette=contraste] { --fg: 255 255 255; --ink: #000000; --panel: #000000; --well: #000000; --text: #ffffff; --muted: #e0e0e0; --off: #4d4d4d; --tile: #1a1a1a; --calm: #141414; }
+[data-palette]:not([data-palette=aucune]) { --line: rgb(var(--fg) / 0.14); } [data-palette][data-palette=contraste] { --line: #ffffff; }
+.apercu.nuit { --a: #10141f; --b: #38425c; --c: #7aa2ff; }
+.apercu.foret { --a: #14201a; --b: #3a5144; --c: #7ccb8e; }
+.apercu.ocean { --a: #0b2530; --b: #2a5564; --c: #4cc9d9; }
+.apercu.soleil { --a: #2b1722; --b: #63404f; --c: #ff9466; }
+.apercu.bonbon { --a: #fff0f6; --b: #e9c3d5; --c: #c2256e; }
+.apercu.retro { --a: #1a1a14; --b: #4a4836; --c: #f2b632; }
+.apercu.contraste { --a: #000000; --b: #4d4d4d; --c: #ffe600; }
+
 /* Fond : l'image de l'élément choisi, ou sa couleur et son initiale */
 #scene { position: fixed; inset: 0 0 auto; height: 440px; z-index: -1; overflow: hidden; background: var(--back); transition: background-color .3s; }
 #scene::after { content: ""; position: absolute; inset: 0;
@@ -186,7 +203,7 @@ details .link { margin-top: 8px; }
 .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 .themes label { cursor: pointer; font-size: 14px; text-align: center; }
 .apercu { display: block; height: 62px; margin-bottom: 6px; border-radius: 10px; border: 1px solid rgb(var(--fg) / .2);
-  --a: #12161a; --b: #3a434c; background: linear-gradient(var(--b) 0 0) 10px 12px / 34px 6px no-repeat, linear-gradient(var(--b) 0 0) 10px 30px / 24px 20px no-repeat, linear-gradient(var(--b) 0 0) 40px 30px / 24px 20px no-repeat, var(--a); }
+  --a: #12161a; --b: #3a434c; background: linear-gradient(var(--c, var(--b)) 0 0) 10px 12px / 34px 6px no-repeat, linear-gradient(var(--b) 0 0) 10px 30px / 24px 20px no-repeat, linear-gradient(var(--b) 0 0) 40px 30px / 24px 20px no-repeat, var(--a); }
 .apercu.light { --a: #f5f7f9; --b: #c3cbd3; }
 .apercu.system { background: linear-gradient(105deg, #12161a 50%, #f5f7f9 50.5%) border-box; }
 .themes :checked + i { outline: 3px solid var(--accent-text); outline-offset: 2px; } .themes :checked ~ span { font-weight: 600; }

@@ -8,13 +8,23 @@ const CHOIX = {
   tri: [['ajout', "Ordre d'ajout"], ['nom', 'Nom'], ['recent', 'Utilisés récemment'], ['joue', 'Les plus joués']],
   accueil: [['tout', 'Tout'], ['favoris', 'Favoris'], ['recents', 'Récents']],
 };
+// Thèmes prêts à l'emploi : base sombre ou claire, et couleur des boutons. Le reste est dans style.css.
+const PALETTES = {
+  nuit: ['Nuit', 'dark', '#7aa2ff'],
+  foret: ['Forêt', 'dark', '#7ccb8e'],
+  ocean: ['Océan', 'dark', '#4cc9d9'],
+  soleil: ['Coucher de soleil', 'dark', '#ff9466'],
+  bonbon: ['Bonbon', 'light', '#c2256e'],
+  retro: ['Rétro', 'dark', '#f2b632'],
+  contraste: ['Contraste fort', 'dark', '#ffe600'],
+};
 const COULEURS = [['#eceff1', 'Neutre'], ['#f0a03c', 'Orange'], ['#f2c94c', 'Jaune'], ['#5bbf7a', 'Vert'], ['#3fb8c4', 'Turquoise'], ['#4c8df6', 'Bleu'], ['#8a6cf0', 'Violet'], ['#e26bb0', 'Rose'], ['#e5534b', 'Rouge']];
 
 // Applique les réglages à la page
 function look(c) {
   paint(c.couleur);
   const body = document.body;
-  for (const k of ['tuiles', 'forme', 'ambiance']) body.dataset[k] = c[k];
+  for (const k of ['tuiles', 'forme', 'ambiance', 'palette']) body.dataset[k] = c[k];
   for (const [k, name] of [['noms', 'sans-noms'], ['genres', 'sans-genres'], ['bandeau', 'compact'], ['animations', 'calme']]) body.classList.toggle(name, !c[k]);
   body.style.setProperty('--voile', `${c.voile}%`);
   body.style.setProperty('--flou', `${c.flou}px`);
@@ -30,6 +40,15 @@ function set(key, value, plusTard) {
   if (plusTard) attente[key] = setTimeout(send, 250); // pendant qu'un curseur bouge
   else send();
 }
+// Un thème change plusieurs réglages : on les montre d'un coup, puis on les enregistre l'un après l'autre
+async function setTheme(value) {
+  const p = PALETTES[value], espace = current.config.espace;
+  const patch = p ? { theme: p[1], palette: value, couleur: p[2] } : { theme: value, palette: 'aucune' };
+  clearTimeout(attente.couleur);
+  Object.assign(current.config, patch);
+  render();
+  for (const [k, v] of Object.entries(patch)) await launcher.setPerso({ [k]: v }, espace);
+}
 function radios(key, choices) {
   const box = document.querySelector(`[data-choix="${key}"]`);
   box.setAttribute('role', 'radiogroup');
@@ -38,7 +57,7 @@ function radios(key, choices) {
     input.type = 'radio';
     input.name = key;
     input.value = value;
-    input.onchange = () => set(key, value);
+    input.onchange = () => (key === 'theme' ? setTheme(value) : set(key, value));
     span.textContent = text;
     label.append(input);
     if (key === 'theme') { const i = document.createElement('i'); i.className = `apercu ${value}`; label.append(i); }
@@ -46,7 +65,7 @@ function radios(key, choices) {
     return label;
   }));
 }
-for (const [key, choices] of Object.entries(CHOIX)) radios(key, choices);
+for (const [key, choices] of Object.entries(CHOIX)) radios(key, key === 'theme' ? [...choices, ...Object.entries(PALETTES).map(([k, [name]]) => [k, name])] : choices);
 $('couleurs').prepend(...COULEURS.map(([hex, name]) => {
   const b = document.createElement('button');
   b.type = 'button';
@@ -71,7 +90,7 @@ function drawPerso() {
   const c = current.config;
   for (const b of document.querySelectorAll('[data-page]')) b.setAttribute('aria-current', b.dataset.page === page);
   for (const s of document.querySelectorAll('#perso section')) s.hidden = s.id !== `page-${page}`;
-  for (const key of Object.keys(CHOIX)) for (const i of document.querySelectorAll(`[name="${key}"]`)) i.checked = i.value === String(c[key]);
+  for (const key of Object.keys(CHOIX)) for (const i of document.querySelectorAll(`[name="${key}"]`)) i.checked = i.value === String(key === 'theme' && PALETTES[c.palette] ? c.palette : c[key]);
   for (const b of document.querySelectorAll('[data-couleur]')) b.setAttribute('aria-pressed', b.dataset.couleur === c.couleur.toLowerCase());
   $('couleur').value = c.couleur;
   for (const k of ['voile', 'flou']) $(k).value = c[k];

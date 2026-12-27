@@ -1,6 +1,7 @@
 // Réglages de personnalisation : valeur de départ, puis valeurs permises.
 const REGLAGES = {
   theme: ['dark', ['system', 'dark', 'light']],
+  palette: ['aucune', ['aucune', 'nuit', 'foret', 'ocean', 'soleil', 'bonbon', 'retro', 'contraste']], // thème prêt à l'emploi, posé sur sombre ou clair
   ambiance: ['auto', ['auto', 'image', 'uni']],
   voile: [55, [0, 90]], // en %, seulement avec sa propre image
   flou: [0, [0, 30]],
