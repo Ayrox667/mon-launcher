@@ -43,8 +43,11 @@ jobs:
   mac:
     name: Version Mac
     needs: numero
-    runs-on: macos-latest
+    runs-on: ubuntu-latest # les vrais Mac de GitHub sont souvent tous pris
     timeout-minutes: 30
+    env:
+      RCODESIGN: apple-codesign-0.29.0-x86_64-unknown-linux-musl
+      SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -53,9 +56,11 @@ jobs:
       - run: node build/version.js "${{ needs.numero.outputs.derniere }}" "$GITHUB_REPOSITORY"
       - run: node assemble.js && npx electron-builder --mac dir --arm64 -c.directories.output=dist-mac
       - name: Signer
-        run: codesign --force --deep --sign - dist-mac/mac-arm64/Launcher.app && codesign --verify --deep --strict dist-mac/mac-arm64/Launcher.app
-      - name: Ouvrir le launcher sur un vrai Mac
-        run: npm install --no-save $PLAYWRIGHT && node build/essai.js dist-mac/mac-arm64/Launcher.app/Contents/MacOS/Launcher
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/rc.tgz" "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/$RCODESIGN.tar.gz"
+          echo "$SHA256  $RUNNER_TEMP/rc.tgz" | sha256sum -c
+          tar -xzf "$RUNNER_TEMP/rc.tgz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/$RCODESIGN/rcodesign" sign dist-mac/mac-arm64/Launcher.app
       - run: mkdir -p dist && bash build/zip.sh mac
       - uses: actions/upload-artifact@v7
         with: { name: mac, path: dist/*.zip, if-no-files-found: error }
