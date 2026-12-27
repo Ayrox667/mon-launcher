@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('launcher', {
   sauver: call('sauver'), sauveLire: call('sauveLire'), restaurer: call('restaurer'),
   captures: call('captures'), captureMontrer: call('captureMontrer'), captureJeter: call('captureJeter'), captureImage: call('captureImage'), console: call('console'),
   synchroInstaller: call('synchroInstaller'), synchroServices: call('synchroServices'), synchroActiver: call('synchroActiver'), synchroMaintenant: call('synchroMaintenant'), synchroArreter: call('synchroArreter'), synchroOuvrir: call('synchroOuvrir'),
-  espace: call('espace'), ranger: call('ranger'), projetCreer: call('projetCreer'), projetAjouter: call('projetAjouter'), projetEnlever: call('projetEnlever'), projetTache: call('projetTache'), projetNotes: call('projetNotes'),
+  espace: call('espace'), ranger: call('ranger'), statut: call('statut'), demarrage: call('demarrage'), projetCreer: call('projetCreer'), projetAjouter: call('projetAjouter'), projetEnlever: call('projetEnlever'), projetTache: call('projetTache'), projetNotes: call('projetNotes'),
   sauveListe: call('sauveListe'), sauveOuvrir: call('sauveOuvrir'), sauveDossier: call('sauveDossier'),
   rapide: () => ipcRenderer.send('rapide'), rapideClose: () => ipcRenderer.send('rapideClose'), rapidePlay: (id) => ipcRenderer.send('rapidePlay', id), download: call('download'), onAvance: (f) => ipcRenderer.on('majAvance', (_e, p) => f(p)),
   majFile: () => ipcRenderer.invoke('majFile'), majDrop: (f) => ipcRenderer.invoke('majFile', webUtils.getPathForFile(f)), majInstall: call('majInstall'),

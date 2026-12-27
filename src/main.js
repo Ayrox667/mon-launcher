@@ -218,6 +218,13 @@ ipcMain.handle('ranger', (_e, id, ou) => {
   if (g && ESPACES.includes(ou)) { delete g.espace; if (ouDe(g) !== ou) g.espace = ou; save(); }
   push();
 });
+// Où on en est dans un jeu
+const STATUTS = ['afaire', 'encours', 'termine'];
+ipcMain.handle('statut', (_e, id, statut) => {
+  const g = games.find((x) => x.id === id && x.category === 'jeux');
+  if (g) { if (STATUTS.includes(statut)) g.statut = statut; else delete g.statut; save(); }
+  push();
+});
 // La couleur et le fond viennent de l'espace affiché
 const cleEspace = (k, espace = perso.espace) => (espace === 'travail' && reglages.PAR_ESPACE.includes(k) ? `${k}T` : k);
 function configVue() {
@@ -506,6 +513,21 @@ ipcMain.handle('resetPerso', () => {
   save();
   applique(['theme', 'zoom', 'touche', 'photo']);
   push();
+});
+// S'ouvrir avec l'ordinateur : c'est le système qui le retient, pas le launcher
+const demarrageOptions = () => (process.platform === 'win32' ? { path: process.env.PORTABLE_EXECUTABLE_FILE || process.execPath } : {});
+function demarrageActif() {
+  const s = app.getLoginItemSettings(demarrageOptions());
+  return s.openAtLogin && (process.platform !== 'win32' || s.executableWillLaunchAtLogin !== false); // coupé dans le Gestionnaire des tâches
+}
+ipcMain.handle('demarrage', (_e, on) => {
+  if (!app.isPackaged || !['win32', 'darwin'].includes(process.platform)) return { actif: false, ...(on !== undefined && { error: 'Ce réglage marche seulement dans le launcher installé, sur Windows et sur Mac.' }) };
+  try {
+    if (on !== undefined) app.setLoginItemSettings({ ...demarrageOptions(), openAtLogin: !!on });
+    const actif = demarrageActif();
+    if (on === undefined || actif === !!on) return { actif };
+    return { actif, error: process.platform === 'darwin' ? "Ton Mac attend ton accord : ouvre Réglages Système, Général, Ouverture, et autorise Launcher." : "Windows n'a pas accepté ce changement. Regarde dans Paramètres, Applications, Démarrage." };
+  } catch (e) { return { actif: false, error: `Ça n'a pas marché : ${e.message}` }; }
 });
 ipcMain.handle('favori', (_e, id) => {
   const game = games.find((g) => g.id === id);

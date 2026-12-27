@@ -42,6 +42,9 @@
   <label id="ou-row">Montrer dans
     <select id="ou"><option value="jeux">Jeux</option><option value="travail">Travail</option><option value="deux">Les deux</option></select>
   </label>
+  <label id="statut-row">Statut
+    <select id="statut"><option value="">Aucun</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option></select>
+  </label>
   <button id="image">Mettre une image</button>
   <button id="no-image">Enlever l'image</button>
   <button id="folder">Montrer le fichier</button>
@@ -51,6 +54,7 @@
 <section>
   <div id="bar">
     <nav id="tabs" aria-label="Catégories"></nav>
+    <select id="filtre" aria-label="Filtrer les jeux par statut" hidden><option value="">Tous les statuts</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option><option value="sans">Sans statut</option></select>
     <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque">
     <button id="nouveau-projet">Nouveau projet</button>
     <button id="ai-home">Assistant IA</button>
@@ -80,7 +84,7 @@
 </div>
 <footer id="mini" hidden>
   <b id="mini-name"></b>
-  <button id="mini-pause"></button><button id="mini-next">Suivant</button><button id="mini-stop">Arrêter</button>
+  <button id="mini-hasard" aria-pressed="false">Au hasard</button><button id="mini-boucle" aria-pressed="false">En boucle</button><button id="mini-pause"></button><button id="mini-next">Suivant</button><button id="mini-stop">Arrêter</button>
 </footer>
 <dialog id="dialog" aria-labelledby="dialog-title">
   <h3 id="dialog-title"></h3>
@@ -202,6 +206,7 @@
       <p id="photo-prise" class="error" hidden>Une autre appli utilise déjà cette touche. Choisis-en une autre.</p>
       <h4>Manette</h4><label class="coche"><span>Ouvrir le mode console avec la manette<small>Dans un jeu HTML, garde Select et Start appuyés une seconde pour le fermer.</small></span><input type="checkbox" data-coche="manette"></label>
       <h4>Pendant que tu joues</h4><label class="coche"><span>Réduire le launcher quand un jeu se lance</span><input type="checkbox" data-coche="reduire"></label>
+      <h4>Démarrage</h4><label class="coche"><span>S'ouvrir avec l'ordinateur<small>Le launcher s'ouvre tout seul quand tu allumes ton ordinateur.</small></span><input id="demarrage" type="checkbox"></label>
       <h4>Affichage</h4><label class="coche"><span>Animations</span><input type="checkbox" data-coche="animations"></label>
     </section>
     <section id="page-synchro">

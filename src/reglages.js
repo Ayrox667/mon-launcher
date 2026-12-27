@@ -12,6 +12,7 @@ const REGLAGES = {
   accueil: ['tout', ['tout', 'favoris', 'recents']],
   favorisHaut: [true], noms: [true], genres: [true], bandeau: [true],
   animations: [true], reduire: [true],
+  hasard: [false], boucle: [false], // lecteur de musique
   manette: [true], // un bouton de la manette ouvre le mode console
   photo: [0, [-1, 0, 1, 2], 'liste'], // touche des captures ; -1 = désactivée
   sauveAuto: [true],

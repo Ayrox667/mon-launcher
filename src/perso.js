@@ -82,6 +82,7 @@ for (const box of document.querySelectorAll('[data-coche]')) box.onchange = () =
 $('touche').onchange = () => set('touche', Number($('touche').value));
 $('photo').onchange = () => set('photo', Number($('photo').value));
 $('nom').oninput = () => set('nom', $('nom').value, true);
+$('demarrage').onchange = async () => { const r = await launcher.demarrage($('demarrage').checked); $('demarrage').checked = r.actif; info(r); };
 $('essayer').onclick = () => launcher.rapide();
 
 let page = 'style';
@@ -120,6 +121,7 @@ function openPerso() {
   if (!$('perso').open) $('perso').showModal();
   drawPerso();
   listeSauvegardes();
+  launcher.demarrage().then((r) => { $('demarrage').checked = r.actif; });
 }
 $('look').onclick = $('personnaliser').onclick = openPerso;
 $('perso-close').onclick = () => $('perso').close();
