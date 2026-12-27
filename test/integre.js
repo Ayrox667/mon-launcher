@@ -19,17 +19,17 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   await text('play', 'Jouer'); assert(fs.existsSync(f('Documents/Mes jeux/La vallée des pièces/index.html')) || fs.existsSync(f('Mes jeux/La vallée des pièces/index.html')));
   // Office : document, puis modification par l'IA
   w = await lance('Mon Office'); await w.click('[data-new=texte]'); await w.fill('#title', 'Lettre'); await w.click('#page'); await w.keyboard.type('Bonjour'); await w.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré'); await w.close();
-  await text('play', 'Ouvrir'); await page.click('#ai'); await page.click('#ai-skip'); await text('ai-drag', 'Mon Office.html');
+  await text('play', 'Ouvrir'); await page.click('#ai'); await page.click('#l-reponse'); await text('ai-drag', 'Mon Office.html');
   const orig = fs.readFileSync(path.join(__dirname, '../src/inclus/office.html'), 'utf8'); fs.writeFileSync(f('Mon Office (1).html'), orig.replace('<h1>Mon Office</h1>', '<h1>Mon Bureau</h1>'));
   assert.notEqual(orig, fs.readFileSync(f('Mon Office (1).html'), 'utf8'));
-  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f('Mon Office (1).html')); await page.click('#ai-drop'); await page.click('#ai-apply'); await page.waitForSelector('#undo:visible');
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f('Mon Office (1).html')); await page.click('#ai-drop'); await page.click('#ai-apply'); await page.click('#l-garder'); await page.click('#l-retour'); await page.waitForSelector('#undo:visible');
   w = await lance('Mon Office'); await w.waitForSelector('text=Mon Bureau'); await w.waitForSelector('#docs >> text=Lettre'); await w.close(); await text('play', 'Ouvrir');
-  await app.close(); app = await start(); page = await app.firstWindow(); page.setDefaultTimeout(6000); await text('games', 'La vallée'); assert.equal(await page.locator('#games li').count(), 5);
+  await app.close(); app = await start(); page = await app.firstWindow(); page.setDefaultTimeout(6000); await page.click('[data-tab=tout]'); await text('games', 'La vallée'); assert.equal(await page.locator('#games li').count(), 5);
   await page.click('#games button:has(b:text-is("Mon Office"))'); await page.click('#undo'); await page.waitForSelector('#undo', { state: 'hidden' }); await text('games', 'Incluse');
   w = await lance('Mon Office'); await w.waitForSelector('#docs >> text=Lettre'); assert.equal(await w.locator('h1').textContent(), 'Mon Office'); await w.close(); await text('play', 'Ouvrir');
   // Retirer, puis remettre : les documents sont toujours là
   await page.click('#more'); await page.click('#remove'); await page.waitForFunction(() => document.querySelectorAll('#games li').length === 4);
-  await app.close(); app = await start(); page = await app.firstWindow(); page.setDefaultTimeout(6000); await text('games', 'La vallée'); assert.equal(await page.locator('#games li').count(), 4);
+  await app.close(); app = await start(); page = await app.firstWindow(); page.setDefaultTimeout(6000); await page.click('[data-tab=tout]'); await text('games', 'La vallée'); assert.equal(await page.locator('#games li').count(), 4);
   await page.click('#add'); await page.click('#add-inclus'); await page.waitForSelector('body[data-espace=travail] .tile:has(b:text-is("Mon Office"))'); // remis à sa place, dans Travail
   w = await lance('Mon Office'); await w.waitForSelector('#docs >> text=Lettre'); await app.close();
   fs.rmSync(dir, { recursive: true, force: true }); console.log('OK intégré');

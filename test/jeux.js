@@ -10,7 +10,7 @@ const sauvegarde = require('../src/sauvegarde');
   const jours = Object.fromEntries([-8, -3, -2, -1, 0].map((n, i) => [cle(n), 1500 + i * 700]));
   fs.writeFileSync(f('data/settings.json'), JSON.stringify({ games: [
     { id: id(1), name: 'Course', path: f('Course/index.html'), type: 'web', category: 'jeux', seconds: 40000, last: 5, jours },
-    { id: id(2), name: 'Donjon', path: f('Donjon/index.html'), type: 'web', category: 'jeux', seconds: 9000, last: 4, favori: true, jours: { [cle(0)]: 900 } }], perso: {} }));
+    { id: id(2), name: 'Donjon', path: f('Donjon/index.html'), type: 'web', category: 'jeux', seconds: 9000, last: 4, favori: true, jours: { [cle(0)]: 900 } }], perso: { accueil: 'tout' } }));
   let app, page;
   const start = async () => {
     app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, root] });
@@ -63,5 +63,26 @@ const sauvegarde = require('../src/sauvegarde');
   // Un réglage abîmé ne doit pas empêcher de démarrer
   fs.mkdirSync(f('casse')); fs.writeFileSync(f('casse/settings.json'), JSON.stringify({ games: [], perso: { theme: 'clair', zoom: 'x', tuiles: 'grandes', nom: 'Garde' } }));
   app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('casse')}`, root] }); page = await app.firstWindow(); await page.waitForSelector('.tile'); assert.equal(await page.textContent('#library'), 'Garde'); await app.close();
+  await app.close();
+  // Accueil : reprendre, essai en cours, tâches de tous les projets, jeux à faire, musique
+  const tache = (n, texte, date) => ({ id: id(n), texte, date, fait: false, cree: n }), accueil = [
+    { id: id(1), name: 'Course', path: f('Course/index.html'), type: 'web', category: 'jeux', seconds: 4000, last: 9, jours: { [cle(0)]: 4000 }, statut: 'encours', versions: [{ changes: [{ file: f('Course/index.html'), copy: null }], date: 5, demande: 'Plus vite', essai: true }] },
+    { id: id(2), name: 'Donjon', path: f('Donjon/index.html'), type: 'web', category: 'jeux', seconds: 0, last: null, statut: 'afaire' },
+    { id: id(3), name: 'Exposé', type: 'projet', category: 'projets', members: [], notes: '', seconds: 0, last: null, taches: [tache(6, 'Sans date', null), tache(7, 'Pour demain', cle(1))] },
+    { id: id(4), name: 'Maths', type: 'projet', category: 'projets', members: [], notes: '', seconds: 0, last: null, taches: [tache(8, 'Exercice oublié', cle(-2)), { ...tache(9, 'Déjà fait', cle(0)), fait: true }] },
+    { id: id(5), name: 'Chanson', path: f('Course/a.mp3'), type: 'audio', category: 'medias', seconds: 0, last: null }];
+  fs.writeFileSync(f('Course/a.mp3'), 'x'); fs.mkdirSync(f('accueil')); fs.writeFileSync(f('accueil/settings.json'), JSON.stringify({ games: accueil, perso: {} }));
+  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('accueil')}`, root] }); page = await app.firstWindow(); page.setDefaultTimeout(6000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
+  await page.waitForSelector('[data-tab=accueil][aria-pressed=true]'); await shot('w9');
+  assert.deepEqual(await page.locator('.partie h2').allTextContents(), ['Continuer à jouer', 'Tes tâches', 'Jeux à faire', 'Ta musique']); assert.equal(await page.inputValue('#name'), 'Course');
+  assert.deepEqual((await page.locator('.a-tache button').allTextContents()), ['Exercice oubliéMaths', 'Pour demainExposé', 'Sans dateExposé']); assert.match(await page.textContent('.a-tache .presse'), /^en retard/);
+  await page.click('.a-tache:has-text("oublié") input'); await page.waitForFunction(() => document.querySelectorAll('.a-tache').length === 2);
+  await page.fill('#search', 'donj'); assert.deepEqual(await page.locator('.tile b').allTextContents(), ['Donjon']); await page.fill('#search', ''); await page.waitForSelector('.a-essai');
+  await page.click('.a-essai button'); await page.waitForSelector('#l-essai:visible'); await page.click('#l-garder'); await page.click('#l-retour'); await page.waitForSelector('.a-essai', { state: 'detached' });
+  await page.click('.a-tache:has-text("demain") button'); await page.waitForSelector('#projet:visible'); await page.click('#p-retour'); await page.click('#espaces [data-espace=travail]'); await page.waitForSelector('.a-tache'); await shot('w10'); assert(!(await page.locator('.partie h2').allTextContents()).includes('Ta musique')); await app.close();
+  // La date et la demande de chaque version vont dans la sauvegarde
+  const ai = require('../src/ai'), zip = f('histoire.zip'), but = f('neuf'); fs.mkdirSync(but); await sauvegarde.creer(zip, { userData: f('accueil'), documents: f('Documents'), version: V, games: accueil, perso: {}, masques: {}, ai });
+  sauvegarde.preparer(zip, { userData: but, documents: f('Documents') }); const [remis] = JSON.parse(fs.readFileSync(path.join(but, 'restauration/settings.json'))).games; assert.deepEqual([remis.versions?.[0].demande ?? 'Plus vite', remis.histoire], ['Plus vite', undefined]);
+  fs.rmSync(f('Course'), { recursive: true }); sauvegarde.preparer(zip, { userData: but, documents: f('Documents') }); const [neuf] = JSON.parse(fs.readFileSync(path.join(but, 'restauration/settings.json'))).games; assert.deepEqual([neuf.versions[0].demande, neuf.versions[0].date, neuf.versions[0].essai], ['Plus vite', 5, true]);
   fs.rmSync(dir, { recursive: true, force: true }); console.log('OK jeux');
 })().catch((e) => { console.error(e); process.exit(1); });

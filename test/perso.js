@@ -68,7 +68,7 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   await pick(f('tout.zip')); await page.click('#restaurer'); await page.waitForSelector('#confirmer-texte:has-text("6 éléments")'); await shot('p10');
   const closed = app.waitForEvent('close'); await page.click('#restaurer-ok'); await closed;
   assert.equal(fs.readdirSync(f('b/Documents/Sauvegardes du launcher')).length, 1);
-  await start('b'); await page.waitForSelector('#update:has-text("remise en place")'); assert.equal(await page.textContent('#library'), 'Mon coin'); await est('body', 'backgroundColor', 'rgb(243, 245, 247)'); await shot('p11');
+  await start('b'); await page.waitForSelector('#update:has-text("remise en place")'); assert.equal(await page.textContent('#library'), 'Mon coin'); await est('body', 'backgroundColor', 'rgb(243, 245, 247)'); await shot('p11'); await page.click('[data-tab=tout]');
   assert.equal(await page.locator('.tile').count(), 6); assert.equal(await page.locator('.missing').count(), 0); assert.equal(await page.locator('.tile:has(b:text-is("mini")) img').evaluate((i) => i.naturalWidth > 0), true); assert.equal((await names())[0], 'Mon Studio Pixel');
   w = await lance('Mon Office'); await w.click('#docs >> text=Lettre'); await w.waitForFunction(() => document.getElementById('page').textContent.includes('Bonjour à tous')); await w.close();
   w = await lance('Mon Créateur de jeux'); await w.waitForSelector('#docs >> text=Dernière seconde'); await w.close();

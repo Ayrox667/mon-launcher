@@ -102,7 +102,7 @@ const { checkUpdate, newer } = require('../src/update');
   const mem = await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => [m.type, Math.round((m.memory.privateBytes || m.memory.workingSetSize) / 1024)]));
   console.log('mémoire (Mo)', JSON.stringify(mem));
   await app.close();
-  app = await start(); page = await app.firstWindow(); await text(page, 'library', 'Le Donjon');
+  app = await start(); page = await app.firstWindow(); await text(page, 'library', 'Le Donjon'); await page.click('[data-tab=tout]');
   await page.waitForSelector('.tile:has(b:text-is("Aventure")) em:text-is("Terminé")'); // le statut est gardé
   assert.equal(fs.readdirSync(f('data/images')).length, 1); // seul le fond reste
   await app.close();
