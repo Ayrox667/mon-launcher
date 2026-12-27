@@ -69,6 +69,10 @@ function setScene(game, covered) {
 let tab = 'tout';
 const espaceVu = () => (enConsole ? 'jeux' : current.config.espace); // le mode console montre toujours les jeux
 const dansEspace = (g) => g.ou === 'deux' || g.ou === espaceVu();
+const STATUTS = { afaire: 'À faire', encours: 'En cours', termine: 'Terminé' };
+let filtre = ''; // statut choisi à côté de la recherche
+const statutDe = (g) => (g.category === 'jeux' && STATUTS[g.statut] ? g.statut : '');
+const filtrable = () => !enConsole && ['tout', 'favoris', 'recents', 'jeux'].includes(tab); // ailleurs, il n'y a pas de jeu
 const TRIS = {
   nom: (a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }),
   recent: (a, b) => (b.last || 0) - (a.last || 0),
@@ -78,6 +82,7 @@ function visible(s) {
   const query = plain($('search').value.trim()), order = ordreDe(espaceVu());
   const trouves = s.games.filter((g) => plain(g.name).includes(query)), ici = trouves.filter(dansEspace); // on cherche dans l'autre espace seulement si rien n'est trouvé ici
   let list = (query && !ici.length ? trouves : ici).filter((g) => (tab === 'favoris' ? g.favori : tab === 'recents' ? g.last : tab === 'tout' || g.category === tab));
+  if (filtre && filtrable()) list = list.filter((g) => g.category === 'jeux' && statutDe(g) === (filtre === 'sans' ? '' : filtre));
   if (tab === 'recents') return list.sort(TRIS.recent).slice(0, 20);
   list.sort(TRIS[s.config.tri] || ((a, b) => order.indexOf(a.category) - order.indexOf(b.category)));
   if (s.config.favorisHaut) list = [...list.filter((g) => g.favori), ...list.filter((g) => !g.favori)];
@@ -86,6 +91,10 @@ function visible(s) {
 function drawTabs(s) {
   const count = (k) => s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length;
   if (tab !== 'tout' && !count(tab)) tab = 'tout';
+  const avecStatut = s.games.some((g) => dansEspace(g) && statutDe(g));
+  if (!avecStatut) filtre = '';
+  $('filtre').hidden = !avecStatut || !filtrable();
+  $('filtre').value = filtre;
   const focused = document.activeElement?.dataset?.tab;
   $('tabs').replaceChildren(...[['tout', 'Tout'], ...[['favoris', 'Favoris'], ['recents', 'Récents'], ...ordreDe(espaceVu()).map((k) => [k, CATEGORIES[k]])].filter(([k]) => count(k))].map(([k, title]) => {
     const b = document.createElement('button'), n = document.createElement('small');
@@ -99,6 +108,7 @@ function drawTabs(s) {
   }));
   if (focused) document.querySelector(`[data-tab="${focused}"]`)?.focus();
 }
+$('filtre').onchange = () => { filtre = $('filtre').value; render(); $('games').scrollTop = 0; };
 $('search').oninput = () => render();
 $('search').onkeydown = (e) => {
   const [first] = visible(current);
@@ -108,8 +118,10 @@ $('search').onkeydown = (e) => {
 // Lecteur : la musique continue quand on change de page
 const player = $('player');
 let nowPlaying = null;
+const joues = new Set(); // morceaux déjà passés, pour ne pas entendre deux fois le même au hasard
 function playMedia(id) {
   const item = current.games.find((g) => g.id === id);
+  joues.add(id);
   if (nowPlaying !== id) {
     nowPlaying = id;
     player.className = item.type;
@@ -119,18 +131,30 @@ function playMedia(id) {
   render();
 }
 function stopMedia() {
+  joues.clear();
   nowPlaying = null;
   player.pause();
   player.removeAttribute('src');
   player.load();
 }
 function nextMedia() {
-  const list = current.games.filter((g) => g.category === 'medias' && g.found);
-  const next = list[list.findIndex((g) => g.id === nowPlaying) + 1];
+  const { hasard, boucle } = current.config, list = current.games.filter((g) => g.category === 'medias' && g.found);
+  let next = list[list.findIndex((g) => g.id === nowPlaying) + 1];
+  if (hasard) { // une vidéo ne s'invite pas au milieu de la musique
+    const pareils = list.filter((g) => g.type === current.games.find((x) => x.id === nowPlaying)?.type);
+    let reste = pareils.filter((g) => !joues.has(g.id));
+    if (!reste.length && boucle) { // tout est passé : on recommence, sans rejouer tout de suite le même
+      joues.clear();
+      reste = pareils.filter((g) => g.id !== nowPlaying);
+      if (!reste.length) reste = pareils;
+    }
+    next = reste[Math.floor(Math.random() * reste.length)];
+  } else if (!next && boucle) [next] = list;
   const follow = selected === nowPlaying;
   if (!next) stopMedia();
   else {
     if (follow) selected = next.id;
+    if (next.id === nowPlaying) player.currentTime = 0; // un seul morceau, en boucle
     playMedia(next.id);
   }
   render();
@@ -167,7 +191,14 @@ function render(s = current) {
     b.className = 'tile';
     b.dataset.id = g.id;
     b.setAttribute('aria-current', g.id === selected);
-    b.append(tileArt(g), name, label);
+    const art = tileArt(g), statut = statutDe(g);
+    if (statut) {
+      const badge = document.createElement('em');
+      badge.textContent = STATUTS[statut];
+      badge.dataset.statut = statut;
+      art.append(badge);
+    }
+    b.append(art, name, label);
     b.classList.toggle('missing', !g.found);
     b.onclick = (e) => {
       selected = g.id;
@@ -189,7 +220,7 @@ function render(s = current) {
   const scroll = $('games').scrollTop;
   const ul = document.createElement('ul');
   ul.append(...shown.map(row));
-  $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
+  $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
   $('games').scrollTop = scroll;
   if (focused || starred) document.querySelector(focused ? `#games [data-id="${focused}"]` : `#games [data-star="${starred}"]`)?.focus();
 
@@ -201,6 +232,8 @@ function render(s = current) {
     : projet ? resumeProjet(game) : doc ? game.label : game.texte && !isGame ? game.texte : isMedia(game) ? game.label : isGame ? `${game.label}. Temps de jeu : ${duration(game.seconds)}.` : game.type === 'site' ? 'Site web' : 'Application';
   $('category-row').hidden = !game || group || projet || doc || !!game.inclus || game.type === 'site' || isMedia(game);
   if (game) $('ou').value = game.ou;
+  $('statut-row').hidden = !isGame;
+  $('statut').value = game ? statutDe(game) : '';
   $('image').textContent = game?.image ? "Changer l'image" : 'Mettre une image';
   $('no-image').hidden = !game?.image;
   const file = { auto: game?.image || s.config.fond, image: s.config.fond }[s.config.ambiance] || null;
@@ -213,6 +246,7 @@ function render(s = current) {
   document.body.classList.toggle('watching', here && game.type === 'video');
   $('mini').hidden = !nowPlaying;
   $('mini-name').textContent = nameOf(nowPlaying) || '';
+  for (const k of ['hasard', 'boucle']) $(`mini-${k}`).setAttribute('aria-pressed', s.config[k]);
   $('mini-pause').textContent = player.paused ? 'Reprendre' : 'Pause';
   if (game) $('category').value = game.category;
   $('status').className = issue ? 'error' : done && done === selected ? 'done' : '';
@@ -269,6 +303,7 @@ async function finish(r) {
 // Affiche un élément, en changeant d'espace s'il est dans l'autre
 async function montrer(s, id) {
   const g = s.games.find((x) => x.id === id);
+  filtre = ''; // sinon l'élément pourrait rester caché
   if (g && !['deux', s.config.espace].includes(g.ou)) { await launcher.espace(g.ou); s = await launcher.state(); selected = id; }
   if (id !== ouvert) ouvert = null;
   render(s);
@@ -352,6 +387,8 @@ $('step-group').onsubmit = async (e) => {
 $('add-media').onclick = async () => finish(await launcher.choose('medias'));
 $('mini-pause').onclick = () => (player.paused ? player.play() : player.pause());
 $('mini-next').onclick = nextMedia;
+$('mini-hasard').onclick = () => { joues.clear(); joues.add(nowPlaying); set('hasard', !current.config.hasard); };
+$('mini-boucle').onclick = () => set('boucle', !current.config.boucle);
 $('mini-stop').onclick = () => { stopMedia(); render(); };
 
 // Images et apparence
@@ -503,6 +540,7 @@ $('play').onclick = async () => {
   if (r.error) problem = { id, ...r };
   render(await launcher.state());
 };
+$('statut').onchange = () => launcher.statut(selected, $('statut').value);
 $('name').onkeydown = (e) => { if (e.key === 'Enter') $('name').blur(); };
 $('name').onfocus = () => { $('name').dataset.id = selected || ''; };
 $('name').onblur = () => {
