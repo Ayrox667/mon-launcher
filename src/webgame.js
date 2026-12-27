@@ -50,7 +50,7 @@ async function page(id, code) {
     })(), new Promise((_, no) => { t = setTimeout(() => no(new Error('les documents ne répondent pas')), 30000); })]);
   } finally { clearTimeout(t); if (!win.isDestroyed()) win.destroy(); }
 }
-function openWebGame(game, onClosed, { inclus, icon, plein } = {}) {
+function openWebGame(game, onClosed, { inclus, icon, plein, erreur } = {}) {
   roots.set(game.id, path.dirname(game.path)); // peut changer entre deux ouvertures
   const origin = `game://${game.id}`, ses = sessionDe(game.id);
   const area = screen.getPrimaryDisplay().workAreaSize;
@@ -64,6 +64,16 @@ function openWebGame(game, onClosed, { inclus, icon, plein } = {}) {
     return { action: 'deny' };
   });
   win.webContents.on('will-navigate', (e) => { if (!e.url.startsWith(`${origin}/`)) e.preventDefault(); });
+  // Les erreurs du jeu, pour pouvoir les donner à Claude
+  const erreurs = new Set();
+  let grave = false;
+  if (erreur) win.webContents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+    if (level !== 'error' || erreurs.size >= 10) return;
+    const n = erreurs.size, ou = String(sourceId || '').replace(`${origin}/`, '').replace(/[?#].*$/, '');
+    erreurs.add(`${String(message).replaceAll(`${origin}/`, '').slice(0, 400)}${ou ? ` (${decodeURI(ou)}, ligne ${lineNumber})` : ''}`);
+    grave ||= /^Uncaught/.test(message);
+    if (grave && erreurs.size > n) erreur([...erreurs].join('\n'));
+  });
   // Fermer à la manette : Select + Start pendant une seconde
   win.webContents.on('did-finish-load', () => {
     win.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: MANETTE }]).then((r) => { if (r === 'fermer' && !win.isDestroyed()) win.close(); }).catch(() => {});

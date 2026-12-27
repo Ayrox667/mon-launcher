@@ -81,7 +81,8 @@ const TRIS = {
 function visible(s) {
   const query = plain($('search').value.trim()), order = ordreDe(espaceVu());
   const trouves = s.games.filter((g) => plain(g.name).includes(query)), ici = trouves.filter(dansEspace); // on cherche dans l'autre espace seulement si rien n'est trouvé ici
-  let list = (query && !ici.length ? trouves : ici).filter((g) => (tab === 'favoris' ? g.favori : tab === 'recents' ? g.last : tab === 'tout' || g.category === tab));
+  if (tab === 'accueil' && !query) return aReprendre(s);
+  let list = (query && !ici.length ? trouves : ici).filter((g) => (tab === 'favoris' ? g.favori : tab === 'recents' ? g.last : ['tout', 'accueil'].includes(tab) || g.category === tab));
   if (filtre && filtrable()) list = list.filter((g) => g.category === 'jeux' && statutDe(g) === (filtre === 'sans' ? '' : filtre));
   if (tab === 'recents') return list.sort(TRIS.recent).slice(0, 20);
   list.sort(TRIS[s.config.tri] || ((a, b) => order.indexOf(a.category) - order.indexOf(b.category)));
@@ -89,20 +90,20 @@ function visible(s) {
   return list;
 }
 function drawTabs(s) {
-  const count = (k) => s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length;
+  const count = (k) => (k === 'accueil' ? accueilPlein(s) : s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length);
   if (tab !== 'tout' && !count(tab)) tab = 'tout';
   const avecStatut = s.games.some((g) => dansEspace(g) && statutDe(g));
   if (!avecStatut) filtre = '';
   $('filtre').hidden = !avecStatut || !filtrable();
   $('filtre').value = filtre;
   const focused = document.activeElement?.dataset?.tab;
-  $('tabs').replaceChildren(...[['tout', 'Tout'], ...[['favoris', 'Favoris'], ['recents', 'Récents'], ...ordreDe(espaceVu()).map((k) => [k, CATEGORIES[k]])].filter(([k]) => count(k))].map(([k, title]) => {
+  $('tabs').replaceChildren(...[...(count('accueil') ? [['accueil', 'Accueil']] : []), ['tout', 'Tout'], ...[['favoris', 'Favoris'], ['recents', 'Récents'], ...ordreDe(espaceVu()).map((k) => [k, CATEGORIES[k]])].filter(([k]) => count(k))].map(([k, title]) => {
     const b = document.createElement('button'), n = document.createElement('small');
     b.textContent = title;
     b.dataset.tab = k;
     b.setAttribute('aria-pressed', k === tab);
     n.textContent = k === 'tout' ? s.games.filter(dansEspace).length : count(k);
-    if (k !== 'recents') b.append(n);
+    if (!['recents', 'accueil'].includes(k)) b.append(n);
     b.onclick = () => { tab = k; render(); $('games').scrollTop = 0; };
     return b;
   }));
@@ -220,7 +221,9 @@ function render(s = current) {
   const scroll = $('games').scrollTop;
   const ul = document.createElement('ul');
   ul.append(...shown.map(row));
-  $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
+  document.body.classList.toggle('compact', !s.config.bandeau || tab === 'accueil'); // sur l'accueil, la place va aux rubriques
+  if (tab === 'accueil' && !$('search').value.trim()) $('games').replaceChildren(...drawAccueil(s, row));
+  else $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
   $('games').scrollTop = scroll;
   if (focused || starred) document.querySelector(focused ? `#games [data-id="${focused}"]` : `#games [data-star="${starred}"]`)?.focus();
 
@@ -259,7 +262,8 @@ function render(s = current) {
   $('play').disabled = !!game && (game.running || !game.found);
   $('install').hidden = !issue?.install;
   $('edit').hidden = !group;
-  $('ai').hidden = !game?.found || game.running || !game.code;
+  $('ai').hidden = !game?.found || game.running || !aModifier(game);
+  $('ai').textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
   $('undo').hidden = !game?.versions?.length || game.running;
   $('folder').hidden = !game?.found || group || projet || !!game.inclus || game.type === 'site';
   $('remove').hidden = !game || game.running;
@@ -270,6 +274,8 @@ function render(s = current) {
   drawPerso();
   drawConsole();
   drawProjet();
+  drawLabo();
+  voirTrouve();
 }
 
 // Raccourcis sur le bureau
@@ -286,7 +292,7 @@ $('shortcut').onclick = async () => {
 let apps = [];
 let editing = null;
 function show(step, title) {
-  for (const s of ['menu', 'app', 'site', 'projet', 'group', 'ai', 'paste', 'check', 'aihome', 'maj']) $(`step-${s}`).hidden = s !== step;
+  for (const s of ['menu', 'app', 'site', 'projet', 'group', 'ai', 'paste', 'check', 'aihome', 'ferme', 'maj']) $(`step-${s}`).hidden = s !== step;
   $('dialog-title').textContent = title;
   $('dialog-error').textContent = '';
   if (!$('dialog').open) $('dialog').showModal();
@@ -306,6 +312,8 @@ async function montrer(s, id) {
   filtre = ''; // sinon l'élément pourrait rester caché
   if (g && !['deux', s.config.espace].includes(g.ou)) { await launcher.espace(g.ou); s = await launcher.state(); selected = id; }
   if (id !== ouvert) ouvert = null;
+  if (id !== labo) labo = null;
+  if (tab === 'accueil') tab = 'tout'; // un nouvel élément n'est pas encore sur l'accueil
   render(s);
 }
 let cible = null; // projet qui reçoit ce qu'on ajoute
@@ -408,16 +416,17 @@ launcher.onUpdate((u) => {
 
 // Modifier avec l'IA
 let aiTarget = null; // id du jeu, ou « new » pour en créer un
+const aModifier = (g) => g.code || g.category === 'jeux'; // sans son code, on propose autre chose
 const aiArgs = () => [aiTarget, $('ai-file').value];
 $('ai-home').onclick = () => {
-  const rows = current.games.filter((g) => g.code && g.found && !g.running).map((g) => {
+  const rows = current.games.filter((g) => aModifier(g) && g.found && !g.running).sort((a, b) => !!b.code - !!a.code).map((g) => {
     const b = document.createElement('button');
-    b.textContent = g.name;
+    b.textContent = g.code ? g.name : `${g.name} (programme fermé)`;
     b.onclick = () => askAi(g.id);
     return b;
   });
   $('ai-games').replaceChildren(...(rows.length ? rows
-    : [note("Aucun jeu modifiable pour l'instant. Il faut un jeu dont tu as le code : HTML, Python, JavaScript, Ruby ou Lua. Les .exe et les applis ne peuvent pas être modifiés.")]));
+    : [note("Aucun jeu pour l'instant. Ajoute un jeu, ou demande à Claude d'en créer un.")]));
   show('aihome', 'Assistant IA');
 };
 $('ai-new').onclick = () => askAi('new');
@@ -428,20 +437,45 @@ $('ai-chat').onclick = async () => {
 };
 $('ai').onclick = () => askAi(selected);
 async function askAi(id) {
+  if (id === 'new') {
+    await preparerIa(id);
+    $('ai-label').textContent = 'Quel jeu veux-tu ?';
+    $('ai-request').value = '';
+    show('ai', 'Créer un jeu');
+    $('ai-request').focus();
+  } else if (await preparerIa(id)) ouvrirLabo(id);
+}
+// Remplit la fenêtre d'échange avec les fichiers du jeu. Rend faux si son code ne peut pas être lu
+async function preparerIa(id) {
   aiTarget = id;
-  const files = id === 'new' ? [] : await launcher.aiFiles(id);
-  $('ai-label').textContent = id === 'new' ? 'Quel jeu veux-tu ?' : 'Que veux-tu changer ?';
-  $('ai-request').placeholder = id === 'new' ? "Un jeu de course où j'évite des obstacles avec les flèches" : 'Ajoute un niveau 2 plus difficile';
-  $('ai-request').value = '';
+  if (id !== 'new' && !current.games.find((g) => g.id === id)?.code) { show('ferme', `Modifier ${nameOf(id)}`); return false; }
+  const { noms: files = [], reste = [], error } = id === 'new' ? {} : await launcher.aiFiles(id);
+  if (error) { show('ferme', `Modifier ${nameOf(id)}`); $('dialog-error').textContent = error; return false; }
   $('ai-file').replaceChildren(...files.map((f) => new Option(f, f)));
   $('ai-file-row').hidden = files.length < 2;
   $('ai-send').hidden = id === 'new';
   $('ai-drag').textContent = files.join(', ');
+  $('ai-reste').hidden = !reste.length;
+  $('ai-reste').textContent = `Ce jeu a ${files.length + reste.length} fichiers de code. Claude en accepte ${files.length} à la fois : les autres sont écrits dans la demande.`;
   $('ai-last').textContent = id === 'new' ? '2.' : '3.';
   document.querySelector('#step-paste details').open = false;
-  show('ai', id === 'new' ? 'Créer un jeu' : `Modifier ${nameOf(id)}`);
-  $('ai-request').focus();
+  return true;
 }
+$('ferme-code').onclick = async () => {
+  const r = await launcher.choose('jeux');
+  if (r.error) { $('dialog-error').textContent = r.error; return; }
+  if (!r.id) return;
+  current = await launcher.state();
+  if (!current.games.find((g) => g.id === r.id)?.code) { $('dialog-error').textContent = "Ce fichier est aussi un programme fermé. Il faut le code : un fichier .html, .py, .js, .rb, .lua ou .love."; return; }
+  selected = r.id;
+  await montrer(current, r.id);
+  askAi(r.id);
+};
+$('ferme-genre').onclick = async () => {
+  const nom = nameOf(aiTarget);
+  await askAi('new');
+  $('ai-request').value = `Un jeu original dans le même genre que « ${nom} », avec d'autres personnages, d'autres décors et un autre nom.\n\nVoici comment on y joue : `;
+};
 $('step-ai').onsubmit = async (e) => {
   e.preventDefault();
   const r = await launcher.aiAsk(aiTarget, $('ai-request').value);
@@ -450,7 +484,7 @@ $('step-ai').onsubmit = async (e) => {
 };
 $('ai-skip').onclick = () => show('paste', "Coller la réponse de l'IA");
 $('ai-drag').ondragstart = (e) => { e.preventDefault(); launcher.aiDrag(aiTarget); };
-$('ai-show').onclick = () => launcher.folder(aiTarget);
+$('ai-show').onclick = async () => { const r = await launcher.aiShow(aiTarget); if (r.error) $('dialog-error').textContent = r.error; };
 $('ai-read').onclick = async () => review(await launcher.aiRead(...aiArgs()));
 $('ai-drop').onclick = async () => review(await launcher.aiFilesIn(aiTarget));
 window.ondragover = (e) => e.preventDefault();
@@ -507,8 +541,8 @@ function review(r) {
   show('check', fresh ? 'Ton jeu est prêt' : 'Vérifie avant de mettre à jour');
   $('ai-title-row').hidden = !fresh;
   $('ai-title').value = '';
-  $('ai-apply').textContent = fresh ? 'Ajouter à mes jeux' : 'Mettre le jeu à jour';
-  $('ai-size').textContent = fresh ? 'Il sera rangé dans Documents, dossier « Mes jeux ».' : "L'ancienne version est gardée.";
+  $('ai-apply').textContent = fresh ? 'Ajouter à mes jeux' : 'Mettre à l\'essai';
+  $('ai-size').textContent = fresh ? 'Il sera rangé dans Documents, dossier « Mes jeux ».' : "Tu pourras l'essayer, puis la garder ou la jeter. L'ancienne version est conservée.";
   $('ai-changes').replaceChildren(...r.files.map((f) => {
     const li = document.createElement('li');
     li.textContent = `${f.name} : ${!f.replaces ? 'nouveau fichier' : f.after ? `passe de ${f.before} à ${f.after} lignes` : 'remplacé'}`;
@@ -519,7 +553,11 @@ function review(r) {
   $('ai-code').scrollTop = 0;
   if (r.files.some((f) => f.before && f.after < f.before / 2)) $('dialog-error').textContent = 'Attention : le nouveau fichier est bien plus court. Il est peut-être incomplet.';
 }
-$('ai-apply').onclick = async () => finish(await launcher.aiApply(aiTarget, $('ai-title').value));
+$('ai-apply').onclick = async () => {
+  const id = aiTarget, r = await launcher.aiApply(id, $('ai-title').value);
+  if (id !== 'new' && !r.error) { ouvert = null; labo = id; $('l-info').textContent = ''; }
+  finish(r);
+};
 $('undo').onclick = async () => {
   const id = selected, r = await launcher.aiUndo(id);
   problem = r.error ? { id, error: r.error } : null;

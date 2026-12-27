@@ -6,7 +6,7 @@ const CHOIX = {
   tuiles: [['petites', 'Petites'], ['moyennes', 'Moyennes'], ['grandes', 'Grandes']],
   forme: [['large', 'Large'], ['carree', 'Carrée'], ['affiche', 'Affiche']],
   tri: [['ajout', "Ordre d'ajout"], ['nom', 'Nom'], ['recent', 'Utilisés récemment'], ['joue', 'Les plus joués']],
-  accueil: [['tout', 'Tout'], ['favoris', 'Favoris'], ['recents', 'Récents']],
+  accueil: [['accueil', 'Accueil'], ['tout', 'Tout'], ['favoris', 'Favoris'], ['recents', 'Récents']],
 };
 // Thèmes prêts à l'emploi : base sombre ou claire, et couleur des boutons. Le reste est dans style.css.
 const PALETTES = {

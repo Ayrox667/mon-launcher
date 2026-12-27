@@ -245,7 +245,8 @@ const state = () => ({
   touches: rapide.TOUCHES, toucheOk, touchesPhoto: capture.TOUCHES, photoOk, sauvee, autoDate, dossierSauvegardes: sauveDir(),
   version: app.getVersion(), mac: process.platform === 'darwin',
   masques: Object.keys(masques).length, synchro: partage.etat(),
-  games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: g.type !== 'site' && !estDocument(g) && ai.isCode(g.path), label: g.inclus ? 'Incluse' : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
+  attente: attente && { id: attente.id, refus: attente.refus, numero: attente.numero, trouve: attente.fichiers?.map((f) => path.basename(f)) },
+  games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: g.type !== 'site' && !estDocument(g) && ai.modifiable(g.path), label: g.inclus ? 'Incluse' : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
 });
 function push(extra) {
   if (win && !win.isDestroyed()) win.webContents.send('state', { ...state(), ...extra });
@@ -269,6 +270,7 @@ const reglerPhoto = () => { photoOk = capture.regler(perso.photo ?? reglages.DEF
 
 function started(game) {
   running.set(game.id, Date.now());
+  delete game.erreur;
   reglerPhoto();
   game.last = Date.now();
   save();
@@ -302,6 +304,7 @@ function lastLine(file) {
   try { return fs.readFileSync(file, 'utf8').trim().split('\n').pop().slice(0, 200); } catch { return ''; }
 }
 
+const erreurDe = (log, game) => { try { return ai.nettoyerErreur(fs.readFileSync(log, 'utf8').slice(-20000), path.dirname(game.path)); } catch { return ''; } };
 async function openGroup(group) {
   const errors = [];
   let media;
@@ -334,7 +337,8 @@ async function play(id) {
   if (game.type === 'web') {
     started(game);
     const icone = ownIcon(game);
-    openWebGame(game, () => stopped(game), { inclus: game.inclus || game.origine, icon: icone && path.join(__dirname, icone), plein: consoleMode });
+    openWebGame(game, () => stopped(game), { inclus: game.inclus || game.origine, icon: icone && path.join(__dirname, icone), plein: consoleMode,
+      erreur: game.inclus ? null : (texte) => { game.erreur = { texte, date: Date.now() }; push(); } });
     return {};
   }
 
@@ -361,8 +365,11 @@ async function play(id) {
       const child = spawn(command, args, { cwd: path.dirname(game.path), detached: true, stdio: ['ignore', 'ignore', fd] });
       child.once('error', failed);
       child.once('spawn', () => { child.unref(); started(game); resolve({}); });
-      child.once('exit', (code) => stopped(game, code && (type?.commands || command === '/usr/bin/open')
-        ? `Le jeu s'est arrêté : ${lastLine(log) || `erreur ${code}`}` : null));
+      child.once('exit', (code) => {
+        if (code && type?.commands && ai.modifiable(game.path)) game.erreur = { texte: erreurDe(log, game) || `Le jeu s'est arrêté avec l'erreur ${code}.`, date: Date.now() };
+        stopped(game, code && (type?.commands || command === '/usr/bin/open')
+        ? `Le jeu s'est arrêté : ${lastLine(log) || `erreur ${code}`}` : null);
+      });
     } catch (e) { failed(e); } finally { fs.closeSync(fd); }
   });
 }
@@ -538,7 +545,7 @@ ipcMain.handle('favori', (_e, id) => {
 // Captures d'écran
 const captureDir = (g) => path.join(app.getPath('pictures'), 'Launcher', g.captures);
 const miniDir = (id) => path.join(app.getPath('userData'), 'vignettes', id);
-const prevenir = (title, body) => { try { if (Notification.isSupported()) new Notification({ title, body, silent: true }).show(); } catch { /* pas grave */ } };
+const prevenir = (title, body, clic) => { try { if (Notification.isSupported()) { const n = new Notification({ title, body, silent: true }); if (clic) n.on('click', clic); n.show(); } } catch { /* pas grave */ } };
 function photographie() { // le jeu devant, sinon le dernier lancé
   const ids = [...running.keys()], id = devant() || ids.filter((x) => games.some((g) => g.id === x && g.category === 'jeux')).at(-1) || ids.at(-1);
   return games.find((g) => g.id === id);
@@ -716,14 +723,24 @@ let pending = null; // réponse lue mais pas encore appliquée
 const guard = (fn) => async (_e, ...args) => {
   try { return await fn(...args); } catch (e) { return { error: `Ça n'a pas marché : ${e.message}` }; }
 };
-ipcMain.handle('aiFiles', (_e, id) => {
-  try { return ai.codeFiles(workFile(games.find((g) => g.id === id))); } catch { return []; }
-});
+ipcMain.handle('aiFiles', guard((id) => { const noms = gameFiles(id).map((f) => f.nom); return { noms: noms.slice(0, ai.ENVOI), reste: noms.slice(ai.ENVOI) }; }));
 ipcMain.handle('openClaude', guard(async () => { await shell.openExternal('https://claude.ai/new'); return {}; }));
 // Une appli incluse est rangée dans le launcher : l'IA travaille sur une copie.
+const iaDir = (cle) => path.join(app.getPath('userData'), 'ia', cle);
 function workFile(game) {
+  if (game && !game.inclus && ai.isLove(game.path)) { // son code est rangé dedans : on le sort une fois
+    const dir = iaDir(game.id), s = fs.statSync(game.path), marque = path.join(dir, 'pret'), cle = `${game.path} ${s.size} ${s.mtimeMs}`;
+    let pret = '';
+    try { pret = fs.readFileSync(marque, 'utf8'); } catch { /* pas encore sorti */ }
+    if (pret !== cle) {
+      fs.rmSync(dir, { recursive: true, force: true });
+      ai.deballer(game.path, path.join(dir, 'jeu'));
+      fs.writeFileSync(marque, cle);
+    }
+    return path.join(dir, 'jeu', 'main.lua');
+  }
   if (!game?.inclus) return game?.path;
-  const file = path.join(app.getPath('userData'), 'ia', game.inclus, byKey(game.inclus).fichier);
+  const file = path.join(iaDir(game.inclus), byKey(game.inclus).fichier);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, fs.readFileSync(game.path));
   return file;
@@ -737,22 +754,64 @@ function newFolder(parent, title) {
   return dir;
 }
 const gameFiles = (id) => {
-  const game = games.find((g) => g.id === id);
-  const main = workFile(game);
-  return main ? ai.codeFiles(main).map((f) => path.join(path.dirname(main), f)) : [];
+  const main = workFile(games.find((g) => g.id === id));
+  return main ? ai.codeFiles(main).map((f) => ({ nom: f, file: path.join(path.dirname(main), f) })) : [];
 };
+ipcMain.handle('aiShow', guard((id) => { const [f] = gameFiles(id); if (f) shell.showItemInFolder(f.file); return {}; }));
+// Attend le fichier de Claude dans les téléchargements, seulement après une demande et pendant trois heures au plus
+let attente = null, veille = null;
+function finAttente() { clearInterval(veille); veille = attente = null; }
+function demander(id, demande, noms) {
+  finAttente();
+  attente = { id, demande: demande.slice(0, 2000), noms: id === 'new' ? null : noms, depuis: Date.now(), vu: '', donne: '', numero: 0 };
+  const game = games.find((g) => g.id === id);
+  if (game) { game.demande = attente.demande; save(); }
+  veille = setInterval(surveiller, 1500);
+  push();
+}
+function surveiller() {
+  if (Date.now() - attente.depuis > 3 * 36e5 || (attente.id !== 'new' && !games.some((g) => g.id === attente.id))) { finAttente(); return push(); }
+  let list;
+  try { list = ai.chercher(app.getPath('downloads'), attente.depuis, attente.noms); } catch {
+    if (!attente.refus) { attente.refus = true; push(); }
+    return;
+  }
+  if (attente.refus) { attente.refus = false; push(); }
+  const cle = list.map((f) => `${f.file} ${f.taille} ${f.date}`).join('|');
+  if (cle && cle === attente.vu && cle !== attente.donne) { // deux fois pareil : le téléchargement est fini
+    Object.assign(attente, { donne: cle, fichiers: list.map((f) => f.file), numero: Date.now() });
+    push();
+    if (win && !win.isFocused()) prevenir('Le fichier de Claude est là', 'Reviens dans le launcher pour l\'essayer.', () => { win?.restore(); win?.show(); win?.focus(); });
+  }
+  attente.vu = cle;
+}
+ipcMain.handle('aiStop', () => { finAttente(); push(); });
+ipcMain.handle('aiRecu', guard((id) => {
+  if (attente?.id !== id || !attente.fichiers) return { error: "Ce fichier n'est plus là." };
+  return recevoir(id, attente.fichiers);
+}));
+ipcMain.handle('aiCorriger', guard(async (id) => {
+  const game = games.find((g) => g.id === id), files = gameFiles(id).map((f) => f.nom);
+  if (!game?.erreur || !files.length) return { error: "Il n'y a pas d'erreur à corriger." };
+  demander(id, `Corriger l'erreur : ${game.erreur.texte.split('\n').at(-1).slice(0, 200)}`, files);
+  await clipboard.writeText(ai.prompt(files.slice(0, ai.ENVOI), `trouve pourquoi le jeu a cette erreur et corrige-la, sans changer le reste.\n\nMessage d'erreur :\n${game.erreur.texte}`, files.slice(ai.ENVOI)));
+  await shell.openExternal('https://claude.ai/new');
+  return {};
+}));
 ipcMain.handle('aiAsk', guard(async (id, request) => {
   const text = String(request).trim();
-  const files = gameFiles(id).map((f) => path.basename(f));
+  const files = gameFiles(id).map((f) => f.nom);
   if (!text) return { error: id === 'new' ? 'Écris quel jeu tu veux.' : 'Écris ce que tu veux changer.' };
   if (id !== 'new' && !files.length) return { error: 'Fichier introuvable.' };
-  await clipboard.writeText(id === 'new' ? ai.newPrompt(text) : ai.prompt(files, text));
+  demander(id, text, files);
+  await clipboard.writeText(id === 'new' ? ai.newPrompt(text) : ai.prompt(files.slice(0, ai.ENVOI), text, files.slice(ai.ENVOI)));
   await shell.openExternal('https://claude.ai/new');
   return {};
 }));
 // Glisser les fichiers du jeu depuis le launcher jusque dans la page de Claude
 ipcMain.on('aiDrag', (e, id) => {
-  const files = gameFiles(id);
+  let files = [];
+  try { files = gameFiles(id).slice(0, ai.ENVOI).map((f) => f.file); } catch { /* jeu illisible : déjà dit à l'ouverture */ }
   if (files.length) e.sender.startDrag({ file: files[0], files, icon: nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 48 }) });
 });
 
@@ -763,6 +822,11 @@ function review(id, changes) {
   pending = { id, changes: list };
   const code = list.find((c) => c.after !== null);
   return { files: list.map(({ name, replaces, before, after }) => ({ name, replaces, before, after })), code: code ? code.data.toString().slice(0, 200000) : '' };
+}
+function recevoir(id, sources) {
+  pending = null;
+  const { changes, error } = ai.receive(sources, workFile(games.find((g) => g.id === id)));
+  return error ? { error } : review(id, changes);
 }
 ipcMain.handle('aiFilesIn', guard(async (id, dropped) => {
   pending = null;
@@ -776,8 +840,7 @@ ipcMain.handle('aiFilesIn', guard(async (id, dropped) => {
     sources = filePaths;
   }
   if (!sources.length) return { error: 'Dépose un fichier.' };
-  const { changes, error } = ai.receive(sources, workFile(game));
-  return error ? { error } : review(id, changes);
+  return recevoir(id, sources);
 }));
 ipcMain.handle('aiRead', guard(async (id, name) => {
   pending = null;
@@ -786,16 +849,18 @@ ipcMain.handle('aiRead', guard(async (id, name) => {
   if (id === 'new') {
     if (!/<(!doctype|html|script|canvas|body)/i.test(code)) return { error: "Ce qui est copié n'est pas un jeu HTML. Copie le bloc de code de la réponse." };
     name = 'index.html';
-  } else if (!gameFiles(id).some((f) => path.basename(f) === name)) return { error: 'Fichier introuvable.' };
+  } else if (!gameFiles(id).some((f) => f.nom === name)) return { error: 'Fichier introuvable.' };
   return review(id, [{ name, data: Buffer.from(code) }]);
 }));
 ipcMain.handle('aiApply', guard((id, title) => {
   if (!pending || pending.id !== id) return { error: "Donne d'abord la réponse de l'IA." };
   if (id === 'new') {
     const dir = newFolder('Mes jeux', title);
-    for (const c of pending.changes) fs.writeFileSync(path.join(dir, c.name), c.data);
+    for (const c of pending.changes) ecrire(path.join(dir, c.name), c.data);
     const created = add(path.join(dir, pending.changes.find((c) => /\.html?$/i.test(c.name)).name));
     created.name = path.basename(dir);
+    if (attente?.id === 'new') created.creation = attente.demande;
+    finAttente();
     save();
     pending = null;
     push();
@@ -811,17 +876,49 @@ ipcMain.handle('aiApply', guard((id, title) => {
     game.origine = game.inclus;
     delete game.inclus;
   }
+  if (ai.isLove(game.path)) { // il devient un dossier dans « Mes jeux » ; le .love d'origine n'est pas touché
+    const dir = newFolder('Mes jeux', path.basename(game.path, path.extname(game.path))); // même nom : LÖVE y lie souvent les parties enregistrées
+    game.path = ai.deballer(game.path, dir);
+    fs.rmSync(iaDir(game.id), { recursive: true, force: true });
+  }
   const files = pending.changes.map((c) => ({ file: path.join(path.dirname(game.path), c.name), data: c.data }));
   // copy: null = fichier ajouté par la mise à jour, à enlever si on revient en arrière
   const changes = files.map(({ file }) => ({ file, copy: fs.existsSync(file) ? ai.backup(versionsDir(id), file) : null }));
-  game.versions = [...(game.versions || []), { changes }];
+  game.versions = [...(game.versions || []), { changes, date: Date.now(), ...(game.demande && { demande: game.demande }), essai: true }];
+  delete game.demande;
+  delete game.erreur;
+  if (attente?.id === id) finAttente();
   save();
-  for (const { file, data } of files) fs.writeFileSync(file, data);
+  for (const { file, data } of files) ecrire(file, data);
   pending = null;
   push();
   return { id };
 }));
+const ecrire = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 const versionsDir = (id) => path.join(app.getPath('userData'), 'versions', id);
+ipcMain.handle('aiGarder', guard((id) => {
+  for (const v of games.find((g) => g.id === id)?.versions || []) delete v.essai;
+  save();
+  push();
+  return {};
+}));
+// Revenir à une version : c'est un changement de plus, donc les versions suivantes restent dans l'historique
+ipcMain.handle('aiRetour', guard((id, n) => {
+  const game = games.find((g) => g.id === id), versions = game?.versions || [];
+  if (!Number.isInteger(n) || n < 0 || n >= versions.length) return { error: 'Version introuvable.' };
+  if (running.has(id)) return { error: "Ferme le jeu avant de changer de version." };
+  const cible = new Map(); // fichier -> son contenu à ce moment-là
+  for (const v of versions.slice(n)) for (const { file, copy } of v.changes || [v]) if (!cible.has(file)) cible.set(file, copy ? fs.readFileSync(copy) : null);
+  const change = [...cible].filter(([file, data]) => { const la = fs.existsSync(file); return data ? !la || !fs.readFileSync(file).equals(data) : la; });
+  if (!change.length) return { error: "C'est déjà la version que tu as." };
+  for (const v of versions) delete v.essai;
+  game.versions = [...versions, { changes: change.map(([file]) => ({ file, copy: fs.existsSync(file) ? ai.backup(versionsDir(id), file) : null })), date: Date.now(), retour: n }];
+  delete game.erreur;
+  save();
+  for (const [file, data] of change) { if (data) ecrire(file, data); else fs.rmSync(file, { force: true }); }
+  push();
+  return {};
+}));
 ipcMain.handle('aiUndo', guard((id) => {
   const game = games.find((g) => g.id === id);
   const version = game?.versions?.at(-1);
@@ -832,6 +929,7 @@ ipcMain.handle('aiUndo', guard((id) => {
     else fs.rmSync(file, { force: true });
   }
   game.versions.pop();
+  delete game.erreur;
   if (!game.versions.length && game.origine) { // retour à la version du launcher
     Object.assign(game, { inclus: game.origine, path: byKey(game.origine).path });
     delete game.origine;
@@ -853,7 +951,7 @@ atelier({
       const file = path.join(newFolder('Mes jeux', name), 'index.html');
       if (game) game.path = file;
       else game = insert({ name, path: file, type: 'web', category: 'jeux', projet: key });
-    } else if (game.versions?.length) game.versions.push({ changes: [{ file: game.path, copy: ai.backup(versionsDir(game.id), game.path) }] }); // modifié avec l'IA : on garde
+    } else if (game.versions?.length) game.versions.push({ date: Date.now(), demande: 'Publié depuis Mon Créateur de jeux', changes: [{ file: game.path, copy: ai.backup(versionsDir(game.id), game.path) }] }); // modifié avec l'IA : on garde
     fs.writeFileSync(game.path, html);
     save();
     push();
@@ -896,6 +994,7 @@ function retirer(id) { // les fichiers du jeu restent sur l'ordinateur
   const game = games.find((g) => g.id === id);
   if (game?.inclus) masques[game.inclus] = id;
   dropImages(game);
+  if (game && !game.inclus) fs.rmSync(iaDir(game.id), { recursive: true, force: true });
   games = games.filter((g) => g.id !== id);
   for (const g of games) if (g.members) g.members = g.members.filter((m) => m !== id);
   save();

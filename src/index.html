@@ -82,6 +82,39 @@
     </div>
   </div>
 </div>
+<div id="labo" hidden>
+  <button id="l-retour" class="link">Retour</button>
+  <h2 id="l-nom"></h2>
+  <p id="l-resume"></p>
+  <div class="ligne"><button id="l-lancer" class="bouton"></button><span id="l-info" class="error" role="alert"></span></div>
+  <div id="l-essai" class="carte">
+    <b>Une nouvelle version est à l'essai</b>
+    <p>Joue un peu, puis décide. Si tu la jettes, le jeu redevient comme avant.</p>
+    <div class="ligne"><button id="l-garder" class="bouton">Garder</button><button id="l-jeter" class="bouton">Jeter</button></div>
+  </div>
+  <div id="l-erreur" class="carte">
+    <b>Le jeu a eu une erreur la dernière fois</b>
+    <pre id="l-erreur-texte" class="list"></pre>
+    <div class="ligne"><button id="l-corriger" class="bouton fort">Corriger avec Claude</button></div>
+  </div>
+  <div id="l-colonnes">
+    <div>
+      <h3>Que veux-tu changer ?</h3>
+      <form id="l-form">
+        <textarea id="l-demande" rows="5" maxlength="20000" aria-label="Que veux-tu changer ?" placeholder="Ajoute un niveau 2 plus difficile"></textarea>
+        <div class="ligne"><button id="l-envoyer" class="bouton fort">Copier et ouvrir Claude</button><button id="l-reponse" type="button" class="link">J'ai déjà la réponse</button></div>
+      </form>
+      <div id="l-attente" class="carte" role="status">
+        <p id="l-attente-texte"></p>
+        <div class="ligne"><button id="l-regarder" class="bouton"></button><button id="l-arreter" class="link">Ne plus attendre</button></div>
+      </div>
+    </div>
+    <div>
+      <h3>Versions</h3>
+      <ul id="l-versions"></ul>
+    </div>
+  </div>
+</div>
 <footer id="mini" hidden>
   <b id="mini-name"></b>
   <button id="mini-hasard" aria-pressed="false">Au hasard</button><button id="mini-boucle" aria-pressed="false">En boucle</button><button id="mini-pause"></button><button id="mini-next">Suivant</button><button id="mini-stop">Arrêter</button>
@@ -127,9 +160,16 @@
     <b>Modifier un de mes jeux</b>
     <div id="ai-games" class="list"></div>
   </div>
+  <div id="step-ferme">
+    <p style="margin-bottom: 12px">Ce jeu est un programme fermé : son code n'est plus lisible, même pour Claude. Tu peux quand même :</p>
+    <div class="choices">
+      <button id="ferme-code"><b>Donner son code</b><span>Si tu as ses fichiers : HTML, Python, JavaScript, Ruby, Lua ou .love</span></button>
+      <button id="ferme-genre"><b>Créer un jeu du même genre</b><span>Claude t'en écrit un nouveau, que tu pourras modifier</span></button>
+    </div>
+  </div>
   <form id="step-ai">
     <label><span id="ai-label"></span>
-      <textarea id="ai-request" rows="4" placeholder="Ajoute un niveau 2 plus difficile"></textarea></label>
+      <textarea id="ai-request" rows="4" placeholder="Un jeu de course où j'évite des obstacles avec les flèches"></textarea></label>
     <button class="primary">Copier et ouvrir Claude</button>
     <button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button>
   </form>
@@ -138,9 +178,10 @@
     <div id="ai-send">
       <p><b>2.</b> Ajoute le fichier du jeu : glisse ce cadre dans la page de Claude.</p>
       <div id="ai-drag" draggable="true"></div>
+      <p id="ai-reste"></p>
       <button id="ai-show" class="link">Je n'arrive pas à le glisser : montrer le fichier</button>
     </div>
-    <p><b id="ai-last"></b> Envoie, télécharge le fichier que Claude te donne, puis mets-le ici.</p>
+    <p><b id="ai-last"></b> Envoie, télécharge le fichier que Claude te donne : le launcher le trouve tout seul. Sinon, mets-le ici.</p>
     <button id="ai-drop" class="drop">Dépose le fichier ici, ou clique pour le choisir</button>
     <details><summary>Claude m'a donné du code, pas un fichier</summary>
       <label id="ai-file-row">Fichier à remplacer <select id="ai-file"></select></label>
@@ -278,6 +319,8 @@
 <script src="plus.js"></script>
 <script src="console.js"></script>
 <script src="projets.js"></script>
+<script src="labo.js"></script>
+<script src="accueil.js"></script>
 <script src="perso.js"></script>
 </body>
 </html>

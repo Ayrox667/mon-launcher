@@ -9,7 +9,7 @@ const REGLAGES = {
   tuiles: ['moyennes', ['petites', 'moyennes', 'grandes']],
   forme: ['large', ['large', 'carree', 'affiche']],
   tri: ['ajout', ['ajout', 'nom', 'recent', 'joue']],
-  accueil: ['tout', ['tout', 'favoris', 'recents']],
+  accueil: ['accueil', ['accueil', 'tout', 'favoris', 'recents']],
   favorisHaut: [true], noms: [true], genres: [true], bandeau: [true],
   animations: [true], reduire: [true],
   hasard: [false], boucle: [false], // lecteur de musique

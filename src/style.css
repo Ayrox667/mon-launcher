@@ -282,11 +282,11 @@ dialog p.error { color: var(--bad); }
 @media (max-width: 960px) { #maj { display: none; } .mac #personnaliser { margin-right: 20px; } }
 #nouveau-projet { height: 38px; padding: 0 16px; border-radius: 10px; font-weight: 600; white-space: nowrap; background: var(--accent); color: var(--on-accent); } #nouveau-projet:hover { filter: brightness(1.1); }
 #ou-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 8px 12px; }
-.en-projet main, .en-projet > section { display: none; }
-#projet { grid-row: 2 / 4; min-height: 0; overflow-y: auto; padding: 14px var(--side) 32px; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
-.en-projet #emblem, .en-projet:not(.plein) #cover { display: none; } .en-projet:not(.plein) #scene { height: 240px; }
-.en-projet #mini { grid-row: 4; }
-#projet .link { color: var(--muted); font-size: 14px; } #projet .link:hover { color: var(--text); }
+:is(.en-projet, .en-labo) main, :is(.en-projet, .en-labo) > section { display: none; }
+#projet, #labo { grid-row: 2 / 4; min-height: 0; overflow-y: auto; padding: 14px var(--side) 32px; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+:is(.en-projet, .en-labo) #emblem, :is(.en-projet, .en-labo):not(.plein) #cover { display: none; } :is(.en-projet, .en-labo):not(.plein) #scene { height: 240px; }
+:is(.en-projet, .en-labo) #mini { grid-row: 4; }
+#labo .link, #projet .link { color: var(--muted); font-size: 14px; } #projet .link:hover { color: var(--text); }
 #p-nom { display: block; width: min(100%, 760px); margin-top: 10px; font: 650 38px/1.2 var(--title); letter-spacing: -.015em; color: inherit; background: none; border: 0; padding: 0; text-overflow: ellipsis; }
 #p-nom:focus { outline: none; box-shadow: 0 3px 0 var(--accent); }
 #p-resume { margin: 6px 0 18px; font-size: 16px; } #p-info { color: var(--bad); font-size: 14px; }
@@ -305,3 +305,17 @@ dialog p.error { color: var(--bad); }
 /* Une nouvelle version est là : un seul bouton pour la mettre */
 #download { flex: none; white-space: nowrap; } #update-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header:has(#update:not([hidden]) #download:not([hidden])) #maj { display: none; }
+
+/* Atelier IA */
+#l-nom { margin-top: 10px; font: 650 38px/1.2 var(--title); letter-spacing: -.015em; overflow-wrap: anywhere; } #l-resume { margin: 6px 0 18px; font-size: 16px; } #l-resume:empty { margin: 0 0 12px; } #l-info { font-size: 14px; color: var(--bad); }
+.carte { display: grid; gap: 10px; justify-items: start; max-width: 760px; margin-bottom: 18px; padding: 16px 18px; border-radius: 14px; background: rgb(var(--fg) / .08); } .carte pre { width: 100%; height: auto; max-height: 130px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#labo > .ligne { margin-bottom: 18px; } #l-colonnes { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 28px 48px; margin-top: 30px; } #labo h3 { font: 700 18px/1.3 var(--title); margin-bottom: 12px; }
+#l-form { display: grid; gap: 12px; margin-bottom: 20px; } #l-demande { width: 100%; padding: 12px 14px; line-height: 1.55; background: rgb(var(--fg) / .08); border: 1px solid transparent; resize: vertical; user-select: text; } #l-demande:focus { outline: none; border-color: var(--accent); }
+#l-versions li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); } #l-versions li:first-child { border-top: 0; padding-top: 0; } #l-versions div { flex: 1; min-width: 0; }
+#l-versions p { font-size: 14px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; } #l-versions p:empty, #l-versions small:empty { display: none; } #l-versions small { color: var(--muted); font-size: 13px; } #l-versions .actuelle { color: var(--good); font-weight: 600; }
+
+/* Accueil */
+.partie { margin-bottom: 30px; } #games .tete { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 12px; } #games h2 { font: 700 18px/1.3 var(--title); } #games .tete span { font-size: 14px; color: var(--muted); }
+.a-tache { display: flex; align-items: center; gap: 12px; border-top: 1px solid var(--line); } .tete + .a-tache { border-top: 0; } .a-tache input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
+.a-tache button { flex: 1; min-width: 0; padding: 10px 0; text-align: left; overflow-wrap: anywhere; } .a-tache button:hover { text-decoration: underline; text-underline-offset: 3px; } .a-tache small { margin-left: 10px; font-size: 13px; color: var(--muted); } .a-tache time { font-size: 14px; color: var(--muted); white-space: nowrap; } .a-tache .presse { color: var(--bad); font-weight: 600; }
+.a-essai { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding: 12px 18px; border-radius: 14px; background: rgb(var(--fg) / .08); } #games .a-essai p { flex: 1; color: var(--text); }

@@ -61,8 +61,11 @@ async function creer(dest, { userData, documents, version, games, perso, masques
         copy.fichiers = { dossier: path.basename(found.dir), principal: slash(path.relative(found.dir, game.path)) };
         for (const f of found.files) await zip.add(`fichiers/${game.id}/${slash(f)}`, fs.readFileSync(path.join(found.dir, f)));
         if (game.versions) {
-          copy.versions = game.versions.map((v) => (v.changes || [v]).map(({ file, copy: c }) => ({ file: slash(path.relative(found.dir, file)), copy: c && path.basename(c) })))
-            .filter((v) => v.every((c) => c.file && !c.file.startsWith('..')));
+          const gardees = game.versions.map((v) => [(v.changes || [v]).map(({ file, copy: c }) => ({ file: slash(path.relative(found.dir, file)), copy: c && path.basename(c) })), v])
+            .filter(([l]) => l.every((c) => c.file && !c.file.startsWith('..')));
+          copy.versions = gardees.map(([l]) => l);
+          const entier = gardees.length === game.versions.length; // sinon les numéros ne correspondent plus
+          copy.histoire = gardees.map(([, { date, demande, essai, retour }]) => ({ date, demande, essai, ...(entier && { retour }) }));
         }
       }
       list.push(copy);
@@ -81,6 +84,8 @@ async function creer(dest, { userData, documents, version, games, perso, masques
   } catch (e) { zip.cancel(); throw e; }
 }
 
+// Date et demande d'une ancienne version
+const passe = (h) => ({ ...(Number.isFinite(h?.date) && { date: h.date }), ...(typeof h?.demande === 'string' && { demande: h.demande.slice(0, 2000) }), ...(h?.essai === true && { essai: true }), ...(Number.isInteger(h?.retour) && { retour: h.retour }) });
 function manifest(zip) {
   const entry = zip.entries.find((e) => e.name === 'sauvegarde.json');
   let m;
@@ -115,7 +120,7 @@ function preparer(file, { userData, documents, garder }) {
       if (DOSSIERS.includes(top) || (top === 'documents' && ID.test(id) && STOCKAGE.includes(kind))) write(safe(stage, e.name), e);
     }
     const games = m.games.map((g) => {
-      const { fichiers, versions, ...game } = g;
+      const { fichiers, versions, histoire, ...game } = g;
       delete game.running;
       if (game.captures && !/^[^\\/:]*[^\\/:.][^\\/:]*$/.test(game.captures)) delete game.captures;
       for (const k of ['image', 'thumb']) if (game[k] && !/^[\w-]+\.(jpg|png)$/.test(game[k])) delete game[k];
@@ -131,7 +136,7 @@ function preparer(file, { userData, documents, garder }) {
       for (const e of mine) write(safe(dir, e.name.slice(`fichiers/${g.id}/`.length)), e);
       game.path = safe(dir, String(fichiers.principal));
       if (Array.isArray(versions) && versions.length) {
-        game.versions = versions.map((v) => ({ changes: v.map((c) => ({ file: safe(dir, c.file), copy: c.copy && safe(path.join(userData, 'versions', g.id), path.basename(c.copy)) })) }));
+        game.versions = versions.map((v, i) => ({ ...passe(histoire?.[i]), changes: v.map((c) => ({ file: safe(dir, c.file), copy: c.copy && safe(path.join(userData, 'versions', g.id), path.basename(c.copy)) })) }));
       }
       return game;
     });
