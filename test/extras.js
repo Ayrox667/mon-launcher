@@ -38,6 +38,17 @@ const { checkUpdate, newer } = require('../src/update');
   await page.waitForFunction(() => document.getElementById('cover').naturalWidth === 1920);
   await page.waitForFunction(() => document.querySelector('#games img').naturalWidth === 480); await shot(page, 'x1.png');
 
+  // Statut des jeux et filtre
+  const noms = () => page.locator('#games .tile b').allTextContents(), tuile = '.tile:has(b:text-is("Aventure"))';
+  assert(!await page.isVisible('#filtre')); // rien à filtrer tant qu'aucun jeu n'a de statut
+  await page.click('#more'); await page.selectOption('#statut', 'encours'); await page.keyboard.press('Escape'); await page.waitForSelector(`${tuile} em:text-is("En cours")`); await shot(page, 'x7.png');
+  await page.selectOption('#filtre', 'encours'); assert.deepEqual(await noms(), ['Aventure']);
+  await page.selectOption('#filtre', 'termine'); assert.deepEqual(await noms(), []); await text(page, 'games', 'Aucun jeu avec ce statut');
+  await page.selectOption('#filtre', 'sans'); assert.deepEqual(await noms(), []);
+  await page.selectOption('#filtre', 'encours'); await page.click('#more'); await page.selectOption('#statut', ''); await page.keyboard.press('Escape'); await page.waitForSelector('#filtre', { state: 'hidden' }); assert((await noms()).length > 1); // plus aucun statut : tout revient
+  await page.evaluate(async () => { const g = (await launcher.state()).games.find((x) => x.name === 'Aventure'); await launcher.statut(g.id, 'nimporte'); await launcher.statut(g.id, 'termine'); });
+  await page.waitForSelector(`${tuile} em:text-is("Terminé")`); await page.selectOption('#filtre', 'termine'); // ajouter un élément enlève le filtre
+
   // Musique et vidéo
   await pick('Chanson A.mp3', 'Chanson B.wav', 'Film.mp4'); await page.click('#add'); await shot(page, 'x5.png'); await page.click('#add-media');
   await text(page, 'play', 'Lire'); await page.click('#play');
@@ -47,6 +58,15 @@ const { checkUpdate, newer } = require('../src/update');
   await page.waitForFunction((x) => document.getElementById('player').currentTime > x + 0.3, t); // continue sur une autre page
   await page.click('#mini-pause'); await text(page, 'mini-pause', 'Reprendre'); await page.click('#mini-pause');
   await page.click('#mini-next'); await text(page, 'mini-name', 'Chanson B');
+  // En boucle : la fin de la liste ramène au début. Au hasard : chaque morceau passe une fois, sans vidéo
+  const suivant = async () => { await page.click('#mini-next'); await page.waitForTimeout(80); return page.textContent('#mini-name'); }, enCours = () => page.isVisible('#mini');
+  await page.click('#mini-boucle'); assert.equal(await suivant(), 'Film'); assert.equal(await suivant(), 'Chanson A');
+  await page.click('#mini-hasard'); assert.equal(await page.getAttribute('#mini-hasard', 'aria-pressed'), 'true');
+  for (const attendu of ['Chanson B', 'Chanson A', 'Chanson B', 'Chanson A']) assert.equal(await suivant(), attendu); await shot(page, 'x8.png');
+  await page.waitForTimeout(300); assert.deepEqual(await page.evaluate(async () => { const { hasard, boucle } = (await launcher.state()).config; return [hasard, boucle]; }), [true, true]);
+  await page.evaluate(() => { const p = document.getElementById('player'); p.currentTime = p.duration - 0.2; }); await text(page, 'mini-name', 'Chanson B'); // tout seul, à la fin du morceau
+  await page.click('#mini-hasard'); await page.click('#mini-hasard'); await page.click('#mini-boucle'); assert.equal(await suivant(), 'Chanson A'); await page.click('#mini-next'); await page.waitForSelector('#mini', { state: 'hidden' }); assert(!await enCours()); // sans boucle, ça s'arrête
+  await page.click('#games button:has-text("Chanson B")'); await page.click('#play'); await page.click('#mini-hasard');
   await page.click('#games button:has-text("Film")'); await page.click('#play');
   await page.waitForFunction(() => document.getElementById('player').videoWidth === 1280);
   await page.evaluate(() => { document.getElementById('player').currentTime = 15; });
@@ -57,6 +77,19 @@ const { checkUpdate, newer } = require('../src/update');
   await page.click('#add'); await page.click('#add-group'); await page.check('#group-list label:has-text("Chanson A") input');
   await page.click('#step-group .primary'); await page.click('#play'); await text(page, 'mini-name', 'Chanson A');
   await page.click('#games button:has-text("Chanson A")'); await menu('remove'); await page.waitForSelector('#mini', { state: 'hidden' });
+
+  // S'ouvrir avec l'ordinateur : seulement dans le launcher installé, et la case suit ce que dit le système
+  await page.click('#personnaliser'); await page.click('[data-page=usage]'); await page.click('label:has(#demarrage)'); await text(page, 'perso-info', 'launcher installé'); assert(!await page.isChecked('#demarrage'));
+  await app.evaluate(({ app: a }) => {
+    Object.defineProperty(a, 'isPackaged', { value: true, configurable: true }); Object.defineProperty(process, 'platform', { value: 'win32' });
+    globalThis.auto = { openAtLogin: false, executableWillLaunchAtLogin: false };
+    a.getLoginItemSettings = () => auto; a.setLoginItemSettings = (o) => { globalThis.demande = o; if (!globalThis.bloque) auto = { openAtLogin: o.openAtLogin, executableWillLaunchAtLogin: o.openAtLogin }; };
+  });
+  await page.click('label:has(#demarrage)'); await page.waitForFunction(() => document.getElementById('perso-info').textContent === ''); assert(await page.isChecked('#demarrage')); await shot(page, 'x9.png');
+  assert.deepEqual(await app.evaluate(() => [demande.openAtLogin, demande.path === process.execPath]), [true, true]);
+  await page.click('#perso-close'); await page.click('#personnaliser'); await page.waitForFunction(() => document.getElementById('demarrage').checked);
+  await app.evaluate(() => { globalThis.bloque = true; }); await page.click('label:has(#demarrage)'); await text(page, 'perso-info', "Windows n'a pas accepté"); assert(await page.isChecked('#demarrage'));
+  await app.evaluate(() => { globalThis.bloque = false; Object.defineProperty(process, 'platform', { value: 'linux' }); }); await page.click('[data-page=style]'); await page.click('#perso-close');
 
   // Apparence
   await page.click('#look'); await page.fill('#couleur', '#5b2bd9'); await page.click('label:has([value=image])');
@@ -70,6 +103,7 @@ const { checkUpdate, newer } = require('../src/update');
   console.log('mémoire (Mo)', JSON.stringify(mem));
   await app.close();
   app = await start(); page = await app.firstWindow(); await text(page, 'library', 'Le Donjon');
+  await page.waitForSelector('.tile:has(b:text-is("Aventure")) em:text-is("Terminé")'); // le statut est gardé
   assert.equal(fs.readdirSync(f('data/images')).length, 1); // seul le fond reste
   await app.close();
   fs.rmSync(dir, { recursive: true, force: true });
