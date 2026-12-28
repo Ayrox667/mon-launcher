@@ -265,8 +265,9 @@ function noter(x, list, k) { // dessine les notes ; k : pixels par point
   } x.restore();
 }
 async function ouvrirFeuille(id) {
-  const p = pages.find((x) => x.id === id); if (!p) return; ici = id; pris = -1; trace = null; $('feuille').hidden = false; const n = pages.indexOf(p); $('f-nom').textContent = `Page ${n + 1} sur ${pages.length}`; $('f-avant').disabled = !n; $('f-apres').disabled = n === pages.length - 1;
-  if (p.photo) mesure = { w: p.photo.w, h: p.photo.h }; else { const v = (await p.src.doc.getPage(p.n + 1)).getViewport({ scale: 1 }); mesure = { w: v.width, h: v.height }; } if (ici !== id) return; await papier(); prendre(pinceau === 'signature' ? 'choisir' : pinceau);
+  const p = pages.find((x) => x.id === id); if (!p) return; ici = id; pris = -1; trace = mesure = null; numero++; $('feuille').hidden = false; const n = pages.indexOf(p); $('f-nom').textContent = `Page ${n + 1} sur ${pages.length}`; $('f-avant').disabled = !n; $('f-apres').disabled = n === pages.length - 1;
+  const v = p.photo || (await p.src.doc.getPage(p.n + 1)).getViewport({ scale: 1 }); if (ici !== id) return; mesure = { w: v.w || v.width, h: v.h || v.height }; // rien ne s'écrit avant que la page soit affichée
+  await papier(); prendre(pinceau === 'signature' ? 'choisir' : pinceau);
 }
 let numero = 0;
 async function papier() { // la page, à la taille de la fenêtre
@@ -275,6 +276,7 @@ async function papier() { // la page, à la taille de la fenêtre
   for (const v of [b, d]) v.style.cssText = `width:${mesure.w * k}px;height:${mesure.h * k}px;transform:translate(-50%,-50%) rotate(${p.tour}deg)`; b.parentElement.style.cssText = `width:${W * k}px;height:${H * k}px`; montrerNotes();
 }
 function montrerNotes() {
+  if (!mesure?.k) return;
   const d = $('dessus'), x = d.getContext('2d'), k = d.width / mesure.w, list = notes(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, d.width, d.height); noter(x, trace?.neuf ? [...list, trace.neuf] : trace?.list || list, k); $('f-annuler').disabled = !passe.length;
   const o = (trace?.list || list)[pris]; if (!o) return; const e = etendue(o); x.save(); x.scale(k, k); x.translate(e.x, e.y); x.rotate((o.r || 0) * Math.PI / 180); const m = 4 / mesure.k; x.strokeStyle = '#3d8bfd'; x.lineWidth = 1.5 / mesure.k; x.strokeRect(-e.w / 2 - m, -e.h / 2 - m, e.w + m * 2, e.h + m * 2); if (o.t !== 'trait') { x.fillStyle = '#3d8bfd'; x.beginPath(); x.arc(e.w / 2 + m, e.h / 2 + m, 6 / mesure.k, 0, 7); x.fill(); } x.restore();
 }
@@ -286,7 +288,7 @@ const local = (o, x, y) => { const a = -(o.r || 0) * Math.PI / 180, e = etendue(
 const dessus = $('dessus'); dessus.onmousedown = (e) => e.preventDefault();
 const poser = (o) => { garderNotes([...notes(), o]); pris = notes().length - 1; pinceau = 'choisir'; boutons(); cote(); montrerNotes(); };
 dessus.onpointerdown = (e) => {
-  if (e.button || trace) return; e.preventDefault(); dessus.focus(); const [x, y] = monde(e), u = unite(), r = (360 - pageIci().tour) % 360; dessus.setPointerCapture(e.pointerId);
+  if (e.button || trace || !mesure?.k) return; e.preventDefault(); dessus.focus(); const [x, y] = monde(e), u = unite(), r = (360 - pageIci().tour) % 360; dessus.setPointerCapture(e.pointerId);
   if (pinceau === 'texte') { poser({ t: 'texte', x, y, txt: 'Ton texte', s: Math.round(gros * u), c: encre, r }); const t = $('cote').querySelector('textarea'); t.focus(); t.select(); return; }
   if (pinceau === 'coche' || pinceau === 'croix') { garderNotes([...notes(), { t: 'texte', x, y, txt: pinceau === 'coche' ? '✓' : '✕', s: Math.round(20 * u), c: encre, r, gras: true }]); return montrerNotes(); }
   if (pinceau === 'signature') { const sig = signature(); if (!sig) return; const w = 150 * u; return poser({ t: 'signe', x, y, w, h: w / sig.ratio, traits: sig.traits, c: encre, r }); }
