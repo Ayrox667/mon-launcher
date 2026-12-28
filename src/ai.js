@@ -84,11 +84,11 @@ Ce que je veux : ${request}
 ${MARK} chaque fichier modifié complet, avec le même nom, sans rien raccourcir.${files.some((f) => f.includes('/')) ? ' Le jeu a des sous-dossiers : si plusieurs fichiers changent, donne-moi un .zip qui garde les mêmes dossiers.' : ''}
 `;
 
-const newPrompt = (request) => `Crée un petit jeu.
+const newPrompt = (request, genre) => `${genre === 'appli' ? 'Crée une petite appli.' : 'Crée un petit jeu.'}
 
 Ce que je veux : ${request}
 
-${MARK} un seul fichier HTML complet, avec le CSS et le JavaScript dedans. Il doit marcher sans internet.
+${MARK} un seul fichier HTML complet, avec le CSS et le JavaScript dedans. Il doit marcher sans internet.${genre === 'appli' ? " Garde ce que j'écris avec localStorage, pour le retrouver la prochaine fois." : ''}
 `;
 
 // Accepte la réponse entière ou seulement le bloc de code.
@@ -116,9 +116,9 @@ function contenu(file) {
     return { list: list.map(({ rel, size, data }) => ({ rel, size, data: [...CODE, ...ASSETS].includes(path.extname(rel).toLowerCase()) && size <= MAX ? data() : null })) };
   } finally { zip.close(); }
 }
-// Associe les fichiers reçus à ceux du jeu. main vaut null pour un nouveau jeu.
-function receive(sources, main) {
-  const known = main ? codeFiles(main) : [], dir = main && path.dirname(main);
+// Associe les fichiers reçus à ceux du jeu. main vaut null pour un nouveau jeu. projet : un dossier entier, sans fichier principal
+function receive(sources, main, projet) {
+  const known = projet ? projet.connus : main ? codeFiles(main) : [], dir = projet ? projet.dir : main && path.dirname(main);
   let recus = [];
   for (const source of sources) {
     if (path.extname(source).toLowerCase() === '.zip') {
@@ -143,10 +143,11 @@ function receive(sources, main) {
     if (!data || !sur(rel)) return { error: `Ce fichier ne peut pas aller dans un jeu : ${base}` };
     let name = rel, neuf = false;
     if (!known.includes(rel) && !rel.includes('/')) {
-      const memes = (n) => known.filter((k) => path.posix.basename(k) === n), found = memes(base).length ? memes(base) : memes(original(base));
+      const memes = (n) => known.filter((k) => path.posix.basename(k) === n), tous = memes(base).length ? memes(base) : memes(original(base));
+      const donnes = projet ? tous.filter((k) => projet.envoyes.includes(k)) : [], found = donnes.length ? donnes : tous; // le fichier donné à Claude passe avant son homonyme
       if (found.length > 1) return { error: `Il y a ${found.length} fichiers « ${path.posix.basename(found[0])} » dans ce jeu. Demande à Claude un .zip qui garde les dossiers.` };
       if (found.length) [name] = found;
-      else if (known.length && recus.length === 1 && ext === path.extname(main).toLowerCase()) name = path.basename(main);
+      else if (main && known.length && recus.length === 1 && ext === path.extname(main).toLowerCase()) name = path.basename(main);
       else { name = base.replace(/\s?\(\d+\)(\.[^.]+)$/, '$1'); neuf = true; } // garde « niveau-2.json »
     }
     if (changes.some((c) => c.name === name)) return { error: `Tu as mis deux fois le même fichier : ${name}` };
@@ -158,7 +159,7 @@ function receive(sources, main) {
     const places = c.neuf && isCode(c.name) && !demandes.includes(c.name) ? demandes.filter((d) => path.posix.basename(d) === c.name && !known.includes(d)) : [];
     if (places.length === 1 && !changes.some((x) => x.name === places[0])) [c.name] = places;
   }
-  if (!main && changes.filter((c) => /\.html?$/i.test(c.name)).length !== 1) return { error: 'Pour un nouveau jeu, il faut un fichier .html.' };
+  if (!main && !projet && changes.filter((c) => /\.html?$/i.test(c.name)).length !== 1) return { error: 'Pour un nouveau jeu, il faut un fichier .html.' };
   return { changes: changes.map(({ name, data }) => ({ name, data })) };
 }
 
@@ -214,4 +215,4 @@ function backup(dir, file) {
   fs.copyFileSync(file, copy);
   return copy;
 }
-module.exports = { ENVOI, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, codeFiles, prompt, extract, receive, compare, backup };
+module.exports = { ENVOI, MARK, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, codeFiles, prompt, extract, receive, compare, backup };

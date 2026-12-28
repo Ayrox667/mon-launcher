@@ -19,7 +19,7 @@ function ouvrirProjet(id) {
   const p = projetDe(id);
   if (!p) return;
   selected = ouvert = id;
-  labo = null;
+  labo = centre = null;
   notesVues = $('p-notes').value = p.notes;
   render();
   $('projet').scrollTop = 0;
@@ -39,9 +39,10 @@ async function garderNotes() {
   }
 }
 function fermerProjet() {
-  if (!ouvert && !labo) return;
+  if (!ouvert && !labo && !centre) return;
+  if (labo && retourCentre) return ouvrirCentre('modifier');
   garderNotes();
-  ouvert = labo = null;
+  ouvert = labo = centre = null;
   render();
 }
 function ligneTache(t) {
@@ -133,7 +134,7 @@ $('step-projet').onsubmit = async (e) => {
 for (const b of document.querySelectorAll('[data-espace]')) b.onclick = async () => {
   if (b.dataset.espace === current.config.espace) return fermerProjet();
   await garderNotes();
-  ouvert = labo = null;
+  ouvert = labo = centre = null;
   if (tab !== 'accueil') tab = 'tout';
   selected = null;
   problem = null;

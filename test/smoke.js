@@ -93,7 +93,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.click('#ai'); await page.waitForSelector('#step-ferme:visible'); await shot(page, '13.png');
   const choisir = (f) => app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f);
   await choisir(g.Natif); await page.click('#ferme-code'); await text(page, 'dialog-error', 'aussi un programme fermé');
-  await page.click('#ferme-genre'); await page.waitForFunction(() => /même genre que « (Tetris|Lune) »/.test(document.getElementById('ai-request').value)); await page.click('#cancel');
+  await page.click('#ferme-genre'); await page.waitForFunction(() => /même genre que « (Tetris|Lune) »/.test(document.getElementById('ai-request').value)); await page.click('#i-retour');
   await page.click('#games button:has-text("Tetris"), #games button:has-text("Lune")'); await page.click('#ai'); await choisir(g.Labyrinthe); await page.click('#ferme-code'); await text(page, 'l-nom', 'Le Labyrinthe'); await page.click('#l-retour');
 
   // Un jeu importé avec des sous-dossiers
@@ -175,18 +175,18 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.evaluate(() => document.getElementById('ai-drag').dispatchEvent(new DragEvent('dragstart', { cancelable: true, bubbles: true })));
   await page.waitForTimeout(200); assert.deepEqual(await app.evaluate(() => global.drags), [2]);
   await page.click('#cancel'); await page.click('#l-retour');
-  await page.click('#ai-home'); await page.click('#ai-new'); await page.click('#ai-skip');
+  await page.click('#ai-home'); await page.click('#ai-skip');
   await give(files[1]); await page.click('#ai-drop'); await text(page, 'dialog-error', 'il faut un fichier .html');
   await give(files[0], files[1]); await page.click('#ai-drop'); await page.fill('#ai-title', 'Pong deux'); await page.click('#ai-apply');
   await text(page, 'games', 'Pong deux'); assert(fs.existsSync(path.join(path.dirname(await page.textContent('#path')), 'a.js')));
   await menu('remove'); await page.waitForFunction(() => !document.getElementById('games').textContent.includes('Pong deux'));
 
   // Bouton IA : créer un jeu de zéro
-  await page.click('#ai-home'); await text(page, 'ai-games', 'Le Labyrinthe'); await shot(page, '9.png');
-  assert((await page.textContent('#ai-games')).includes('Natif (programme fermé)'));
-  await page.click('#ai-new'); await page.fill('#ai-request', 'Un jeu de course'); await page.click('#step-ai .primary');
+  await page.click('#ai-home'); await page.click('[data-centre=modifier]'); await text(page, 'i-jeux', 'Le Labyrinthe'); await shot(page, '9.png');
+  assert(await page.isVisible('#i-jeux li:has(b:text-is("Natif")) small:text-is("Programme fermé")'));
+  await page.click('[data-centre=creer]'); await page.click('#i-options button:text-is("Sons")'); await page.fill('#ai-request', 'Un jeu de course'); await page.click('#i-creer .fort');
   await text(page, 'dialog-title', 'Demande copiée');
-  assert((await app.evaluate(({ clipboard }) => clipboard.readText())).includes('Un jeu de course'));
+  assert((await app.evaluate(({ clipboard }) => clipboard.readText())).includes('Un jeu de course\n\nAjoute aussi : des sons.'));
   await page.click('summary'); await page.click('#ai-read'); await text(page, 'dialog-error', "C'est ta demande");
   await clip('bonjour'); await page.click('#ai-read'); await text(page, 'dialog-error', "pas un jeu HTML");
   await clip('Voici :\n```html\n<!doctype html><title>Course</title>\n```');

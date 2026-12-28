@@ -1,6 +1,13 @@
 # Mode d'emploi : changer ton launcher avec GitHub et Claude gratuit
 
-## Faire un changement
+## Le plus simple : depuis le launcher
+1. Dans le launcher : **Centre IA**, puis **Le launcher**. La première fois, choisis le dossier que GitHub Desktop a créé.
+2. Écris ce que tu veux, choisis ce que ça concerne, puis **Copier et ouvrir Claude**.
+3. Colle la demande dans Claude, glisse les fichiers et télécharge la réponse. Le launcher la trouve, la vérifie et range chaque fichier à sa place.
+4. **Ouvrir GitHub Desktop** : colle le message, **Commit to main**, puis **Push origin**.
+5. Le Centre IA te dit quand la nouvelle version est publiée, ou ce qui a raté.
+
+## Faire un changement à la main
 1. Ouvre une discussion sur https://claude.ai et colle le texte de la partie « À coller dans Claude ».
 2. Ajoute les fichiers concernés (voir « Quel fichier donner ? ») et écris ce que tu veux.
 3. Remplace chaque fichier dans le dossier du launcher, au même endroit et avec le même nom.
@@ -21,6 +28,8 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Un texte, un bouton, un menu | `src/index.html` et `src/renderer.js` |
 | Les couleurs, les tailles, le style | `src/style.css` |
 | Les projets et les espaces | `src/projets.js`, `src/main.js`, `src/index.html` |
+| La page d'accueil | `src/accueil.js` et `src/style.css` |
+| Le Centre IA | `src/centre.js`, `src/labo.js`, `src/chantier.js`, `src/index.html` |
 | Le menu Personnaliser | `src/perso.js`, `src/reglages.js`, `src/index.html` |
 | La synchro Google Drive | `src/synchro.js` |
 | Les langages de jeux reconnus | `src/types.js` |
@@ -38,5 +47,6 @@ Demande une seule petite chose à la fois : c'est plus facile à corriger.
 > - N'enlève jamais une protection ou un test. S'il te manque un fichier, demande-le-moi.
 
 ## À ne jamais faire
+- Envoyer `src` et `test` en deux fois, ou supprimer un dossier avant de le remettre : GitHub fabriquerait un launcher incomplet.
 - Mettre un mot de passe, tes documents ou tes sauvegardes dans ce dossier : tout le monde peut le lire.
 - Modifier `src/inclus/` : ces fichiers sont refaits tout seuls à partir de `apps/` et `office/`.

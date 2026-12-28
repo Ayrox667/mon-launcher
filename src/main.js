@@ -10,6 +10,7 @@ const { byKey, integrer } = require('./inclus');
 const { atelier } = require('./atelier');
 const { sources, scan } = require('./apps');
 const ai = require('./ai');
+const chantier = require('./chantier');
 const { mediaExtensions, mediaType, saveImage, serve } = require('./media');
 const { checkUpdate, telecharger } = require('./update');
 const maj = require('./maj');
@@ -40,6 +41,7 @@ let photoOk = true;
 let consoleMode = false; // affichage en grand, à la manette
 let autoDate = null; // dernière sauvegarde automatique
 let dossierSauvegardes = null; // choisi par l'utilisateur
+let atelierLauncher = {}; // dossier du launcher et dernier changement, pour le modifier avec l'IA
 let avant = null; // version utilisée la dernière fois
 let ready = false; // interface affichée
 let asked = shortcut.fromArgs(process.argv); // élément demandé par un raccourci du bureau
@@ -60,12 +62,13 @@ function load() {
   restauree = !!saved.restauree;
   autoDate = saved.sauvegardeAuto || null;
   dossierSauvegardes = saved.dossierSauvegardes || null;
+  atelierLauncher = saved.atelierLauncher || {};
   if (!saved.games && saved.gamePath) add(saved.gamePath); // réglages de la première version
 }
 function save() {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   const tmp = `${settingsFile()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes }, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher }, null, 2));
   fs.renameSync(tmp, settingsFile());
   partage.bouge();
 }
@@ -668,7 +671,7 @@ ipcMain.handle('restaurer', () => seul(async () => {
   const dir = sauveDir();
   fs.mkdirSync(dir, { recursive: true });
   await copie(path.join(dir, nomSauvegarde(`avant restauration ${Date.now() % 1e6}`)));
-  sauvegarde.preparer(aRestaurer, { userData: app.getPath('userData'), documents: app.getPath('documents'), garder: { sauvegardeAuto: autoDate, dossierSauvegardes } });
+  sauvegarde.preparer(aRestaurer, { userData: app.getPath('userData'), documents: app.getPath('documents'), garder: { sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher } });
   app.relaunch();
   finSansSynchro = true;
   setTimeout(() => app.quit(), 300);
@@ -754,6 +757,7 @@ function newFolder(parent, title) {
   return dir;
 }
 const gameFiles = (id) => {
+  if (id === 'launcher') return envoyes.map((nom) => ({ nom, file: path.join(atelierLauncher.dossier, nom) }));
   const main = workFile(games.find((g) => g.id === id));
   return main ? ai.codeFiles(main).map((f) => ({ nom: f, file: path.join(path.dirname(main), f) })) : [];
 };
@@ -761,16 +765,16 @@ ipcMain.handle('aiShow', guard((id) => { const [f] = gameFiles(id); if (f) shell
 // Attend le fichier de Claude dans les téléchargements, seulement après une demande et pendant trois heures au plus
 let attente = null, veille = null;
 function finAttente() { clearInterval(veille); veille = attente = null; }
-function demander(id, demande, noms) {
+function demander(id, demande, noms, genre) {
   finAttente();
-  attente = { id, demande: demande.slice(0, 2000), noms: id === 'new' ? null : noms, depuis: Date.now(), vu: '', donne: '', numero: 0 };
+  attente = { id, genre, demande: demande.slice(0, 2000), noms: id === 'new' ? null : noms, depuis: Date.now(), vu: '', donne: '', numero: 0 };
   const game = games.find((g) => g.id === id);
   if (game) { game.demande = attente.demande; save(); }
   veille = setInterval(surveiller, 1500);
   push();
 }
 function surveiller() {
-  if (Date.now() - attente.depuis > 3 * 36e5 || (attente.id !== 'new' && !games.some((g) => g.id === attente.id))) { finAttente(); return push(); }
+  if (Date.now() - attente.depuis > 3 * 36e5 || (!['new', 'launcher'].includes(attente.id) && !games.some((g) => g.id === attente.id))) { finAttente(); return push(); }
   let list;
   try { list = ai.chercher(app.getPath('downloads'), attente.depuis, attente.noms); } catch {
     if (!attente.refus) { attente.refus = true; push(); }
@@ -798,13 +802,13 @@ ipcMain.handle('aiCorriger', guard(async (id) => {
   await shell.openExternal('https://claude.ai/new');
   return {};
 }));
-ipcMain.handle('aiAsk', guard(async (id, request) => {
+ipcMain.handle('aiAsk', guard(async (id, request, genre) => {
   const text = String(request).trim();
   const files = gameFiles(id).map((f) => f.nom);
-  if (!text) return { error: id === 'new' ? 'Écris quel jeu tu veux.' : 'Écris ce que tu veux changer.' };
+  if (!text) return { error: id === 'new' ? 'Écris ce que tu veux créer.' : 'Écris ce que tu veux changer.' };
   if (id !== 'new' && !files.length) return { error: 'Fichier introuvable.' };
-  demander(id, text, files);
-  await clipboard.writeText(id === 'new' ? ai.newPrompt(text) : ai.prompt(files.slice(0, ai.ENVOI), text, files.slice(ai.ENVOI)));
+  demander(id, text, files, genre);
+  await clipboard.writeText(id === 'new' ? ai.newPrompt(text, genre) : ai.prompt(files.slice(0, ai.ENVOI), text, files.slice(ai.ENVOI)));
   await shell.openExternal('https://claude.ai/new');
   return {};
 }));
@@ -816,6 +820,15 @@ ipcMain.on('aiDrag', (e, id) => {
 });
 
 function review(id, changes) {
+  if (id === 'launcher') {
+    const dir = atelierLauncher.dossier, list = ai.compare(changes, dir);
+    if (!list.length) return { error: "C'est le même fichier qu'avant, rien n'a changé." };
+    const error = chantier.verifier(dir, list), manque = error ? [] : chantier.manques(dir, list);
+    if (error) return { error };
+    pending = { id, changes: list };
+    return { files: list.map(({ name, replaces, before, after }) => ({ name, replaces, before, after })), code: '', prochaine: versionSuivante(),
+      alerte: manque.length ? `Il manque quelque chose : ${manque.join(', ')}. Demande à Claude s'il a oublié un fichier.` : '' };
+  }
   const game = games.find((g) => g.id === id);
   const list = ai.compare(changes, game && path.dirname(workFile(game)));
   if (!list.length) return { error: "C'est le même fichier qu'avant, rien n'a changé." };
@@ -825,13 +838,13 @@ function review(id, changes) {
 }
 function recevoir(id, sources) {
   pending = null;
-  const { changes, error } = ai.receive(sources, workFile(games.find((g) => g.id === id)));
+  const { changes, error } = id === 'launcher' ? ai.receive(sources, null, { dir: atelierLauncher.dossier, connus: chantier.liste(atelierLauncher.dossier).filter((f) => !f.startsWith('src/inclus/')), envoyes }) : ai.receive(sources, workFile(games.find((g) => g.id === id)));
   return error ? { error } : review(id, changes);
 }
 ipcMain.handle('aiFilesIn', guard(async (id, dropped) => {
   pending = null;
   const game = games.find((g) => g.id === id);
-  if (id !== 'new' && !game) return { error: 'Jeu introuvable.' };
+  if (!['new', 'launcher'].includes(id) && !game) return { error: 'Jeu introuvable.' };
   let sources = dropped;
   if (!sources) {
     const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Choisis le fichier donné par Claude',
@@ -852,12 +865,13 @@ ipcMain.handle('aiRead', guard(async (id, name) => {
   } else if (!gameFiles(id).some((f) => f.nom === name)) return { error: 'Fichier introuvable.' };
   return review(id, [{ name, data: Buffer.from(code) }]);
 }));
-ipcMain.handle('aiApply', guard((id, title) => {
+ipcMain.handle('aiApply', guard((id, title, choix) => {
   if (!pending || pending.id !== id) return { error: "Donne d'abord la réponse de l'IA." };
+  if (id === 'launcher') return rangerChantier(!!choix);
   if (id === 'new') {
-    const dir = newFolder('Mes jeux', title);
+    const dir = newFolder(choix === 'appli' ? 'Mes applis' : 'Mes jeux', title);
     for (const c of pending.changes) ecrire(path.join(dir, c.name), c.data);
-    const created = add(path.join(dir, pending.changes.find((c) => /\.html?$/i.test(c.name)).name));
+    const created = add(path.join(dir, pending.changes.find((c) => /\.html?$/i.test(c.name)).name), choix === 'appli' ? 'applis' : 'jeux');
     created.name = path.basename(dir);
     if (attente?.id === 'new') created.creation = attente.demande;
     finAttente();
@@ -936,6 +950,91 @@ ipcMain.handle('aiUndo', guard((id) => {
   }
   save();
   push();
+  return {};
+}));
+
+// Changer le launcher lui-même, dans le dossier relié à GitHub
+let envoyes = []; // fichiers du launcher donnés à Claude
+let suiviVu = null;
+const versionSuivante = () => chantier.prochaine(app.getVersion(), update?.version, chantier.versionDe(atelierLauncher.dossier));
+const depotLauncher = () => (atelierLauncher.dossier && chantier.depotDe(atelierLauncher.dossier)) || config.depot;
+function chantierEtat() {
+  let { dossier, dernier } = atelierLauncher;
+  if (!dossier || chantier.verifierDossier(dossier)) {
+    dossier = chantier.trouver([app.getPath('documents'), app.getPath('home'), path.join(app.getPath('home'), 'Documents')]);
+    if (dossier !== (atelierLauncher.dossier || null)) { atelierLauncher = dossier ? { dossier } : {}; dernier = null; save(); }
+  }
+  const sujets = Object.entries(chantier.SUJETS).map(([cle, [titre]]) => [cle, titre]);
+  if (!dossier) return { sujets };
+  const ici = chantier.tete(dossier), s = suiviVu;
+  // Où en est le dernier changement : rangé, validé (commit), puis envoyé (push)
+  const etape = !dernier ? null : ici === dernier.tete ? 'valider' : s?.github && s.github !== ici ? 'pousser' : 'envoye';
+  return { sujets, dossier, suivi: s, etape, decale: !etape && !!s?.github && !!ici && s.github !== ici,
+    dernier: dernier && { demande: dernier.demande, date: dernier.date, version: dernier.version, noms: dernier.changes.map((c) => c.name) } };
+}
+async function chantierSuivi() {
+  const depot = depotLauncher();
+  if (depot) try { suiviVu = await chantier.suivi(depot, (u) => net.fetch(u, { cache: 'no-store' })); } catch { suiviVu = null; }
+  return chantierEtat();
+}
+ipcMain.handle('chantierEtat', guard((frais) => (frais ? chantierSuivi() : chantierEtat())));
+ipcMain.handle('chantierDossier', guard(async () => {
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Dossier du launcher' });
+  if (canceled) return {};
+  const error = chantier.verifierDossier(filePaths[0]);
+  if (error) return { error };
+  atelierLauncher = { dossier: filePaths[0] };
+  save();
+  return {};
+}));
+ipcMain.handle('chantierDemande', guard(async (texte, sujet) => {
+  texte = String(texte).trim();
+  const { dossier, dernier } = atelierLauncher;
+  if (!texte) return { error: 'Écris ce que tu veux changer.' };
+  if (!dossier || chantier.verifierDossier(dossier)) return { error: "Choisis d'abord le dossier du launcher." };
+  const rates = suiviVu?.etat === 'rate' ? suiviVu.rates.map((n) => /^Tests \((\w+)\)$/.exec(n)?.[1]).filter(Boolean).slice(0, 3) : [];
+  envoyes = [...new Set([...chantier.fichiers(dossier, sujet, rates), ...(rates.length && dernier ? dernier.changes.map((c) => c.name).filter((n) => fs.existsSync(path.join(dossier, n))) : [])])].slice(0, ai.ENVOI);
+  demander('launcher', texte, envoyes);
+  await clipboard.writeText(chantier.demande(dossier, envoyes, texte, ai.MARK));
+  await shell.openExternal('https://claude.ai/new');
+  return {};
+}));
+function rangerChantier(nouveaute) {
+  const { dossier } = atelierLauncher, copies = path.join(app.getPath('userData'), 'chantier'), changes = [...pending.changes];
+  const version = nouveaute ? versionSuivante() : null;
+  if (version) {
+    const i = changes.findIndex((c) => c.name === 'package.json'), texte = (i < 0 ? fs.readFileSync(path.join(dossier, 'package.json')) : changes[i].data).toString();
+    const data = Buffer.from(chantier.mettreVersion(texte, version));
+    if (i < 0) changes.push({ name: 'package.json', data }); else changes[i] = { ...changes[i], data };
+  }
+  fs.rmSync(copies, { recursive: true, force: true });
+  const gardes = changes.map(({ name }) => { const f = path.join(dossier, ...name.split('/')); return { name, copy: fs.existsSync(f) ? ai.backup(copies, f) : null }; });
+  atelierLauncher.dernier = { demande: attente?.id === 'launcher' ? attente.demande : '', date: Date.now(), version, tete: chantier.tete(dossier), changes: gardes };
+  save();
+  for (const c of changes) ecrire(path.join(dossier, ...c.name.split('/')), c.data);
+  if (attente?.id === 'launcher') finAttente();
+  pending = null;
+  push();
+  return { id: 'launcher' };
+}
+ipcMain.handle('chantierAnnuler', guard(() => {
+  const { dossier, dernier } = atelierLauncher;
+  if (!dernier) return {};
+  for (const { name, copy } of dernier.changes) {
+    const f = path.join(dossier, ...name.split('/'));
+    if (copy) ecrire(f, fs.readFileSync(copy)); else fs.rmSync(f, { force: true });
+  }
+  delete atelierLauncher.dernier;
+  save();
+  return {};
+}));
+ipcMain.handle('chantierOuvrir', guard(async (quoi) => {
+  const depot = depotLauncher();
+  if (quoi === 'dossier') { shell.showItemInFolder(path.join(atelierLauncher.dossier, 'package.json')); return {}; }
+  if (!depot) return { error: "Je ne trouve pas l'adresse GitHub du launcher." };
+  if (quoi === 'github') { await shell.openExternal(`https://github.com/${depot}/actions${suiviVu?.id ? `/runs/${Number(suiviVu.id)}` : ''}`); return {}; }
+  if (atelierLauncher.dernier) await clipboard.writeText(atelierLauncher.dernier.demande.split('\n')[0].slice(0, 70) || 'Changement du launcher');
+  try { await shell.openExternal(`x-github-client://openRepo/https://github.com/${depot}`); } catch { return { error: "GitHub Desktop ne s'ouvre pas. Installe-le, ou ouvre-le toi-même." }; }
   return {};
 }));
 

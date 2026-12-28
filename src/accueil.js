@@ -6,7 +6,7 @@ function aReprendre(s) { // dans l'espace Jeux, d'abord de vrais jeux
   const list = s.games.filter((g) => dansEspace(g) && g.last && g.type !== 'group').sort(TRIS.recent), jeux = list.filter((g) => g.category === 'jeux');
   return (espaceVu() === 'jeux' && jeux.length ? jeux : list).slice(0, 6);
 }
-const accueilVu = (s) => tab === 'accueil' && !!s.games.length && !$('search').value.trim() && !enConsole && !ouvert && !labo;
+const accueilVu = (s) => tab === 'accueil' && !!s.games.length && !$('search').value.trim() && !enConsole && !ouvert && !labo && !centre;
 let quitteAccueil = null; // le clic qui a fait quitter l'accueil
 // Double clic sur l'accueil : au deuxième clic, la page a déjà changé. On lance l'élément choisi, pas ce qui est arrivé sous la souris.
 document.addEventListener('click', (e) => {

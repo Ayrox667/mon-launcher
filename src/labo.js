@@ -4,12 +4,29 @@ let trouveVu = ''; // réponse de Claude déjà montrée
 const dateCourte = (t) => new Date(t).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const essaiDe = (g) => !!g?.versions?.at(-1)?.essai;
 
+function puce(texte, action) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'puce';
+  b.textContent = texte;
+  b.onclick = () => action(b);
+  return b;
+}
+const IDEES_LABO = {
+  jeu: [['Plus difficile', 'Rends-le plus difficile petit à petit.'], ['Des sons', 'Ajoute des sons.'], ['Un niveau de plus', 'Ajoute un niveau de plus.'], ['Plus beau', 'Rends-le plus beau, avec des couleurs qui vont ensemble et des animations.'], ['Meilleur score', 'Garde le meilleur score, même quand je ferme.']],
+  appli: [['Plus beau', 'Rends-la plus belle et plus claire, avec des couleurs qui vont ensemble.'], ['Mode sombre', 'Ajoute un thème sombre.'], ['Recherche', 'Ajoute une recherche.'], ['Raccourcis clavier', 'Ajoute des raccourcis clavier et montre-les dans une aide.']],
+};
+function ideesLabo(g) { // chaque idée s'ajoute à la demande
+  $('l-idees').replaceChildren(...IDEES_LABO[g?.category === 'jeux' ? 'jeu' : 'appli'].map(([nom, texte]) => puce(nom, () => { $('l-demande').value = [$('l-demande').value.trim(), texte].filter(Boolean).join('\n'); $('l-demande').focus(); })));
+}
 function ouvrirLabo(id) {
   garderNotes();
-  ouvert = null;
+  ouvert = centre = null;
+  retourCentre = false;
   if (labo !== id) $('l-demande').value = '';
   selected = labo = id;
   $('l-info').textContent = '';
+  ideesLabo(current.games.find((g) => g.id === id));
   if ($('dialog').open) $('dialog').close();
   render();
   $('labo').scrollTop = 0;
@@ -98,8 +115,7 @@ $('l-regarder').onclick = () => (current.attente?.trouve ? montrerTrouve() : eta
 // Le fichier de Claude vient d'arriver dans les téléchargements
 async function montrerTrouve() {
   const { id } = current.attente;
-  if (id !== 'new' && !(await preparerIa(id))) return;
-  aiTarget = id;
+  if (!(await preparerIa(id))) return;
   show('paste', "Donner la réponse de l'IA");
   review(await launcher.aiRecu(id));
 }
@@ -112,4 +128,4 @@ function voirTrouve() {
   montrerTrouve();
 }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => setTimeout(voirTrouve, 0));
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && labo && !document.querySelector('dialog[open]') && !enConsole) fermerProjet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (labo || centre) && !document.querySelector('dialog[open]') && !enConsole) fermerProjet(); });

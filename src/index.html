@@ -57,7 +57,7 @@
     <select id="filtre" aria-label="Filtrer les jeux par statut" hidden><option value="">Tous les statuts</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option><option value="sans">Sans statut</option></select>
     <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque">
     <button id="nouveau-projet">Nouveau projet</button>
-    <button id="ai-home">Assistant IA</button>
+    <button id="ai-home">Centre IA</button>
     <button id="add">Ajouter</button>
   </div>
   <div id="games"></div>
@@ -102,6 +102,7 @@
       <h3>Que veux-tu changer ?</h3>
       <form id="l-form">
         <textarea id="l-demande" rows="5" maxlength="20000" aria-label="Que veux-tu changer ?" placeholder="Ajoute un niveau 2 plus difficile"></textarea>
+        <div id="l-idees" class="puces"></div>
         <div class="ligne"><button id="l-envoyer" class="bouton fort">Copier et ouvrir Claude</button><button id="l-reponse" type="button" class="link">J'ai déjà la réponse</button></div>
       </form>
       <div id="l-attente" class="carte" role="status">
@@ -112,6 +113,56 @@
     <div>
       <h3>Versions</h3>
       <ul id="l-versions"></ul>
+    </div>
+  </div>
+</div>
+<div id="centre" hidden>
+  <button id="i-retour" class="link">Retour</button>
+  <h2 id="i-titre">Centre IA</h2>
+  <p id="i-resume">Tu écris ce que tu veux, Claude le fait, et le launcher range tout au bon endroit.</p>
+  <div class="ligne" id="i-pages"><div class="groupe" role="group" aria-label="Que faire"><button data-centre="creer">Créer</button><button data-centre="modifier">Modifier</button><button data-centre="launcher">Le launcher</button></div><button id="ai-chat" class="link">Poser une question à Claude</button></div>
+  <p id="i-info" class="error" role="alert"></p>
+  <div id="i-attente" class="carte" role="status">
+    <p id="i-attente-texte"></p>
+    <div class="ligne"><button id="i-regarder" class="bouton"></button><button id="i-arreter" class="link">Ne plus attendre</button></div>
+  </div>
+  <form id="i-creer" class="deux">
+    <div><div class="groupe" role="group" aria-label="Quoi créer"><button type="button" data-genre="jeu">Un jeu</button><button type="button" data-genre="appli">Une appli</button></div>
+    <textarea id="ai-request" rows="5" maxlength="20000" aria-label="Que veux-tu créer ?"></textarea>
+    <h3>Ajouter en plus</h3><div id="i-options" class="puces"></div>
+    <div class="ligne"><button class="bouton fort">Copier et ouvrir Claude</button><button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button></div></div>
+    <div><h3>Besoin d'une idée ?</h3><div id="i-idees" class="puces"></div></div>
+  </form>
+  <div id="i-modifier" class="deux">
+    <div><h3>Tes jeux et tes applis</h3><ul id="i-jeux"></ul></div>
+    <div><h3>Derniers changements</h3><ul id="i-recents"></ul></div>
+  </div>
+  <div id="i-launcher">
+    <div id="i-sans" class="carte">
+      <b>Où est le dossier de ton launcher ?</b>
+      <p>Pour changer le launcher, il faut son dossier, celui de GitHub Desktop. Si tu ne l'as pas encore, clique sur « Ouvrir GitHub Desktop », puis sur Clone.</p>
+      <div class="ligne"><button id="i-choisir" class="bouton fort">Choisir le dossier</button><button id="i-cloner" class="bouton">Ouvrir GitHub Desktop</button></div>
+    </div>
+    <div id="i-avec" class="deux">
+      <div>
+        <div id="i-decale" class="carte"><b>Ton dossier et GitHub ne sont pas pareils</b><p>Dans GitHub Desktop, clique sur « Fetch origin », puis sur « Pull origin » ou « Push origin ». Fais-le avant de demander un changement.</p><button id="i-pull" class="bouton">Ouvrir GitHub Desktop</button></div>
+        <div id="i-envoi" class="carte">
+          <b id="i-envoi-titre"></b><p id="i-envoi-quoi"></p>
+          <ol><li id="i-e1">Dans GitHub Desktop, colle le message (Cmd+V ou Ctrl+V), puis clique sur « Commit to main ».</li><li>Clique sur « Push origin ».</li></ol>
+          <div class="ligne"><button id="i-bureau" class="bouton fort">Ouvrir GitHub Desktop</button><button id="i-fait" class="bouton">C'est envoyé</button><button id="i-annuler" class="link">Remettre comme avant</button></div>
+        </div>
+        <form id="i-form">
+          <h3>Que veux-tu changer dans le launcher ?</h3>
+          <label>Ça concerne <select id="i-sujet"></select></label>
+          <textarea id="i-demande" rows="5" maxlength="20000" aria-label="Que veux-tu changer dans le launcher ?" placeholder="Ajoute un bouton pour..."></textarea>
+          <div class="ligne"><button class="bouton fort">Copier et ouvrir Claude</button><button type="button" id="i-reponse" class="link">J'ai déjà la réponse</button></div>
+          <div id="i-idees-launcher" class="puces"></div>
+        </form>
+      </div>
+      <div>
+        <div id="i-suivi"><h3>Sur GitHub</h3><b id="i-suivi-titre"></b><p id="i-suivi-texte"></p><small id="i-suivi-quand"></small><div class="ligne"><button id="i-reparer" class="bouton fort">Réparer avec Claude</button><button id="i-github" class="link">Voir sur GitHub</button></div></div>
+        <h3>Ton dossier</h3><p id="i-dossier"></p><div class="ligne"><button id="i-voir" class="link">Le montrer</button><button id="i-changer" class="link">En choisir un autre</button></div>
+      </div>
     </div>
   </div>
 </div>
@@ -152,14 +203,6 @@
     <div id="group-list" class="list"></div>
     <button id="group-ok" class="primary">Enregistrer le groupe</button>
   </form>
-  <div id="step-aihome">
-    <div class="choices">
-      <button id="ai-new"><b>Créer un jeu</b><span>Tu le décris, Claude l'écrit</span></button>
-      <button id="ai-chat"><b>Poser une question</b><span>Ouvre Claude dans ton navigateur</span></button>
-    </div>
-    <b>Modifier un de mes jeux</b>
-    <div id="ai-games" class="list"></div>
-  </div>
   <div id="step-ferme">
     <p style="margin-bottom: 12px">Ce jeu est un programme fermé : son code n'est plus lisible, même pour Claude. Tu peux quand même :</p>
     <div class="choices">
@@ -167,16 +210,10 @@
       <button id="ferme-genre"><b>Créer un jeu du même genre</b><span>Claude t'en écrit un nouveau, que tu pourras modifier</span></button>
     </div>
   </div>
-  <form id="step-ai">
-    <label><span id="ai-label"></span>
-      <textarea id="ai-request" rows="4" placeholder="Un jeu de course où j'évite des obstacles avec les flèches"></textarea></label>
-    <button class="primary">Copier et ouvrir Claude</button>
-    <button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button>
-  </form>
   <div id="step-paste">
     <p><b>1.</b> Dans Claude, colle la demande (Cmd+V ou Ctrl+V).</p>
     <div id="ai-send">
-      <p><b>2.</b> Ajoute le fichier du jeu : glisse ce cadre dans la page de Claude.</p>
+      <p><b>2.</b> <span id="ai-quoi"></span></p>
       <div id="ai-drag" draggable="true"></div>
       <p id="ai-reste"></p>
       <button id="ai-show" class="link">Je n'arrive pas à le glisser : montrer le fichier</button>
@@ -191,7 +228,8 @@
   <div id="step-check">
     <p id="ai-size"></p>
     <ul id="ai-changes"></ul>
-    <label id="ai-title-row">Nom du jeu <input id="ai-title" maxlength="60"></label>
+    <label id="ai-nouveaute-row" class="coche"><span>C'est une vraie nouveauté<small id="ai-nouveaute-texte"></small></span><input type="checkbox" id="ai-nouveaute"></label>
+    <label id="ai-title-row">Nom <input id="ai-title" maxlength="60"></label>
     <pre id="ai-code" class="list"></pre>
     <button id="ai-apply" class="primary">Mettre le jeu à jour</button>
   </div>
@@ -320,6 +358,7 @@
 <script src="console.js"></script>
 <script src="projets.js"></script>
 <script src="labo.js"></script>
+<script src="centre.js"></script>
 <script src="accueil.js"></script>
 <script src="perso.js"></script>
 </body>
