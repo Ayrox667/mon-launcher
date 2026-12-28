@@ -133,7 +133,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   $('games').scrollTop = 0;
 };
 function drawEntete(s, surAccueil) {
-  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'fiche' ? ['', ''] : centre === 'envies' ? ["Liste d'envies", ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'fiche' ? ['', ''] : centre === 'envies' ? ["Liste d'envies", ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre === 'reparer' ? ['Réparer', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
     : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
   $('titre').textContent = titre;
   $('sous-titre').textContent = texte;
@@ -307,6 +307,7 @@ function render(s = current) {
   $('ai').hidden = !game?.found || game.running || !aModifier(game);
   $('ai').lastElementChild.textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
   $('undo').hidden = !game?.versions?.length || game.running;
+  $('reparer-jeu').hidden = !game || !reparables(s).includes(game);
   $('folder').hidden = !game?.found || group || projet || !!game.inclus || ['site', 'boutique'].includes(game.type);
   $('remove').hidden = !game || game.running;
   $('more').hidden = $('shortcut').hidden = !game;
@@ -637,5 +638,6 @@ launcher.onState((s) => {
   else if (s.ouvrir?.startsWith('projet:')) ouvrirProjet(s.ouvrir.slice(7));
   else if (s.ouvrir === 'reglages') openPerso();
   else if (s.ouvrir === 'agenda') ouvrirAgenda();
+  else if (s.ouvrir === 'reparer') ouvrirReparer(repVue);
   else if (s.ouvrir) ouvrirCentre(s.ouvrir);
 });

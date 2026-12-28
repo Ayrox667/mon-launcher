@@ -50,12 +50,13 @@ function identify(file) {
     return { ...readExe(data), kind: 'zip', data };
   } finally { zip.close(); }
 }
-function verifier(file, { platform, arch, version }) {
+function verifier(file, { platform, arch, version, retour }) {
   const found = identify(file);
   if (found.platform !== platform) throw refus(platform === 'darwin' ? 'Ce fichier est pour Windows. Prends celui pour Mac.' : 'Ce fichier est pour Mac. Prends celui pour Windows.');
   if (platform === 'darwin' && found.arch !== arch) throw refus("Ce fichier est pour un autre modèle de Mac.");
   if (!/^\d+\.\d+\.\d+$/.test(found.version)) throw refus(AUTRE);
   if (found.version === version) throw refus(`Tu as déjà la version ${version}.`);
+  if (retour) return found; // une version plus ancienne, choisie exprès
   if (!newer(found.version, version)) throw refus(`Ce fichier contient la version ${found.version}, plus ancienne que la tienne (${version}).`);
   return found;
 }

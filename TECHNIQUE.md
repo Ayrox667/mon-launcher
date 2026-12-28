@@ -26,3 +26,5 @@
 - Cours, moyennes, pense-bêtes et envies : règles dans `src/quotidien.js` (gardées dans les réglages, clé `quotidien`), pages dans `src/cours.js` et `src/ludique.js`. Trophées : `src/trophees.js`
 - Jeux Steam et Epic : `src/boutiques.js` lit les listes de ces boutiques sur l'ordinateur ; elles lancent le jeu elles-mêmes, donc le temps de jeu n'est pas compté
 - Photos de la page GitHub : dossier `docs/` (données inventées)
+- Réparer : `src/secours.js` est lancé avant `src/main.js`. Il compte les ouvertures ratées dans `demarrage.json` (deux de suite, une erreur au chargement ou 40 s sans `ready` : il propose la version d'avant), et note les erreurs dans `erreurs.json` (`src/journal.js`). `src/retour.js` choisit la version à remettre. Une version quittée ainsi n'est plus proposée (`evite`)
+- Niveaux dessinés : réglage de type `plan` dans un modèle (`cases`, `lignes`, `colonnes`, `passe`, `neuf`), éditeur dans `src/niveaux.js`

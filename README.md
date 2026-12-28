@@ -17,7 +17,8 @@
 **Pour jouer**
 - Lance tes jeux Python, Java, HTML, Lua, Windows et Mac, et ceux de Steam et Epic
 - Compte ton temps de jeu, garde tes captures et te donne des trophées
-- Crée un jeu avec l'aide de Claude, sans savoir coder
+- Crée un jeu sans savoir coder : dix modèles prêts à jouer, tes niveaux dessinés à la souris, ou l'aide de Claude
+- Répare : remet la version d'avant d'un jeu ou du launcher quand quelque chose ne marche plus
 - Se pilote à la manette, en grand écran
 
 **Pour travailler**

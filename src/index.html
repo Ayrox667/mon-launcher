@@ -65,6 +65,7 @@
   </label>
   <button id="shortcut">Raccourci sur le bureau</button>
   <button id="undo">Revenir à la version d'avant</button>
+  <button id="reparer-jeu">Il ne marche plus ?</button>
   <button id="image">Mettre une image</button>
   <button id="no-image">Enlever l'image</button>
   <button id="folder">Montrer le fichier</button>
@@ -223,6 +224,25 @@
   <div id="co-sons"><h3>Un son pour te concentrer</h3><div class="ligne"><div id="co-ambiances" class="puces"></div><label id="co-volume-ligne">Volume <input type="range" id="co-volume" min="1" max="100"></label></div></div>
   <div id="co-semaine"></div>
 </div>
+<div id="reparer" hidden>
+  <div class="ligne"><div class="groupe" role="group" aria-label="Quoi réparer"><button data-rvue="jeu">Un jeu ou une appli</button><button data-rvue="launcher">Le launcher</button></div><p id="r-info" role="status"></p></div>
+  <div id="r-jeu">
+    <p id="r-vide">Tu n'as pas encore de jeu à réparer.</p>
+    <div id="r-un">
+      <div class="ligne"><select id="r-choix" aria-label="Jeu à réparer"></select><button id="r-essayer" class="bouton">Essayer</button></div>
+      <div id="r-erreur" class="carte"><h3>Sa dernière erreur</h3><pre id="r-erreur-texte"></pre></div>
+      <div class="carte"><h3>Le plus rapide : revenir en arrière</h3><p id="r-avant-texte"></p><button id="r-retour" class="bouton fort"></button></div>
+      <form id="r-form" class="carte"><h3>Ou demander à Claude de le réparer</h3><div id="r-soucis-jeu" class="puces"></div><textarea id="r-texte" rows="3" maxlength="4000" aria-label="Ce qui ne va pas" placeholder="Ce qui ne va pas, avec tes mots"></textarea><button class="bouton">Préparer le message</button></form>
+      <p id="r-ferme" class="carte">Son code est fermé : Claude ne peut pas le changer. Le plus souvent, il suffit de le réinstaller depuis là où tu l'as pris.</p>
+    </div>
+  </div>
+  <div id="r-launcher">
+    <div class="carte"><h3>Le plus rapide : revenir en arrière</h3><p id="r-l-avant" role="status"></p><button id="r-l-retour" class="bouton fort"></button></div>
+    <div id="r-l-evite" class="carte"><p id="r-l-evite-texte"></p><button id="r-l-reprendre" class="bouton">La proposer à nouveau</button></div>
+    <form id="r-l-form" class="carte"><h3>Ou demander à Claude</h3><div id="r-soucis-launcher" class="puces"></div><textarea id="r-l-texte" rows="3" maxlength="4000" aria-label="Ce qui ne va pas" placeholder="Ce qui ne va pas, avec tes mots"></textarea><div class="ligne"><button class="bouton">Copier le message et ouvrir Claude</button><button type="button" id="r-l-code" class="link">Le réparer dans mon dossier GitHub</button></div></form>
+    <details id="r-l-erreurs"><summary id="r-l-nombre"></summary><pre id="r-l-liste"></pre><button id="r-l-vider" class="link">Effacer cette liste</button></details>
+  </div>
+</div>
 <div id="fabrique" hidden>
   <div id="f-gauche">
     <div class="ligne"><select id="f-jeu" aria-label="Jeu à créer ou à modifier"></select><button id="f-relancer" class="link">Recommencer</button><button id="f-versions" class="link"></button><button id="f-jouer" class="bouton">Jouer en grand</button></div>
@@ -378,6 +398,7 @@
     <button data-page="style">Style</button><button data-page="accueil">Accueil</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
     <button id="mode-console">Mode console</button>
     <button id="maj">Mise à jour</button>
+    <button id="reparer-ouvrir">Réparer</button>
     <button id="voir-neuf">Quoi de neuf</button>
     <span id="version"></span>
   </nav>
@@ -488,8 +509,8 @@
   <div id="neuf-liste"></div>
   <button id="neuf-fermer" class="primary">C'est parti</button>
 </dialog>
-<dialog id="niveaux" aria-labelledby="n-titre">
-  <div class="tete"><h3 id="n-titre">Dessine tes niveaux</h3><button id="n-fermer" class="bouton">Fermer</button><button id="n-garder" class="bouton fort">Garder et essayer</button></div>
+<dialog id="niveaux" aria-labelledby="niv-titre">
+  <div class="tete"><h3 id="niv-titre">Dessine tes niveaux</h3><button id="n-fermer" class="bouton">Fermer</button><button id="n-garder" class="bouton fort">Garder et essayer</button></div>
   <div class="ligne"><div id="n-liste" class="groupe" role="group" aria-label="Niveaux"></div><button id="n-neuf" class="link">Nouveau niveau</button><button id="n-copier" class="link">Copier</button><button id="n-enlever" class="link">Supprimer</button></div>
   <div id="n-outils" role="group" aria-label="Quoi dessiner"></div>
   <div id="n-cadre"><canvas id="n-plan" aria-label="Plan du niveau"></canvas></div>
@@ -522,6 +543,7 @@
 <script src="projets.js"></script>
 <script src="labo.js"></script>
 <script src="centre.js"></script>
+<script src="reparer.js"></script>
 <script src="niveaux.js"></script>
 <script src="fabrique.js"></script>
 <script src="nouveautes.js"></script>

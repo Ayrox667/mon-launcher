@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.40.0', 'Réparer et dessiner', [
+    ['Réparer', 'Une mise à jour ou un jeu ne marche plus ? Dans Réglages, clique sur Réparer pour remettre la version d\'avant.'],
+    ['Un message pour Claude', 'Coche ce qui ne va pas : le launcher écrit le message, avec l\'erreur et le bon code.'],
+    ['Au démarrage', 'Si le launcher ne s\'ouvre plus du tout, il propose tout seul de revenir en arrière.'],
+    ['Quatre nouveaux jeux prêts', 'Dans Créer un jeu : combat, tower defense, labyrinthe et histoire à choix.'],
+    ['Dessine tes niveaux', 'À la souris, sans Claude, pour la plateforme, le labyrinthe et le tower defense.'],
+  ]],
   ['0.39.0', 'La plus grosse mise à jour', [
     ['Créer un jeu sans Claude', 'Choisis un des six modèles prêts à jouer : plateforme, course, espace, survie, quiz ou clicker. Change les couleurs, les dessins et la difficulté dans Réglages.'],
     ['Mon PDF', 'Écris sur les pages, surligne, coche des cases, dessine et signe. Double-clique sur une page pour commencer.'],

@@ -65,7 +65,7 @@ demarrer({
     if (cles) for (const p of portes) { const [cx, cy] = p.split(',').map(Number); if (pres({ x: cx * CASE + 20, y: cy * CASE + 20 }, 44)) { portes.delete(p); cles--; son(260, 0.3, 200); eclater(cx * CASE + 20, cy * CASE + 20, '#c98b4b'); break; } }
     for (const f of fantomes) { if (R.ennemis > 0) { if (!f.vers) choisir(f); const tx = f.cx * CASE + 20, ty = f.cy * CASE + 20, q = R.ennemis * 0.7; f.x += borne(tx - f.x, -q, q); f.y += borne(ty - f.y, -q, q); if (f.x === tx && f.y === ty) f.vers = null; }
       if (h.protege < 0 && pres(f)) { eclater(h.x, h.y, '#ff6b5e'); son(180, 0.35, -90); vies--; if (vies <= 0) return fin(false, `Perdu au labyrinthe ${niveau + 1}.`); placer(); break; } }
-    if (pres(sortie)) { score += 100 + Math.max(0, 100 - Math.floor(temps / 60)); temps = 0; niveau++; if (niveau >= total()) return fin(true, 'Tu es sorti de tous les labyrinthes.'); son(520, 0.3, 300); charger(); }
+    if (pres(sortie)) { score += 100 + Math.max(0, 100 - Math.floor(temps / 60)); temps = 0; niveau++; if (niveau >= total()) return fin(true, 'Tu es sorti de tous les labyrinthes.'); vies = Math.min(R.vies, vies + 1); son(520, 0.3, 300); charger(); } // une vie rendue
     const W = Math.max(...carte.map((l) => l.length)) * CASE, K = carte.length * CASE; camX += ((W <= L ? W / 2 : borne(heros.x, L / 2, W - L / 2)) - camX) * 0.15; camY += ((K <= H ? K / 2 : borne(heros.y, H / 2, K - H / 2)) - camY) * 0.15;
   },
   dessin() {

@@ -18,7 +18,8 @@ const boutiques = require('./boutiques');
 const trophees = require('./trophees');
 const chantier = require('./chantier');
 const { mediaExtensions, mediaType, saveImage, serve } = require('./media');
-const { checkUpdate, telecharger } = require('./update');
+const { checkUpdate, telecharger, newer } = require('./update');
+const journal = require('./journal'), retour = require('./retour');
 const maj = require('./maj');
 const shortcut = require('./shortcut');
 const reglages = require('./reglages');
@@ -113,7 +114,7 @@ const partage = synchro({
     if (game && id) game.id = id;
     return game;
   },
-  redevenir: (game) => { Object.assign(game, { inclus: game.origine, path: byKey(game.origine).path }); delete game.origine; delete game.versions; },
+  redevenir: (game) => { Object.assign(game, { inclus: game.origine, path: byKey(game.origine).path }); delete game.origine; delete game.versions; delete game.marche; },
 });
 ipcMain.handle('synchroServices', async () => { await chercherDisque(); return services(); });
 ipcMain.handle('synchroInstaller', () => shell.openExternal('https://www.google.com/drive/download/').then(() => {}, () => {}));
@@ -342,6 +343,7 @@ function push(extra) {
 
 // Temps de jeu : compté chaque minute et rangé par jour, pour ne rien perdre si l'ordinateur s'éteint
 const jour = (d = new Date()) => { const n = (v) => String(v).padStart(2, '0'); return `${d.getFullYear()}-${n(d.getMonth() + 1)}-${n(d.getDate())}`; };
+const debuts = new Map(); // id du jeu -> heure de son ouverture
 function compter(game) {
   const now = Date.now(), passe = now - running.get(game.id);
   const s = Math.round((passe > 150000 ? 60000 : passe) / 1000); // ordinateur en veille : ça ne compte pas
@@ -375,6 +377,7 @@ const reglerPhoto = () => { photoOk = capture.regler(perso.photo ?? reglages.DEF
 
 function started(game) {
   running.set(game.id, Date.now());
+  debuts.set(game.id, Date.now());
   delete game.erreur;
   reglerPhoto();
   game.last = Date.now();
@@ -388,6 +391,7 @@ function stopped(game, error) {
   verifierTrophees();
   verifierLimite();
   running.delete(game.id);
+  if (error || game.erreur) { if (game.marche === (game.versions?.length || 0)) delete game.marche; } else if (Date.now() - debuts.get(game.id) > 30000) game.marche = game.versions?.length || 0; // cette version marche
   reglerPhoto();
   save();
   setTimeout(() => partage.lancer(), 1500); // ce qui vient d'être fait part tout de suite
@@ -705,7 +709,7 @@ ipcMain.on('rapide', () => rapide.ouvrir(state));
 ipcMain.on('rapideClose', () => rapide.fermer());
 ipcMain.on('rapidePlay', (_e, id) => { rapide.fermer(); asked = String(id); openAsked(); });
 
-const PAGES_RAPIDES = ['accueil', 'tout', 'projets', 'agenda', 'cours', 'memos', 'concentration', 'fabrique', 'creer', 'envies', 'stats', 'reglages'];
+const PAGES_RAPIDES = ['accueil', 'tout', 'projets', 'agenda', 'cours', 'memos', 'concentration', 'fabrique', 'creer', 'envies', 'stats', 'reparer', 'reglages'];
 ipcMain.handle('rapideFaire', async (_e, quoi, x) => {
   const t = String(x ?? '').slice(0, 2000);
   if (quoi === 'copier') { await clipboard.writeText(t); return {}; }
@@ -825,6 +829,7 @@ ipcMain.handle('majInstall', async () => {
   if (!app.isPackaged) return { error: 'La mise à jour marche seulement dans le launcher installé.' };
   try {
     await maj.installer({ ...miseAJour, dir: majDir(), platform: process.platform, exe: process.execPath, montrer: (f) => shell.showItemInFolder(f) });
+    if (miseAJour.retour) retour.noter({ evite: app.getVersion(), rates: 0 }); // on ne la repropose pas tout seul
     finSansSynchro = true;
     setTimeout(() => app.quit(), 300);
     return { ok: true };
@@ -1182,6 +1187,7 @@ ipcMain.handle('aiUndo', guard((id) => {
     else fs.rmSync(file, { force: true });
   }
   game.versions.pop();
+  if (game.marche > game.versions.length) delete game.marche;
   delete game.erreur;
   if (!game.versions.length && game.origine) { // retour à la version du launcher
     Object.assign(game, { inclus: game.origine, path: byKey(game.origine).path });
@@ -1191,6 +1197,29 @@ ipcMain.handle('aiUndo', guard((id) => {
   push();
   return {};
 }));
+
+// Réparer le launcher : revenir à la version d'avant, ou préparer un message pour Claude
+ipcMain.handle('reparerEtat', () => ({ erreurs: journal.lire().reverse(), evite: retour.etat().evite, lie: !!atelierLauncher.dossier }));
+ipcMain.handle('erreursVider', () => journal.vider());
+ipcMain.handle('reparerMessage', guard(async (souci) => {
+  await clipboard.writeText(journal.message({ souci, depot: config.depot }));
+  await shell.openExternal('https://claude.ai/new');
+  return {};
+}));
+ipcMain.handle('retourChercher', async () => { try { const { version, date, marchait } = await retour.precedente(); return { version, date, marchait }; } catch (e) { return expliquer(e); } });
+ipcMain.handle('retourPreparer', async () => {
+  miseAJour = null;
+  try {
+    miseAJour = { ...await retour.preparer((p) => win?.webContents.send('majAvance', p)), retour: true };
+    return { version: miseAJour.found.version };
+  } catch (e) { return expliquer(e); }
+});
+ipcMain.handle('retourReprendre', async () => { retour.noter({ evite: null }); await chercherMaj(); return { version: update?.version }; });
+async function chercherMaj() {
+  update = await checkUpdate({ depot: config.depot, version: app.getVersion(), target: `${process.platform}-${process.arch}`, fetch: (u) => net.fetch(u) });
+  if (update?.version === retour.etat().evite) update = null; // mise de côté : elle ne marchait pas ici
+  if (update) win?.webContents.send('update', update);
+}
 
 // Changer le launcher lui-même, dans le dossier relié à GitHub
 let envoyes = []; // fichiers du launcher donnés à Claude
@@ -1449,9 +1478,8 @@ else {
       applique(['zoom']); // remis à 100 % par le chargement
       if (rate) push({ error: rate });
       if (restauree) win?.webContents.send('update', { texte: partage.coupee() ? 'Ta sauvegarde est remise en place. La synchro est arrêtée : tu peux la rallumer dans Personnaliser' : 'Ta sauvegarde est remise en place' });
-      else if (avant && avant !== app.getVersion()) win?.webContents.send('update', { fait: app.getVersion(), depuis: avant });
-      update = await checkUpdate({ depot: config.depot, version: app.getVersion(), target: `${process.platform}-${process.arch}`, fetch: (u) => net.fetch(u) });
-      if (update) win?.webContents.send('update', update);
+      else if (avant && avant !== app.getVersion()) win?.webContents.send('update', newer(avant, app.getVersion()) ? { texte: `Tu es revenu à la version ${app.getVersion()}` } : { fait: app.getVersion(), depuis: avant });
+      await chercherMaj();
     });
   });
   app.on('window-all-closed', () => app.quit());

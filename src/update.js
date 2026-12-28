@@ -38,4 +38,4 @@ async function telecharger({ url, nom, dir, fetch, avance = () => {} }) {
   if (total && recu !== total) throw new Error('le téléchargement a été coupé');
   return file;
 }
-module.exports = { checkUpdate, newer, telecharger };
+module.exports = { FILES, checkUpdate, newer, telecharger };

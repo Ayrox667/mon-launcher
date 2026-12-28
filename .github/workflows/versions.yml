@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [smoke, modeles, annoter, echecs, montage, ecrire, rapide, minijeux, tableau, ludique, cours, bureau, fabrique, pdf, agenda, accueil, centre, extras, shortcut, inclus, integre, maj, perso, jeux, synchro, travail]
+        test: [smoke, reparer, modeles, annoter, echecs, montage, ecrire, rapide, minijeux, tableau, ludique, cours, bureau, fabrique, pdf, agenda, accueil, centre, extras, shortcut, inclus, integre, maj, perso, jeux, synchro, travail]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -107,6 +107,16 @@ jobs:
           Start-Process (Get-Item installateur/*.exe) -ArgumentList '/S' -Wait
           npm install --no-save --ignore-scripts $env:PLAYWRIGHT
           node build/essai.js "$env:LOCALAPPDATA/Programs/game-launcher/Launcher.exe"
+      - name: Revenir à la version d'avant, pour de vrai
+        continue-on-error: true # dépend de GitHub : ne bloque pas la publication
+        shell: pwsh
+        run: |
+          $exe = "$env:LOCALAPPDATA/Programs/game-launcher/Launcher.exe"
+          node build/essai.js $exe retour
+          $avant = (Get-Content package.json | ConvertFrom-Json).version
+          foreach ($i in 1..60) { Start-Sleep 2; $v = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion; if ($v -and -not $v.StartsWith($avant)) { break } }
+          Write-Output "Version installée : $v"
+          if (-not $v -or $v.StartsWith($avant)) { throw "toujours $v" }
 
   publier:
     name: Publier

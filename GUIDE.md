@@ -18,6 +18,7 @@
 Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 
 ## Si ça ne marche pas
+- Une version publiée ne marche pas chez toi : **Réglages**, puis **Réparer**. Le launcher remet la version d'avant et prépare le message pour Claude. S'il ne s'ouvre plus du tout, il le propose tout seul.
 - Sur la page GitHub de ton launcher, ouvre l'onglet **Actions**. Une croix rouge veut dire qu'un test a échoué. Rien n'est publié : ton launcher actuel continue de marcher.
 - Clique sur la croix rouge, copie les dernières lignes et donne-les à Claude avec le fichier modifié.
 - Pour annuler : dans GitHub Desktop, onglet **History**, clic droit sur ton changement, **Revert changes in commit**, puis **Push origin**.
@@ -29,6 +30,8 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Les couleurs, les tailles, le style | `src/style.css` |
 | Les projets et les espaces | `src/projets.js`, `src/main.js`, `src/index.html` |
 | Les modèles de jeux | `apps/modeles`, puis lancer `node assemble.js` |
+| Dessiner ses niveaux | `src/niveaux.js`, `src/index.html`, `src/style.css` |
+| La page Réparer | `src/reparer.js`, `src/retour.js`, `src/journal.js` |
 | Créer un jeu (la page) | `src/fabrique.js`, `src/index.html`, `src/style.css` |
 | Claude et le jeu affichés dans le launcher | `src/vues.js` |
 | Mon PDF | `apps/pdf.html` |
@@ -57,6 +60,7 @@ Demande une seule petite chose à la fois : c'est plus facile à corriger.
 
 ## À coller dans Claude
 > Voici des fichiers de mon launcher. C'est une appli Electron en JavaScript simple, sans framework, pour Mac (Apple Silicon) et Windows. Je débute : explique-moi en français simple.
+> - `src/secours.js` se lance en premier et aide si le reste est cassé : n'y touche pas sans raison.
 > - `src/main.js` est la partie système, `src/preload.js` fait le lien, et `src/renderer.js` avec `src/index.html` et `src/style.css` font l'affichage.
 > - Rends-moi chaque fichier modifié en entier, avec le même nom, et dis-moi où le mettre.
 > - Change seulement ce que je demande. Garde le style du code et les textes en français.

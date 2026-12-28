@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('launcher', {
   sauveListe: call('sauveListe'), sauveOuvrir: call('sauveOuvrir'), sauveDossier: call('sauveDossier'),
   rapide: () => ipcRenderer.send('rapide'), rapideFaire: call('rapideFaire'), rapideClose: () => ipcRenderer.send('rapideClose'), rapidePlay: (id) => ipcRenderer.send('rapidePlay', id), download: call('download'), onAvance: (f) => ipcRenderer.on('majAvance', (_e, p) => f(p)),
   majFile: () => ipcRenderer.invoke('majFile'), majDrop: (f) => ipcRenderer.invoke('majFile', webUtils.getPathForFile(f)), majInstall: call('majInstall'),
+  reparerEtat: call('reparerEtat'), reparerMessage: call('reparerMessage'), erreursVider: call('erreursVider'), retourChercher: call('retourChercher'), retourPreparer: call('retourPreparer'), retourReprendre: call('retourReprendre'),
   icon: call('icon'), shortcut: call('shortcut'), remettre: call('remettre'), ready: () => ipcRenderer.send('ready'),
   onUpdate: (cb) => ipcRenderer.on('update', (_e, u) => cb(u)),
   minimize: () => ipcRenderer.send('minimize'),
