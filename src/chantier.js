@@ -12,6 +12,7 @@ const SUJETS = {
   perso: ['Personnaliser et thèmes', ['src/perso.js', 'src/reglages.js', 'src/index.html', 'src/style.css']],
   projets: ['Projets et tâches', ['src/projets.js', 'src/index.html', 'src/style.css']],
   agenda: ['Agenda et concentration', ['src/agenda.js', 'src/index.html', 'src/style.css']],
+  ludique: ['Envies, trophées et année en jeux', ['src/ludique.js', 'src/trophees.js', 'src/index.html', 'src/style.css']],
   cours: ['Cours, moyennes et pense-bêtes', ['src/cours.js', 'src/index.html', 'src/style.css']],
   fabrique: ['Créer un jeu', ['src/fabrique.js', 'src/index.html', 'src/style.css']],
   ia: ['Centre IA', ['src/centre.js', 'src/labo.js', 'src/index.html', 'src/style.css']],

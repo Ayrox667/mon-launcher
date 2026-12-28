@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.31.0', 'Plus de jeux, plus de souvenirs', [
+    ['Tes jeux Steam et Epic', 'Dans Ajouter, le launcher trouve ceux qui sont installés et les ajoute d\'un coup.'],
+    ['Trophées', '16 trophées à gagner en jouant. Ils sont dans Statistiques.'],
+    ['Ton année en jeux', 'Chaque jour de l\'année, ton jeu préféré et ton plus gros mois.'],
+    ['Liste d\'envies', 'Les jeux que tu voudrais avoir, avec leur prix et le total.'],
+    ['Limite de jeu', 'Dans Réglages, choisis ton temps par jour. Un message te prévient, sans fermer ton jeu.'],
+  ]],
   ['0.30.0', 'Tout pour les cours', [
     ['Emploi du temps', 'Dans Cours, clique dans la grille pour poser tes cours. Il gère les semaines A et B.'],
     ['Moyennes', 'Note tes résultats : ta moyenne se calcule, et tu vois la note qu\'il te faut au prochain contrôle.'],

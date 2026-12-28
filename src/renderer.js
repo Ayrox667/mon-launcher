@@ -104,7 +104,7 @@ function drawTabs(s) {
     b.hidden = k === 'projets' ? s.config.espace !== 'travail' && !count(k) : !s.games.length;
   }
   $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && !PAGES[centre]));
-  for (const [b, k] of [['stats-ouvrir', 'stats'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['cours-ouvrir', 'cours'], ['memos-ouvrir', 'memos'], ['fabrique-ouvrir', 'fabrique']]) $(b).setAttribute('aria-pressed', centre === k);
+  for (const [b, k] of [['stats-ouvrir', 'stats'], ['envies-ouvrir', 'envies'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['cours-ouvrir', 'cours'], ['memos-ouvrir', 'memos'], ['fabrique-ouvrir', 'fabrique']]) $(b).setAttribute('aria-pressed', centre === k);
   $('stats-ouvrir').hidden = !s.games.length;
   $('tabs').hidden = tab === 'projets';
   const focused = document.activeElement?.closest('#tabs button')?.dataset.tab;
@@ -131,7 +131,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   $('games').scrollTop = 0;
 };
 function drawEntete(s, surAccueil) {
-  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'envies' ? ["Liste d'envies", ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
     : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
   $('titre').textContent = titre;
   $('sous-titre').textContent = texte;
@@ -267,8 +267,8 @@ function render(s = current) {
   const group = game?.type === 'group', isGame = game?.category === 'jeux', projet = game?.type === 'projet', doc = ['fichier', 'dossier'].includes(game?.type);
   $('tagline').textContent = !game ? 'Ajoute tes jeux, tes applis et tes sites préférés pour tout lancer au même endroit.'
     : group ? `Lance ensemble : ${game.members.map(nameOf).join(', ') || 'rien pour le moment'}.`
-    : projet ? resumeProjet(game) : doc ? game.label : game.texte && !isGame ? game.texte : isMedia(game) ? game.label : isGame ? `${game.label}. Temps de jeu : ${duration(game.seconds)}.` : game.type === 'site' ? 'Site web' : 'Application';
-  $('category-row').hidden = !game || group || projet || doc || !!game.inclus || game.type === 'site' || isMedia(game);
+    : projet ? resumeProjet(game) : doc ? game.label : game.texte && !isGame ? game.texte : isMedia(game) ? game.label : game.type === 'boutique' ? `${game.label}. Son temps de jeu est dans ${game.boutique}.` : isGame ? `${game.label}. Temps de jeu : ${duration(game.seconds)}.` : game.type === 'site' ? 'Site web' : 'Application';
+  $('category-row').hidden = !game || group || projet || doc || !!game.inclus || ['site', 'boutique'].includes(game.type) || isMedia(game);
   if (game) $('ou').value = game.ou;
   $('statut-row').hidden = !isGame;
   $('statut').value = game ? statutDe(game) : '';
@@ -291,7 +291,7 @@ function render(s = current) {
   $('status').className = issue ? 'error' : done && done === selected ? 'done' : '';
   $('status').textContent = issue ? issue.error : done && done === selected ? 'Le raccourci est sur ton bureau' : !game ? 'Ta bibliothèque est vide'
     : game.running ? 'En cours' : game.found ? (isGame ? 'Prêt à jouer' : 'Prêt') : group ? 'Ce groupe est vide' : game.type === 'dossier' ? 'Le dossier a disparu' : 'Le fichier a disparu';
-  $('path').textContent = $('path').title = game?.inclus ? '' : game?.path || '';
+  $('path').textContent = $('path').title = game?.inclus || game?.type === 'boutique' ? '' : game?.path || '';
   $('play').textContent = !game ? 'Ajouter' : game.running ? (isGame ? 'En jeu' : 'Ouvert') : isGame ? 'Jouer' : isMedia(game) ? (here && !player.paused ? 'Pause' : 'Lire') : group ? 'Tout lancer' : projet ? 'Ouvrir le projet' : 'Ouvrir';
   $('tout').hidden = !projet || !game.members.length;
   $('remove').textContent = projet ? 'Supprimer le projet' : 'Retirer du launcher';
@@ -301,7 +301,7 @@ function render(s = current) {
   $('ai').hidden = !game?.found || game.running || !aModifier(game);
   $('ai').lastElementChild.textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
   $('undo').hidden = !game?.versions?.length || game.running;
-  $('folder').hidden = !game?.found || group || projet || !!game.inclus || game.type === 'site';
+  $('folder').hidden = !game?.found || group || projet || !!game.inclus || ['site', 'boutique'].includes(game.type);
   $('remove').hidden = !game || game.running;
   $('more').hidden = $('shortcut').hidden = !game;
   $('chercher').hidden = $('add').hidden = !s.games.length;
@@ -333,7 +333,7 @@ $('shortcut').onclick = async () => {
 let apps = [];
 let editing = null;
 function show(step, title) {
-  for (const s of ['menu', 'app', 'site', 'projet', 'group', 'paste', 'check', 'ferme', 'maj']) $(`step-${s}`).hidden = s !== step;
+  for (const s of ['menu', 'app', 'boutique', 'site', 'projet', 'group', 'paste', 'check', 'ferme', 'maj']) $(`step-${s}`).hidden = s !== step;
   $('dialog-title').textContent = title;
   $('dialog-error').textContent = '';
   if (!$('dialog').open) $('dialog').showModal();

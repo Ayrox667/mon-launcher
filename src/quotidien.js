@@ -1,5 +1,6 @@
 // Emploi du temps, notes de cours et pense-bêtes : ce qui est gardé, et les tâches qui se répètent
 const { createHash, randomUUID } = require('crypto');
+const trophees = require('./trophees');
 const ID = /^[0-9a-f-]{36}$/, HEURE = /^([01]\d|2[0-3]):[0-5]\d$/, COULEURS = ['jaune', 'rose', 'bleu', 'vert', 'violet', 'gris'];
 const REPETE = ['jour', 'ecole', 'semaine', 'mois'];
 const texte = (t, n) => String(t ?? '').replace(/\r/g, '').slice(0, n);
@@ -26,8 +27,19 @@ function matiere(x) {
   return !m.nom ? { error: 'Écris le nom de la matière.' } : m.coef === null ? { error: 'Ce coefficient ne va pas.' } : m;
 }
 const memo = (x) => ({ id: id(x.id), texte: texte(x.texte, 5000), couleur: COULEURS.includes(x.couleur) ? x.couleur : 'jaune', cree: Number(x.cree) || Date.now() });
+function envie(x) {
+  const e = { id: id(x.id), nom: texte(x.nom, 60).trim(), prix: String(x.prix ?? '').trim() ? nombre(String(x.prix).replace(/[^\d.,]/g, '') || 'non', 0, 100000) : null, lien: null, niveau: [1, 2, 3].includes(x.niveau) ? x.niveau : 2, cree: Number(x.cree) || Date.now() };
+  const lien = texte(x.lien, 2000).trim();
+  if (!e.nom) return { error: 'Écris le nom du jeu.' };
+  if (String(x.prix ?? '').trim() && e.prix === null) return { error: 'Écris le prix en chiffres, par exemple 19,99.' };
+  if (lien) {
+    try { const u = new URL(/^[a-z][a-z\d+.-]*:/i.test(lien) ? lien : `https://${lien}`); if (/^https?:$/.test(u.protocol) && u.hostname.includes('.')) e.lien = u.href; } catch { /* dit juste après */ }
+    if (!e.lien) return { error: "Cette adresse n'est pas valable." };
+  }
+  return e;
+}
 // Un fichier abîmé ne doit pas empêcher de démarrer
-const nettoyer = (q) => ({ cours: liste(q?.cours, cours, 300), matieres: liste(q?.matieres, matiere, 60), memos: liste(q?.memos, memo, 200), parite: q?.parite === 1 ? 1 : 0 });
+const nettoyer = (q) => ({ cours: liste(q?.cours, cours, 300), matieres: liste(q?.matieres, matiere, 60), memos: liste(q?.memos, memo, 200), envies: liste(q?.envies, envie, 200), trophees: trophees.nettoyer(q?.trophees), parite: q?.parite === 1 ? 1 : 0 });
 
 // Change une chose. Rend { error } si ça ne va pas
 function changer(q, quoi, x = {}) {
@@ -41,7 +53,7 @@ function changer(q, quoi, x = {}) {
     m.notes.push(n);
     return {};
   }
-  const [cle, fn] = { cours: ['cours', cours], matiere: ['matieres', matiere], memo: ['memos', memo] }[quoi] || [];
+  const [cle, fn] = { cours: ['cours', cours], matiere: ['matieres', matiere], memo: ['memos', memo], envie: ['envies', envie] }[quoi] || [];
   if (!cle) return { error: 'Action inconnue.' };
   const old = q[cle].find((y) => y.id === x.id);
   if (x.enlever) { q[cle] = q[cle].filter((y) => y !== old); return {}; }

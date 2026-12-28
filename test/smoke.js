@@ -78,7 +78,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await text(page, 'dialog-title', 'Demande copiée');
   const asked = await app.evaluate(({ clipboard }) => clipboard.readText());
   assert(asked.includes('Ajoute un niveau 2') && asked.includes('main.py') && !asked.includes(before));
-  await shot(page, '11.png'); await page.click('summary');
+  await shot(page, '11.png'); await page.click('#dialog summary');
   await page.click('#ai-read'); await text(page, 'dialog-error', "C'est ta demande");
   await clip('Voici :\n```python\nopen("niveau2","w").close()\nimport time\ntime.sleep(1)\n```\n');
   await page.click('#ai-read'); await text(page, 'ai-changes', 'de 3 à 3 lignes'); await shot(page, '7.png');
@@ -187,7 +187,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.click('[data-centre=creer]'); await page.click('#i-options button:text-is("Sons")'); await page.fill('#ai-request', 'Un jeu de course'); await page.click('#i-creer .fort');
   await text(page, 'dialog-title', 'Demande copiée');
   assert((await app.evaluate(({ clipboard }) => clipboard.readText())).includes('Un jeu de course\n\nAjoute aussi : des sons.'));
-  await page.click('summary'); await page.click('#ai-read'); await text(page, 'dialog-error', "C'est ta demande");
+  await page.click('#dialog summary'); await page.click('#ai-read'); await text(page, 'dialog-error', "C'est ta demande");
   await clip('bonjour'); await page.click('#ai-read'); await text(page, 'dialog-error', "pas un jeu HTML");
   await clip('Voici :\n```html\n<!doctype html><title>Course</title>\n```');
   await page.click('#ai-read'); await page.fill('#ai-title', '../Course: 1'); await shot(page, '10.png'); await page.click('#ai-apply');

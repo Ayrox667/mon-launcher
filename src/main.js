@@ -13,6 +13,8 @@ const { sources, scan } = require('./apps');
 const ai = require('./ai');
 const { rappel } = require('./rappel');
 const quotidien = require('./quotidien');
+const boutiques = require('./boutiques');
+const trophees = require('./trophees');
 const chantier = require('./chantier');
 const { mediaExtensions, mediaType, saveImage, serve } = require('./media');
 const { checkUpdate, telecharger } = require('./update');
@@ -291,7 +293,7 @@ ipcMain.handle('ranger', (_e, id, ou) => {
 const STATUTS = ['afaire', 'encours', 'termine'];
 ipcMain.handle('statut', (_e, id, statut) => {
   const g = games.find((x) => x.id === id && x.category === 'jeux');
-  if (g) { if (STATUTS.includes(statut)) g.statut = statut; else delete g.statut; save(); }
+  if (g) { if (STATUTS.includes(statut)) g.statut = statut; else delete g.statut; verifierTrophees(); save(); }
   push();
 });
 // La couleur et le fond viennent de l'espace affiché
@@ -307,15 +309,15 @@ const extDe = (g) => path.extname(g.path || '').slice(1).toLowerCase();
 const labelDe = (g) => (g.type === 'fichier' ? Object.keys(GENRES).find((k) => GENRES[k].includes(extDe(g))) || 'Document' : LABELS[g.type]);
 const estDocument = (g) => g?.type === 'fichier' || g?.type === 'dossier';
 const ownIcon = (g) => byKey(g.inclus || g.origine)?.icone;
-const exists = (g) => g.type === 'site' || g.type === 'projet' || (g.type === 'group' ? g.members.length > 0 : fs.existsSync(g.path));
+const exists = (g) => g.type === 'site' || g.type === 'boutique' || g.type === 'projet' || (g.type === 'group' ? g.members.length > 0 : fs.existsSync(g.path));
 
 const state = () => ({
   config: configVue(),
   touches: rapide.TOUCHES, toucheOk, touchesPhoto: capture.TOUCHES, photoOk, sauvee, autoDate, dossierSauvegardes: sauveDir(),
   version: app.getVersion(), mac: process.platform === 'darwin',
-  concentration, quotidien: monQuotidien, masques: Object.keys(masques).length, synchro: partage.etat(),
+  concentration, quotidien: monQuotidien, trophees: lesTrophees(), masques: Object.keys(masques).length, synchro: partage.etat(),
   attente: attente && { id: attente.id, refus: attente.refus, numero: attente.numero, trouve: attente.fichiers?.map((f) => path.basename(f)) },
-  games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: g.type !== 'site' && !estDocument(g) && ai.modifiable(g.path), label: g.inclus ? 'Incluse' : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
+  games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: !['site', 'boutique'].includes(g.type) && !estDocument(g) && ai.modifiable(g.path), label: g.inclus ? 'Incluse' : g.type === 'boutique' ? `Jeu ${g.boutique}` : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
 });
 function push(extra) {
   if (win && !win.isDestroyed()) win.webContents.send('state', { ...state(), ...extra });
@@ -332,7 +334,24 @@ function compter(game) {
   game.jours = { ...game.jours, [jour()]: (game.jours?.[jour()] || 0) + s };
 }
 const compterTout = () => { for (const g of games) if (running.has(g.id)) compter(g); };
-setInterval(() => { if (running.size) { compterTout(); save(); } }, 60000);
+setInterval(() => { if (running.size) { compterTout(); verifierTrophees(); verifierLimite(); save(); } }, 60000);
+// Trophées : ce qui vient d'être gagné est daté et annoncé
+const lesTrophees = () => trophees.calculer(games, monQuotidien.trophees, (g) => (g.captures ? capture.lister(captureDir(g)).length : 0));
+function verifierTrophees(discret) {
+  const neufs = lesTrophees().filter((t) => t.gagne && !t.date);
+  for (const t of neufs) monQuotidien.trophees[t.id] = discret ? 1 : Date.now(); // 1 : gagné avant, on ne sait pas quand
+  if (neufs.length) save();
+  if (neufs.length && !discret && perso.annonces !== false) prevenir(neufs.length > 1 ? `${neufs.length} trophées gagnés` : `Trophée : ${neufs[0].nom}`, neufs.length > 1 ? neufs.map((t) => t.nom).join(', ') : neufs[0].texte, () => montrerPage('stats'));
+}
+// Limite de temps par jour : un message 10 minutes avant, un autre à la fin. Le jeu n'est jamais fermé.
+let limiteDite = {};
+function verifierLimite() {
+  const max = (perso.limite || 0) * 60, joue = games.reduce((n, g) => n + (g.category === 'jeux' ? g.jours?.[jour()] || 0 : 0), 0);
+  if (!max || !games.some((g) => g.category === 'jeux' && running.has(g.id))) return;
+  if (limiteDite.jour !== jour() || limiteDite.max !== max) limiteDite = { jour: jour(), max };
+  if (joue >= max && !limiteDite.fin) { limiteDite.fin = limiteDite.bientot = true; prevenir('Limite de jeu atteinte', "Tu as joué autant que prévu aujourd'hui. Pense à enregistrer ta partie.", () => montrerPage('stats')); }
+  else if (joue >= max - 600 && !limiteDite.bientot) { limiteDite.bientot = true; prevenir('Bientôt la fin', `Encore ${Math.max(1, Math.round((max - joue) / 60))} min avant ta limite de jeu.`); }
+}
 app.on('before-quit', () => { if (running.size) { compterTout(); save(); } });
 // La touche des captures n'est prise que pendant une partie
 const reglerPhoto = () => { photoOk = capture.regler(perso.photo ?? reglages.DEFAUTS.photo, running.size > 0, photo); };
@@ -349,6 +368,8 @@ function started(game) {
 function stopped(game, error) {
   if (!running.has(game.id)) return;
   compter(game);
+  verifierTrophees();
+  verifierLimite();
   running.delete(game.id);
   reglerPhoto();
   save();
@@ -399,6 +420,15 @@ async function play(id) {
     try { await shell.openExternal(game.path); } catch { return { error: "Le navigateur n'a pas pu s'ouvrir." }; }
     game.last = Date.now();
     save();
+    return {};
+  }
+  if (game.type === 'boutique') {
+    if (!boutiques.ADRESSE.test(game.path)) return { error: 'Ce jeu est abîmé. Retire-le, puis ajoute-le à nouveau.' };
+    try { await shell.openExternal(game.path); } catch { return { error: `${game.boutique} n'a pas pu s'ouvrir. Il est bien installé ?` }; }
+    game.last = Date.now();
+    verifierTrophees();
+    save();
+    push();
     return {};
   }
   if (!fs.existsSync(game.path)) return { error: game.type === 'dossier' ? 'Le dossier a disparu.' : 'Le fichier a disparu.' };
@@ -608,7 +638,7 @@ ipcMain.handle('demarrage', (_e, on) => {
 });
 ipcMain.handle('favori', (_e, id) => {
   const game = games.find((g) => g.id === id);
-  if (game) { game.favori = !game.favori; save(); }
+  if (game) { game.favori = !game.favori; verifierTrophees(); save(); }
   push();
 });
 
@@ -1237,6 +1267,27 @@ ipcMain.handle('addApp', (_e, file) => {
   push();
   return { id };
 });
+// Jeux Steam et Epic installés : c'est leur boutique qui les lance
+let trouvees = [];
+ipcMain.handle('boutiques', async () => {
+  trouvees = boutiques.chercher(await boutiques.lieux(app));
+  return trouvees.map((j) => ({ name: j.name, path: j.path, boutique: j.boutique, deja: games.some((g) => g.path === j.path) }));
+});
+ipcMain.handle('ajouterBoutiques', (_e, choix) => {
+  const ids = trouvees.filter((j) => choix.includes(j.path) && !games.some((g) => g.path === j.path)).map((j) => {
+    const g = insert({ name: j.name, path: j.path, type: 'boutique', boutique: j.boutique, category: 'jeux' });
+    if (j.image) try { poserImage(g, g.id, j.image); } catch { /* sans image, le launcher en dessine une */ }
+    return g.id;
+  });
+  verifierTrophees();
+  push();
+  return ids.length ? { id: ids[0], ids } : { error: 'Coche au moins un jeu.' };
+});
+ipcMain.handle('envieOuvrir', async (_e, id) => {
+  const e = monQuotidien.envies.find((x) => x.id === id);
+  if (e?.lien) try { await shell.openExternal(e.lien); } catch { return { error: "Le navigateur n'a pas pu s'ouvrir." }; }
+  return {};
+});
 ipcMain.handle('addSite', (_e, address, name) => addSite(address, name));
 ipcMain.handle('saveGroup', (_e, group) => saveGroup(group));
 ipcMain.handle('move', (_e, id, category) => {
@@ -1278,6 +1329,7 @@ else {
     let rate = null;
     try { sauvegarde.appliquer(app.getPath('userData')); } catch (e) { rate = `La sauvegarde n'a pas pu être remise en entier : ${e.message}. Ferme le launcher et rouvre-le pour réessayer.`; }
     load();
+    verifierTrophees(true); // ce qui était déjà gagné avant
     partage.charger(restauree);
     nativeTheme.themeSource = perso.theme || reglages.DEFAUTS.theme;
     games = integrer(games, masques);
