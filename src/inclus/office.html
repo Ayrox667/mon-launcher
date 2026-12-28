@@ -6,7 +6,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
 <title>Mon Office</title>
 <style>
-:root { --ink: #14202b; --line: #d5dade; --soft: #eef1f3; --amber: #ffb454; --muted: #5b6974; }
+:root { --ink: #14202b; --line: #d5dade; --soft: #eef1f3; --amber: #ffb454; --muted: #5b6974; --carte: white; --encre: #14202b; color-scheme: light; }
+:root[data-sombre] { --ink: #e8ecef; --line: #38424b; --soft: #14191e; --muted: #9eabb5; --carte: #1f262d; color-scheme: dark; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { height: 100%; margin: 0; }
@@ -14,18 +15,18 @@ body { display: flex; flex-direction: column; font: 15px/1.45 "Segoe UI", system
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid #1769aa; outline-offset: 1px; }
-header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--ink); color: #f6efe6; }
+header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--encre); color: #f6efe6; }
 header button { background: none; border: 1px solid #ffffff4d; border-radius: 6px; padding: 7px 14px; white-space: nowrap; }
 header button:hover { border-color: var(--amber); }
 header :focus-visible { outline-color: var(--amber); }
 #title { flex: 1; min-width: 80px; font-size: 18px; font-weight: 600; background: none; border: 0; padding: 6px 8px; border-radius: 4px; }
 #title:hover { background: #ffffff14; }
 #saved { font-size: 13px; color: #b5c0c6; white-space: nowrap; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 14px; background: white; border-bottom: 1px solid var(--line); }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 6px 14px; background: var(--carte); border-bottom: 1px solid var(--line); }
 .bar button, .bar select { height: 34px; min-width: 34px; border: 1px solid transparent; border-radius: 5px; background: none; padding: 0 9px; }
 .bar select { border-color: var(--line); }
 .bar button:hover { background: var(--soft); }
-.bar button.on { background: #ffe3bd; }
+.bar button.on { background: #ffe3bd; color: #14202b; }
 .bar label { display: inline-flex; align-items: center; gap: 6px; padding: 0 6px; }
 .bar input[type=color] { width: 30px; height: 26px; padding: 1px; border: 1px solid var(--line); border-radius: 4px; background: white; }
 .bar i.sep { width: 1px; height: 22px; background: var(--line); margin: 0 6px; }
@@ -41,9 +42,9 @@ header :focus-visible { outline-color: var(--amber); }
 .texte { background: #1f5c8b; } .tableur { background: #23694a; } .diapo { background: #9a4a22; }
 .row { display: flex; align-items: center; justify-content: space-between; margin: 36px 0 10px; }
 .row h2 { font-size: 20px; margin: 0; }
-.plain { border: 1px solid #9aa6ae; border-radius: 6px; background: white; padding: 8px 16px; }
+.plain { border: 1px solid #9aa6ae; border-radius: 6px; background: var(--carte); padding: 8px 16px; }
 .plain:hover { border-color: var(--ink); }
-#docs { list-style: none; margin: 0; padding: 0; background: white; border-radius: 8px; }
+#docs { list-style: none; margin: 0; padding: 0; background: var(--carte); border-radius: 8px; }
 #docs li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 #docs li:last-child { border: 0; }
 #docs .open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 14px; text-align: left; background: none; border: 0; padding: 14px 16px; }
@@ -62,10 +63,10 @@ header :focus-visible { outline-color: var(--amber); }
 #page img { max-width: 100%; }
 #page table { table-layout: fixed; border-collapse: collapse; width: 100%; margin: 0 0 10pt; } #page td { border: 1px solid #888; padding: 4pt 6pt; vertical-align: top; min-width: 20px; }
 #page td p, #page td div { margin: 0; }
-.foot { padding: 5px 16px; font-size: 13px; color: var(--muted); background: white; border-top: 1px solid var(--line); min-height: 30px; }
+.foot { padding: 5px 16px; font-size: 13px; color: var(--muted); background: var(--carte); border-top: 1px solid var(--line); min-height: 30px; }
 
 #sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.fx { display: flex; background: white; border-bottom: 1px solid var(--line); }
+.fx { display: flex; background: var(--carte); border-bottom: 1px solid var(--line); }
 #where { width: 90px; text-align: center; padding: 6px; border-right: 1px solid var(--line); font-weight: 600; }
 #formula { flex: 1; border: 0; padding: 6px 10px; }
 #grid { flex: 1; overflow: auto; background: white; outline: none; user-select: none; }
@@ -79,7 +80,7 @@ header :focus-visible { outline-color: var(--amber); }
 #edit { position: absolute; z-index: 1; border: 2px solid #1769aa; padding: 0 5px; background: white; outline: none; }
 
 #tabs { display: flex; gap: 2px; padding: 0 10px; background: var(--soft); border-top: 1px solid var(--line); overflow-x: auto; flex: none; }
-#tabs button, #tabs input { border: 0; background: none; padding: 7px 14px; white-space: nowrap; } #tabs input { width: 160px; background: white; } #tabs button:hover { background: #ffffffa0; } #tabs .on { background: white; font-weight: 600; box-shadow: inset 0 2px 0 #1769aa; } #tabs .gone { margin-left: auto; color: #a3302a; }
+#tabs button, #tabs input { border: 0; background: none; padding: 7px 14px; white-space: nowrap; } #tabs input { width: 160px; background: white; } #tabs button:hover { background: var(--line); } #tabs .on { background: var(--carte); font-weight: 600; box-shadow: inset 0 2px 0 #1769aa; } #tabs .gone { margin-left: auto; color: #a3302a; }
 .chart { position: absolute; width: 462px; background: white; border: 1px solid #b9c1c7; border-radius: 6px; box-shadow: 0 2px 8px #0002; z-index: 1; }
 .grab { display: flex; gap: 8px; padding: 8px 10px 2px 14px; cursor: move; } .grab input { flex: 1; min-width: 0; border: 0; font-weight: 600; background: none; padding: 3px 0; text-overflow: ellipsis; } .grab button { border: 0; background: none; font-size: 13px; color: var(--muted); }
 .plot p { padding: 20px; color: var(--muted); } .plot svg { display: block; font-variant-numeric: tabular-nums; }
@@ -88,10 +89,10 @@ header :focus-visible { outline-color: var(--amber); }
 .bar input:not([type]) { height: 34px; border: 1px solid #9aa6ae; border-radius: 5px; padding: 0 9px; }
 .pagebreak { border-top: 2px dashed #9aa6ae; text-align: center; font: 12px system-ui, sans-serif; color: #5b6974; user-select: none; } .pagebreak::before { content: "Saut de page"; }
 #page a { color: #1769aa; } #docs .copy { background: none; border: 0; padding: 14px 8px; color: var(--muted); } #lastsave { color: var(--muted); font-size: 14px; }
-#tablemenu, #chartmenu, #theme { width: 112px; } #sortmenu { width: 84px; } #rowmenu { width: 168px; }
+#tablemenu, #chartmenu, #theme { width: 112px; } #sortmenu { width: 84px; } #rowmenu { width: 184px; } #chartmenu { width: 124px; }
 #slides { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.stagebox { flex: 1; min-height: 0; display: grid; grid-template-columns: 200px 1fr; }
-#thumbs { overflow-y: auto; padding: 14px; border-right: 1px solid var(--line); background: white; display: flex; flex-direction: column; gap: 12px; }
+.stagebox { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) auto / 200px minmax(0, 1fr); } #thumbs { grid-row: 1 / 3; } #notes { border: 0; border-top: 1px solid var(--line); padding: 10px 16px; font: inherit; color: var(--ink); background: var(--carte); resize: none; outline-offset: -2px; }
+#thumbs { overflow-y: auto; padding: 14px; border-right: 1px solid var(--line); background: var(--carte); display: flex; flex-direction: column; gap: 12px; }
 .thumb { position: relative; width: 170px; height: 96px; flex: none; padding: 0; border: 2px solid var(--line); border-radius: 4px; overflow: hidden; background: white; }
 .thumb.on { border-color: #1769aa; }
 #stage { position: relative; overflow: hidden; display: grid; place-items: center; }
@@ -103,7 +104,17 @@ header :focus-visible { outline-color: var(--amber); }
 .size { position: absolute; right: -12px; bottom: -12px; width: 24px; height: 24px; background: #1769aa; border: 3px solid white; border-radius: 50%; cursor: nwse-resize; }
 #show { position: fixed; inset: 0; background: #000; z-index: 30; outline: none; cursor: none; }
 #printout { display: none; }
+#grid, .chart, #edit, #tip, #tabs input { color: #14202b; color-scheme: light; } #grid { position: relative; --soft: #eef1f3; --line: #d5dade; } .legend { color-scheme: light; }
+#home h1 { margin-right: 160px; } #sombre { float: right; } #cherche { height: 38px; width: 190px; border: 1px solid #9aa6ae; border-radius: 6px; padding: 0 12px; background: var(--carte); }
+#modeles { display: flex; flex-wrap: wrap; gap: 10px; } #modeles button { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--carte); padding: 10px 16px; } #modeles button:hover { border-color: #9aa6ae; } #modeles i { width: 10px; height: 10px; border-radius: 3px; }
+:root[data-sombre] #docs .del { color: #ff8f86; } #formula { background: var(--carte); } #lhmenu { width: 112px; } #home .row span { display: flex; gap: 8px; } #insmenu { width: 96px; } #plusmenu { width: 76px; } #formes { width: 144px; } #sfont { width: 110px; } #trans { width: 138px; } #imgbar span { padding: 0 8px; color: var(--muted); }
+dialog { width: 460px; max-width: calc(100vw - 40px); padding: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--carte); color: var(--ink); } dialog::backdrop { background: #0008; } dialog h2 { margin: 0 0 16px; font-size: 20px; } dialog form { display: grid; gap: 14px; } dialog label { display: grid; gap: 5px; } dialog label.ligne { display: flex; align-items: center; gap: 9px; } dialog :is(input:not([type=checkbox], [type=color]), select) { height: 38px; border: 1px solid #9aa6ae; border-radius: 6px; padding: 0 10px; background: var(--carte); } dialog .fin { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; } dialog .fin button { border: 1px solid #9aa6ae; border-radius: 6px; background: none; padding: 8px 16px; } dialog .fin .oui { background: #1f5c8b; border-color: #1f5c8b; color: white; } .signes { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; } .signes button { height: 38px; border: 1px solid var(--line); border-radius: 6px; background: none; font-size: 18px; padding: 0; } .signes button:hover { background: var(--soft); }
+#page sup, #page sub { font-size: .7em; line-height: 0; } #page hr { border: 0; border-top: 1px solid #888; margin: 12pt 0; } #page img.choisie { outline: 3px solid #1769aa; } .sommaire { padding: 10pt 0; } .sommaire p { margin: 0 0 3pt !important; cursor: pointer; } .sommaire p:first-child { font-weight: 700; font-size: 14pt; margin-bottom: 6pt !important; cursor: default; }
+#grid tr.fige td { position: sticky; top: 26px; z-index: 1; background: white; border-bottom: 2px solid #8a969f; } #grid tr.fige th { top: 26px; z-index: 2; } #grid th.filtre { background: #ffe3bd; }
+#poignee { position: absolute; width: 9px; height: 9px; margin: -6px 0 0 -6px; background: #1769aa; border: 1px solid white; cursor: crosshair; z-index: 1; }
+.forme { display: block; width: 100%; height: 100%; } .numero { position: absolute; right: 36px; bottom: 26px; font: 22px Arial, sans-serif; opacity: .7; } .puce1 { display: block; padding-left: 1.1em; } .puce1::before { content: "•"; display: inline-block; width: .8em; margin-left: -.8em; } .el.auclic::after { content: "Au clic"; position: absolute; left: 0; top: -26px; padding: 1px 8px; border-radius: 4px; background: #1769aa; color: white; font: 16px/22px system-ui, sans-serif; } .vuenotes { position: fixed; left: 20px; right: 20px; bottom: 20px; max-height: 40vh; overflow: auto; padding: 14px 20px; border-radius: 10px; background: #000c; color: white; font: 20px/1.45 system-ui, sans-serif; white-space: pre-wrap; } .vuenotes b { display: block; color: #ffb454; }
 @media print {
+  .el.auclic::after { display: none; } html { background: white !important; color-scheme: light !important; } #page { zoom: 1 !important; width: auto !important; min-height: 0 !important; padding: 0 !important; } #page img.choisie { outline: 0; } :root[data-sombre] { --ink: #14202b; }
   body { display: block; height: auto; background: white; } html { height: auto; }
   body > *:not(#text):not(#printout) { display: none !important; }
   #text, #desk { display: block; overflow: visible; padding: 0; } #text .bar, #text .foot { display: none; }
@@ -127,13 +138,15 @@ header :focus-visible { outline-color: var(--amber); }
 </header>
 
 <section id="home"><div>
-  <h1>Mon Office</h1>
+  <button id="sombre" class="plain"></button><h1>Mon Office</h1>
   <div class="new">
     <button class="texte" data-new="texte"><b>Texte</b>Lettres, devoirs, histoires</button>
     <button class="tableur" data-new="tableur"><b>Tableur</b>Calculs, budgets, listes</button>
     <button class="diapo" data-new="diapo"><b>Diaporama</b>Exposés et présentations</button>
   </div>
-  <div class="row"><h2>Mes documents</h2><span><button id="saveall" class="plain">Tout sauvegarder</button> <button id="open" class="plain">Ouvrir un fichier</button></span></div>
+  <div class="row"><h2>Partir d'un modèle</h2></div>
+  <div id="modeles"></div>
+  <div class="row"><h2>Mes documents</h2><span><input id="cherche" type="search" placeholder="Rechercher" aria-label="Rechercher un document"> <button id="saveall" class="plain">Tout sauvegarder</button> <button id="open" class="plain">Ouvrir un fichier</button></span></div>
   <ul id="docs"></ul>
   <p id="lastsave"></p>
 </div></section>
@@ -142,19 +155,24 @@ header :focus-visible { outline-color: var(--amber); }
   <div class="bar" id="tbar">
     <button data-cmd="undo" title="Annuler">↶</button><button data-cmd="redo" title="Rétablir">↷</button><i class="sep"></i>
     <select id="block" aria-label="Style"><option value="p">Normal</option><option value="h1">Titre 1</option><option value="h2">Titre 2</option><option value="h3">Titre 3</option></select>
-    <select id="font" aria-label="Police"><option>Arial</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Courier New</option></select>
+    <select id="font" aria-label="Police"><option>Arial</option><option>Times New Roman</option><option>Georgia</option><option>Verdana</option><option>Courier New</option><option>Trebuchet MS</option><option>Comic Sans MS</option><option>Impact</option></select>
     <select id="fsize" aria-label="Taille"><option>8</option><option>9</option><option>10</option><option selected>11</option><option>12</option><option>14</option><option>16</option><option>18</option><option>24</option><option>32</option><option>48</option></select>
     <i class="sep"></i>
     <button data-cmd="bold" title="Gras"><b>G</b></button><button data-cmd="italic" title="Italique"><em>I</em></button><button data-cmd="underline" title="Souligné"><u>S</u></button><button data-cmd="strikeThrough" title="Barré"><s>B</s></button>
     <label>Couleur <input type="color" id="fcolor" value="#c0392b"></label><label>Surligner <input type="color" id="hcolor" value="#ffe666"></label><i class="sep"></i>
-    <button data-cmd="justifyLeft">Gauche</button><button data-cmd="justifyCenter">Centre</button><button data-cmd="justifyRight">Droite</button><i class="sep"></i>
+    <button data-cmd="justifyLeft">Gauche</button><button data-cmd="justifyCenter">Centre</button><button data-cmd="justifyRight">Droite</button><button data-cmd="justifyFull">Justifié</button><select id="lhmenu" aria-label="Interligne"><option value="">Interligne</option><option value="1.2">Simple</option><option value="1.5">Normal</option><option value="1.8">1,5 ligne</option><option value="2.4">Double</option></select><i class="sep"></i>
     <button data-cmd="insertUnorderedList">Puces</button><button data-cmd="insertOrderedList">Numéros</button><i class="sep"></i>
     <button id="addimg">Image</button><button id="link">Lien</button>
     <select id="tablemenu" aria-label="Tableau"><option value="">Tableau</option><option value="new">Insérer un tableau</option><option value="row">Ajouter une ligne</option><option value="col">Ajouter une colonne</option><option value="norow">Supprimer la ligne</option><option value="nocol">Supprimer la colonne</option><option value="none">Supprimer le tableau</option></select>
-    <button id="pagebreak">Saut de page</button><button id="find">Rechercher</button>
+    <button id="pagebreak">Saut de page</button>
+    <select id="insmenu" aria-label="Insérer"><option value="">Insérer</option><option value="case">Case à cocher</option><option value="date">Date du jour</option><option value="sommaire">Sommaire</option><option value="trait">Trait de séparation</option><option value="signe">Caractère spécial</option></select>
+    <select id="plusmenu" aria-label="Plus de mise en forme"><option value="">Plus</option><option value="superscript">Exposant (m²)</option><option value="subscript">Indice (H₂O)</option><option value="avance">Avancer le paragraphe</option><option value="recule">Reculer le paragraphe</option><option value="efface">Effacer la mise en forme</option></select><i class="sep"></i>
+    <button id="miseenpage">Mise en page</button><button id="find">Rechercher</button><button id="lire" title="Lit la sélection, ou tout le document">Lire à voix haute</button>
+    <select id="zoom" aria-label="Zoom"><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select>
   </div>
   <form class="bar" id="findbar" hidden><input id="ftext" placeholder="Rechercher" aria-label="Rechercher"><button>Suivant</button><input id="frep" placeholder="Remplacer par" aria-label="Remplacer par"><button type="button" id="rone">Remplacer</button><button type="button" id="rall">Tout remplacer</button><span id="fcount" role="status"></span><button type="button" data-close="findbar">Fermer</button></form>
   <form class="bar" id="linkbar" hidden><input id="lurl" placeholder="https://exemple.fr" aria-label="Adresse du lien" size="40"><button>Mettre le lien</button><button type="button" id="unlink">Enlever le lien</button><button type="button" data-close="linkbar">Fermer</button></form>
+  <div class="bar" id="imgbar" hidden><span>Taille de l'image</span><button data-img="25">Petite</button><button data-img="50">Moyenne</button><button data-img="75">Grande</button><button data-img="100">Toute la largeur</button><button data-img="0">Supprimer</button></div>
   <div id="desk"><div id="page" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Texte du document"></div></div>
   <div class="foot" id="count"></div>
 </section>
@@ -162,13 +180,14 @@ header :focus-visible { outline-color: var(--amber); }
 <section id="sheet" hidden>
   <div class="bar" id="sbar">
     <button data-s="undo" title="Annuler">↶</button><button data-s="redo" title="Rétablir">↷</button><i class="sep"></i>
-    <button data-s="bold" title="Gras"><b>G</b></button>
-    <label>Fond <input type="color" id="cellbg" value="#fff2cc"></label><button data-s="nobg">Sans fond</button><i class="sep"></i>
-    <select id="format" aria-label="Format"><option value="">Automatique</option><option value="dec">0,00</option><option value="eur">Euros</option><option value="pct">Pourcentage</option><option value="date">Date</option></select>
+    <button data-s="bold" title="Gras"><b>G</b></button><button data-s="italic" title="Italique"><em>I</em></button>
+    <label>Texte <input type="color" id="cellco" value="#c0392b"></label><label>Fond <input type="color" id="cellbg" value="#fff2cc"></label><button data-s="nobg">Sans fond</button><button data-s="border">Bordures</button><i class="sep"></i>
+    <select id="format" aria-label="Format"><option value="">Automatique</option><option value="dec">0,00</option><option value="mil">1 000</option><option value="eur">Euros</option><option value="pct">Pourcentage</option><option value="date">Date</option></select>
     <select id="calign" aria-label="Alignement"><option value="">Alignement auto</option><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select><i class="sep"></i>
     <button data-s="sum">Somme</button><button data-s="avg">Moyenne</button><select id="chartmenu" aria-label="Graphique"><option value="">Graphique</option><option value="bar">Colonnes</option><option value="line">Courbe</option><option value="part">Répartition</option></select>
     <select id="sortmenu" aria-label="Trier"><option value="">Trier</option><option value="1">De A à Z, ou croissant</option><option value="-1">De Z à A, ou décroissant</option></select>
     <select id="rowmenu" aria-label="Lignes et colonnes"><option value="">Lignes et colonnes</option><option value="r1">Insérer une ligne</option><option value="c1">Insérer une colonne</option><option value="r-1">Supprimer la ligne</option><option value="c-1">Supprimer la colonne</option></select>
+    <button data-s="fill" title="Recopie vers le bas (Ctrl+D)">Recopier</button><button data-s="rules">Couleurs auto</button><button data-s="filter">Filtrer</button><button data-s="freeze" title="La première ligne reste visible quand tu descends">Figer les titres</button>
     <button data-s="help">Aide formules</button>
   </div>
   <div class="fx"><div id="where">A1</div><input id="formula" aria-label="Contenu de la cellule" spellcheck="false" autocomplete="off"></div>
@@ -181,14 +200,15 @@ header :focus-visible { outline-color: var(--amber); }
   <div class="bar" id="dbar">
     <button data-d="undo" title="Annuler">↶</button><button data-d="redo" title="Rétablir">↷</button><i class="sep"></i>
     <button data-d="add">Nouvelle diapo</button><button data-d="dup">Dupliquer</button><button data-d="up">Monter</button><button data-d="down">Descendre</button><button data-d="delslide">Supprimer la diapo</button><i class="sep"></i>
-    <button data-d="text">Texte</button><button data-d="img">Image</button><button data-d="rect">Rectangle</button><button data-d="ellipse">Rond</button>
-    <select id="theme" aria-label="Thème"><option value="">Thème</option><option value="0">Clair</option><option value="1">Nuit</option><option value="2">Forêt</option><option value="3">Sable</option><option value="4">Prune</option></select><label>Fond <input type="color" id="sbg" value="#ffffff"></label><i class="sep"></i>
-    <span id="elbar"><button data-d="smaller">A-</button><button data-d="bigger">A+</button><button data-d="bold"><b>G</b></button><label>Couleur <input type="color" id="scolor"></label><select id="salign" aria-label="Alignement"><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select><button data-d="front">Devant</button><button data-d="behind">Derrière</button><button data-d="delel">Supprimer</button></span>
+    <button data-d="text">Texte</button><button data-d="img">Image</button><button data-d="rect">Rectangle</button><button data-d="ellipse">Rond</button><select id="formes" aria-label="Autres formes"><option value="">Autres formes</option><option value="roundRect">Rectangle arrondi</option><option value="triangle">Triangle</option><option value="rightArrow">Flèche</option><option value="star5">Étoile</option><option value="diamond">Losange</option><option value="hexagon">Hexagone</option><option value="wedgeRectCallout">Bulle</option><option value="ligne">Ligne</option></select>
+    <select id="theme" aria-label="Thème"><option value="">Thème</option><option value="0">Clair</option><option value="1">Nuit</option><option value="2">Forêt</option><option value="3">Sable</option><option value="4">Prune</option></select><label>Fond <input type="color" id="sbg" value="#ffffff"></label><select id="trans" aria-label="Transition"><option value="">Sans transition</option><option value="fade">Fondu</option><option value="push">Glisser</option><option value="up">Monter</option></select><button data-d="nums">Numéros</button><i class="sep"></i>
+    <span id="elbar"><button data-d="smaller">A-</button><button data-d="bigger">A+</button><button data-d="bold" title="Gras"><b>G</b></button><button data-d="ital" title="Italique"><em>I</em></button><button data-d="soul" title="Souligné"><u>S</u></button><button data-d="puces">Puces</button><select id="sfont" aria-label="Police"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Trebuchet MS</option><option>Comic Sans MS</option><option>Impact</option></select><label>Couleur <input type="color" id="scolor"></label><select id="salign" aria-label="Alignement"><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select><button data-d="anim" title="Arrive au clic pendant la présentation">Au clic</button><button data-d="tourne">Tourner</button><button data-d="double" title="Ctrl+D">Copier</button><button data-d="front">Devant</button><button data-d="behind">Derrière</button><button data-d="delel">Supprimer</button></span>
   </div>
-  <div class="stagebox"><div id="thumbs"></div><div id="stage"></div></div>
+  <div class="stagebox"><div id="thumbs"></div><div id="stage"></div><textarea id="notes" rows="2" placeholder="Tes notes pour cette diapo. Pendant la présentation, appuie sur N pour les voir." aria-label="Notes"></textarea></div>
 </section>
 <div id="show" tabindex="0" hidden></div>
 <div id="printout"></div>
+<dialog id="dlg"></dialog>
 <div id="tip" hidden></div>
 <div id="toast" role="status" hidden></div>
 <input type="file" id="file" hidden>
@@ -198,7 +218,9 @@ header :focus-visible { outline-color: var(--amber); }
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const KINDS = { texte: 'Texte', tableur: 'Tableur', diapo: 'Diaporama' };
-function menu(id, fn) { $(id).onchange = () => { const v = $(id).value; $(id).value = ''; commitCell(); fn(v); }; }
+function menu(id, fn) { $(id).onchange = () => { const v = $(id).value; $(id).value = ''; commitCell(); ici(); fn(v); }; }
+// L'endroit du curseur dans le texte, à jour même si on vient juste de taper
+function ici() { const s = getSelection(); if (s.rangeCount && $('page').contains(s.anchorNode)) range = s.getRangeAt(0).cloneRange(); }
 let toastTimer;
 function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
 
@@ -235,7 +257,7 @@ window.terminer = async () => { if ($('saved').textContent === 'Enregistrement�
 /* ---------- Accueil ---------- */
 async function home() {
   if (doc) { commitCell(); await flush(); }
-  doc = null;
+  doc = null; taire();
   for (const s of ['text', 'sheet', 'slides', 'top']) $(s).hidden = true;
   $('home').hidden = false; document.title = 'Mon Office';
   let docs = [];
@@ -314,7 +336,7 @@ $('open').onclick = async () => {
 async function importFile(f) {
   const ext = f.name.split('.').pop().toLowerCase(), name = f.name.replace(/\.[^.]+$/, '');
   try {
-    if (ext === 'docx') create('texte', name, { html: await readDocx(await f.arrayBuffer()) });
+    if (ext === 'docx') create('texte', name, await readDocx(await f.arrayBuffer()));
     else if (ext === 'xlsx') { const r = await readXlsx(await f.arrayBuffer()); create('tableur', name, r.data); if (r.note) toast(r.note); }
     else if (ext === 'pptx') create('diapo', name, await readPptx(await f.arrayBuffer()));
     else if (ext === 'monoffice') await restore(await f.text());
@@ -333,7 +355,7 @@ function preparePrint() {
   const out = $('printout'); out.replaceChildren();
   document.getElementById('pagestyle')?.remove();
   const landscape = doc.kind === 'diapo';
-  document.head.append(el('style', { id: 'pagestyle', textContent: landscape ? '@page { size: 1280px 720px; margin: 0 }' : '@page { size: A4; margin: 2cm }' }));
+  document.head.append(el('style', { id: 'pagestyle', textContent: landscape ? '@page { size: 1280px 720px; margin: 0 }' : pageCss() }));
   if (landscape) out.append(...doc.data.slides.map((s) => { const p = el('div', { className: 'pg' }); p.style.cssText = 'width:1280px;height:720px'; p.append(drawSlide(s)); return p; }));
   if (doc.kind === 'tableur') {
     const [rows, cols] = used(), t = el('table');
@@ -351,7 +373,7 @@ function travel(from, to) { if (!from.length) return; to.push(JSON.stringify(doc
 function startText() {
   $('page').innerHTML = doc.data.html; $('desk').scrollTop = 0;
   document.execCommand('defaultParagraphSeparator', false, 'p');
-  $('page').focus(); countWords();
+  $('page').focus(); countWords(); applyPage(); $('imgbar').hidden = true;
 }
 function countWords() {
   const t = $('page').innerText, n = (t.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
@@ -367,6 +389,7 @@ function realSize() {
 function cleanHtml() {
   const c = $('page').cloneNode(true);
   for (let n; (n = c.querySelector('p > ul, p > ol, p > table, p > p'));) n.parentElement.replaceWith(...n.parentElement.childNodes);
+  for (const i of c.querySelectorAll('.choisie')) i.removeAttribute('class');
   return c.innerHTML;
 }
 $('page').oninput = () => { realSize(); countWords(); changed(); };
@@ -385,7 +408,7 @@ function exec(cmd, value) {
   const s = getSelection();
   if (range && !(s.rangeCount && $('page').contains(s.anchorNode))) { s.removeAllRanges(); s.addRange(range); }
   $('page').focus();
-  document.execCommand('styleWithCSS', false, cmd !== 'fontSize');
+  document.execCommand('styleWithCSS', false, !/^(fontSize|superscript|subscript)$/.test(cmd));
   document.execCommand(cmd, false, value);
 }
 $('tbar').onmousedown = (e) => { if (e.target.closest('button')) e.preventDefault(); };
@@ -454,7 +477,7 @@ function safeHtml(html) {
   const d = new DOMParser().parseFromString(html, 'text/html'), ok = /^(P|DIV|SPAN|H[1-6]|B|STRONG|I|EM|U|S|STRIKE|FONT|A|UL|OL|LI|TABLE|TBODY|THEAD|TR|TD|TH|BR|IMG|BLOCKQUOTE|PRE|CODE|SUB|SUP|HR)$/;
   for (const e of [...d.body.querySelectorAll('*')]) {
     if (!ok.test(e.tagName)) { e.remove(); continue; }
-    for (const a of [...e.attributes]) if (!(/^(style|width|height|colspan|rowspan|color|face|size|align|contenteditable)$/.test(a.name) || (a.name === 'class' && a.value === 'pagebreak') || (a.name === 'href' && goodUrl(a.value)) || (a.name === 'src' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(a.value)))) e.removeAttribute(a.name);
+    for (const a of [...e.attributes]) if (!(/^(style|width|height|colspan|rowspan|color|face|size|align|contenteditable)$/.test(a.name) || (a.name === 'class' && /^(pagebreak|sommaire)$/.test(a.value)) || (a.name === 'href' && goodUrl(a.value)) || (a.name === 'src' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(a.value)))) e.removeAttribute(a.name);
   }
   return d.body.innerHTML;
 }
@@ -469,7 +492,7 @@ async function shrink(file) { // une photo de téléphone est bien trop grande p
 
 /* ---------- Tableur : formules ---------- */
 const FR_EN = { SOMME: 'SUM', MOYENNE: 'AVERAGE', MIN: 'MIN', MAX: 'MAX', NB: 'COUNT', NBVAL: 'COUNTA', SI: 'IF', ARRONDI: 'ROUND', ET: 'AND', OU: 'OR', NON: 'NOT',
-  ABS: 'ABS', RACINE: 'SQRT', ENT: 'INT', MOD: 'MOD', 'NB.SI': 'COUNTIF', 'SOMME.SI': 'SUMIF', CONCATENER: 'CONCATENATE', AUJOURDHUI: 'TODAY', RECHERCHEV: 'VLOOKUP', SIERREUR: 'IFERROR', MEDIANE: 'MEDIAN', PRODUIT: 'PRODUCT', NBCAR: 'LEN', MAJUSCULE: 'UPPER', MINUSCULE: 'LOWER', GAUCHE: 'LEFT', DROITE: 'RIGHT', ANNEE: 'YEAR', MOIS: 'MONTH', JOUR: 'DAY', PUISSANCE: 'POWER', VRAI: 'TRUE', FAUX: 'FALSE' };
+  ABS: 'ABS', RACINE: 'SQRT', ENT: 'INT', MOD: 'MOD', 'NB.SI': 'COUNTIF', 'SOMME.SI': 'SUMIF', CONCATENER: 'CONCATENATE', AUJOURDHUI: 'TODAY', RECHERCHEV: 'VLOOKUP', SIERREUR: 'IFERROR', MEDIANE: 'MEDIAN', PRODUIT: 'PRODUCT', NBCAR: 'LEN', MAJUSCULE: 'UPPER', MINUSCULE: 'LOWER', GAUCHE: 'LEFT', DROITE: 'RIGHT', ANNEE: 'YEAR', MOIS: 'MONTH', JOUR: 'DAY', PUISSANCE: 'POWER', 'MOYENNE.SI': 'AVERAGEIF', SOMMEPROD: 'SUMPRODUCT', 'ARRONDI.SUP': 'ROUNDUP', 'ARRONDI.INF': 'ROUNDDOWN', ECARTYPE: 'STDEV', 'GRANDE.VALEUR': 'LARGE', 'PETITE.VALEUR': 'SMALL', RANG: 'RANK', STXT: 'MID', SUPPRESPACE: 'TRIM', JOURSEM: 'WEEKDAY', INDEX: 'INDEX', EQUIV: 'MATCH', VRAI: 'TRUE', FAUX: 'FALSE' };
 const EN_FR = Object.fromEntries(Object.entries(FR_EN).map(([a, b]) => [b, a]));
 const colName = (i) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
 const colIndex = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
@@ -602,6 +625,17 @@ function call(name, a) {
     case 'AUJOURDHUI': { const d = new Date(); return serial(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
     case 'SIERREUR': { const v = Array.isArray(a[0]) ? a[0][0] : a[0]; return isErr(v) ? one(1) : v; }
     case 'MEDIANE': { const n = nums().sort((x, y) => x - y), m = n.length >> 1; if (!n.length) throw new Err('#VALEUR!'); return n.length % 2 ? n[m] : (n[m - 1] + n[m]) / 2; }
+    case 'MOYENNE.SI': { const t = test(one(1)), from = [a[0]].flat(), of = a[2] === undefined ? from : [a[2]].flat(), n = of.filter((x, k) => t(from[k]) && typeof x === 'number'); if (!n.length) throw new Err('#DIV/0!'); return n.reduce((x, y) => x + y, 0) / n.length; }
+    case 'SOMMEPROD': { const l = a.map((v) => [v].flat().map(check)); if (l.some((v) => v.length !== l[0].length)) throw new Err('#VALEUR!'); return l[0].reduce((t, _, k) => t + l.reduce((p, v) => p * (typeof v[k] === 'number' ? v[k] : 0), 1), 0); }
+    case 'ARRONDI.SUP': case 'ARRONDI.INF': { const p = 10 ** (a.length > 1 ? num(one(1)) : 0), n = num(one(0)), x = +(Math.abs(n) * p).toPrecision(14); return Math.sign(n) * (name === 'ARRONDI.SUP' ? Math.ceil(x) : Math.floor(x)) / p; }
+    case 'ECARTYPE': { const n = nums(), m = n.reduce((x, y) => x + y, 0) / n.length; if (n.length < 2) throw new Err('#DIV/0!'); return Math.sqrt(n.reduce((x, y) => x + (y - m) ** 2, 0) / (n.length - 1)); }
+    case 'GRANDE.VALEUR': case 'PETITE.VALEUR': { const n = [a[0]].flat().map(check).filter((x) => typeof x === 'number').sort((x, y) => name === 'GRANDE.VALEUR' ? y - x : x - y), k = num(one(1)); if (!(n[k - 1] !== undefined)) throw new Err('#VALEUR!'); return n[k - 1]; }
+    case 'RANG': { const x = num(one(0)), n = [a[1]].flat().filter((v) => typeof v === 'number'), up = a.length > 2 && truth(one(2)); if (!n.includes(x)) throw new Err('#N/A'); return n.filter((v) => up ? v < x : v > x).length + 1; }
+    case 'STXT': return str(one(0)).slice(Math.max(0, num(one(1)) - 1), Math.max(0, num(one(1)) - 1) + Math.max(0, num(one(2))));
+    case 'SUPPRESPACE': return str(one(0)).trim().replace(/ +/g, ' ');
+    case 'JOURSEM': { const d = new Date((num(one(0)) - 25569) * DAY).getUTCDay(); return a.length > 1 && num(one(1)) === 2 ? (d + 6) % 7 + 1 : d + 1; }
+    case 'INDEX': { const t = a[0], w = t?.w || 1, y = num(one(1)), x = a.length > 2 ? num(one(2)) : 0; if (!Array.isArray(t)) throw new Err('#REF!'); const k = x ? (y - 1) * w + x - 1 : t.length === w ? y - 1 : (y - 1) * w; if (k < 0 || k >= t.length || x > w) throw new Err('#REF!'); return check(t[k]); }
+    case 'EQUIV': { const want = one(0), t = [a[1]].flat(), mode = a.length > 2 ? num(one(2)) : 1; let hit = -1; t.forEach((v, k) => { if (hit >= 0 && mode === 0) return; if (typeof v === 'string' && typeof want === 'string' ? v.toLowerCase() === want.toLowerCase() : v === want) hit = k; else if (mode && typeof v === typeof want && v !== '' && (mode > 0 ? v < want : v > want)) hit = k; }); if (hit < 0) throw new Err('#N/A'); return hit + 1; }
     case 'PRODUIT': return nums().reduce((x, y) => x * y, 1);
     case 'PUISSANCE': return num(one(0)) ** num(one(1));
     case 'NBCAR': return str(one(0)).length;
@@ -634,6 +668,7 @@ function shown(ref) {
   if (typeof v !== 'number') return v;
   const f = formatOf(ref);
   if (f === 'eur') return fmt(v, { style: 'currency', currency: 'EUR' });
+  if (f === 'mil') return fmt(v, { maximumFractionDigits: 0 });
   if (f === 'pct') return fmt(v, { style: 'percent', maximumFractionDigits: 2 });
   if (f === 'dec') return fmt(v, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   if (f === 'date') return new Date((v - 25569) * DAY).toLocaleDateString('fr-FR', { timeZone: 'UTC' });
@@ -644,8 +679,9 @@ function shown(ref) {
 let cur = { c: 0, r: 1 }, end = { c: 0, r: 1 }, tds = new Map(), painted = new Set(), editing = false, clip = null;
 const key = (p) => colName(p.c) + p.r;
 const area = () => ({ c0: Math.min(cur.c, end.c), c1: Math.max(cur.c, end.c), r0: Math.min(cur.r, end.r), r1: Math.max(cur.r, end.r) });
-function eachSel(fn) { const a = area(); for (let r = a.r0; r <= a.r1; r++) for (let c = a.c0; c <= a.c1; c++) fn(colName(c) + r, c - a.c0, r - a.r0); }
-const used = () => Object.entries(sh().cells).reduce(([r, c], [k, cell]) => { if (!cell.v) return [r, c]; const p = parseRef(k); return [Math.max(r, p.r), Math.max(c, p.c + 1)]; }, [1, 1]);
+const cache = (r) => !!tds.get(`A${r}`)?.parentNode.hidden; // ligne cachée par un filtre : on n'y touche pas
+function eachSel(fn) { const a = area(); let n = 0; for (let r = a.r0; r <= a.r1; r++) { if (a.r0 !== a.r1 && cache(r)) continue; for (let c = a.c0; c <= a.c1; c++) fn(colName(c) + r, c - a.c0, n); n++; } }
+const used = () => Object.entries(sh().cells).reduce(([r, c], [k, cell]) => { if (!cell.v && !cell.bd) return [r, c]; const p = parseRef(k); return [Math.max(r, p.r), Math.max(c, p.c + 1)]; }, [1, 1]);
 function startSheet(keep) {
   recalc(); const from = [$('grid').scrollLeft, $('grid').scrollTop];
   const { rows, cols, widths } = sh(); tds = new Map(); painted = new Set(); editing = false;
@@ -661,7 +697,7 @@ function startSheet(keep) {
     };
   }
   const body = el('tbody');
-  for (let r = 1; r <= rows; r++) { const tr = el('tr', {}, el('th', { textContent: r })); for (let c = 0; c < cols; c++) { const td = el('td'); td.dataset.k = colName(c) + r; tds.set(td.dataset.k, td); tr.append(td); } body.append(tr); }
+  for (let r = 1; r <= rows; r++) { const tr = el('tr', { className: r === 1 && sh().fige ? 'fige' : '' }, el('th', { textContent: r })); for (let c = 0; c < cols; c++) { const td = el('td'); td.dataset.k = colName(c) + r; tds.set(td.dataset.k, td); tr.append(td); } body.append(tr); }
   t.append(cg, el('thead', {}, head), body); $('grid').replaceChildren(t); $('grid').scrollTo(...(keep ? from : [0, 0])); drawTabs();
   if (keep) { cur = clampCell(cur.c, cur.r); end = clampCell(end.c, end.r); } else { cur = { c: 0, r: 1 }; end = { ...cur }; } refresh(); $('grid').focus();
 }
@@ -669,12 +705,15 @@ function paintCell(td, k) {
   const cell = sh().cells[k], v = cell ? shown(k) : '';
   td.textContent = v; td.title = v.length > 12 ? v : '';
   td.className = `${typeof valueOf(k) === 'number' ? 'num' : ''}${isErr(v) ? ' err' : ''}`;
-  td.style.fontWeight = cell?.b ? '700' : ''; td.style.background = cell?.bg || ''; td.style.textAlign = cell?.al || '';
+  td.style.fontWeight = cell?.b ? '700' : ''; td.style.fontStyle = cell?.i ? 'italic' : ''; td.style.color = cell?.co || ''; td.style.background = (cell && regle(k)) || cell?.bg || '';
+  const p = parseRef(k), noir = '1px solid #333', a = (c, r) => sh().cells[colName(c) + r]?.bd; td.style.borderRight = cell?.bd || a(p.c + 1, p.r) ? noir : ''; td.style.borderBottom = cell?.bd || a(p.c, p.r + 1) ? noir : ''; td.style.textAlign = cell?.al || '';
 }
 function refresh() {
   recalc();
-  for (const k of new Set([...painted, ...Object.keys(sh().cells)])) if (tds.has(k)) paintCell(tds.get(k), k);
-  painted = new Set(Object.keys(sh().cells)); select(cur, end); drawCharts();
+  const vus = new Set(Object.keys(sh().cells)); // une bordure touche aussi la case d'à côté et celle du dessus
+  for (const [k, c] of Object.entries(sh().cells)) if (c.bd) { const p = parseRef(k); if (p.c) vus.add(colName(p.c - 1) + p.r); if (p.r > 1) vus.add(colName(p.c) + (p.r - 1)); }
+  for (const k of new Set([...painted, ...vus])) if (tds.has(k)) paintCell(tds.get(k), k);
+  painted = vus; filtrer(); select(cur, end); drawCharts();
 }
 function select(a, b = a, scroll) {
   cur = a; end = b;
@@ -685,9 +724,9 @@ function select(a, b = a, scroll) {
   if (scroll) { const t = tds.get(key(end)), g = $('grid'); if (t) {
     if (t.offsetTop < g.scrollTop + 26) g.scrollTop = t.offsetTop - 26; else if (t.offsetTop + 28 > g.scrollTop + g.clientHeight) g.scrollTop = t.offsetTop + 28 - g.clientHeight;
     if (t.offsetLeft < g.scrollLeft + 48) g.scrollLeft = t.offsetLeft - 48; else if (t.offsetLeft + t.offsetWidth > g.scrollLeft + g.clientWidth) g.scrollLeft = t.offsetLeft + t.offsetWidth - g.clientWidth; } }
-  const cell = sh().cells[key(cur)] || {};
+  poignee(); const cell = sh().cells[key(cur)] || {};
   $('where').textContent = key(cur); $('formula').value = cell.v || ''; $('format').value = cell.f || ''; $('calign').value = cell.al || '';
-  document.querySelector('[data-s=bold]').classList.toggle('on', !!cell.b);
+  for (const [n, on] of [['bold', cell.b], ['italic', cell.i], ['border', cell.bd], ['freeze', sh().fige], ['filter', sh().filtre], ['rules', sh().regles?.length]]) document.querySelector(`[data-s=${n}]`).classList.toggle('on', !!on);
   const s = vals.reduce((x, y) => x + y, 0), o = { maximumFractionDigits: 4 };
   $('stats').textContent = many && vals.length ? `Somme : ${fmt(s, o)}   Moyenne : ${fmt(s / vals.length, o)}   Nombres : ${vals.length}` : 'Tape une valeur, ou une formule comme =SOMME(A1:A5)';
 }
@@ -715,11 +754,11 @@ function commitCell() {
 }
 function setCell(v) { const k = key(cur); if (v !== (sh().cells[k]?.v || '')) mutate(() => put(k, { v: v.trim() ? v : '' })); refresh(); }
 const clampCell = (c, r) => ({ c: Math.max(0, Math.min(sh().cols - 1, c)), r: Math.max(1, Math.min(sh().rows, r)) });
-function move(dc, dr, extend) { const from = extend ? end : cur, p = clampCell(from.c + dc, from.r + dr); select(extend ? cur : p, p, true); }
+function move(dc, dr, extend) { const from = extend ? end : cur, p = clampCell(from.c + dc, from.r + dr); while (dr && cache(p.r) && p.r > 1 && p.r < sh().rows) p.r += Math.sign(dr); if (cache(p.r)) return; select(extend ? cur : p, p, true); }
 const cellAt = (e) => { const k = e.target.closest?.('td')?.dataset.k; return k && parseRef(k); };
 let dragging = false;
 $('grid').onmousedown = (e) => {
-  if (e.target.id === 'edit' || e.target.closest('.chart')) return; const p = cellAt(e); if (!p) return;
+  if (e.target.id === 'edit' || e.target.id === 'poignee' || e.target.closest('.chart')) return; const p = cellAt(e); if (!p) return;
   if (editing) { // pendant une formule, cliquer une case ajoute son nom
     const input = $('edit'); if (/^=.*[-+*/^&=<>(;:]$/.test(input.value)) { e.preventDefault(); input.value += key(p); input.oninput(); return; }
     commitCell();
@@ -734,6 +773,8 @@ $('grid').onkeydown = (e) => {
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? travel(redos, undos) : travel(undos, redos); }
   else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); travel(redos, undos); }
   else if (mod && e.key.toLowerCase() === 'b') { e.preventDefault(); sheetDo.bold(); }
+  else if (mod && e.key.toLowerCase() === 'i') { e.preventDefault(); sheetDo.italic(); }
+  else if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); sheetDo.fill(); }
   else if (mod && e.key.toLowerCase() === 'a') { e.preventDefault(); const [r, c] = used(); select({ c: 0, r: 1 }, { c: c - 1, r }); }
   else if (mod) return;
   else if (a) { e.preventDefault(); move(...a, e.shiftKey && e.key.startsWith('Arrow')); }
@@ -779,9 +820,11 @@ function auto(name) { // formule sur la sélection, ou sur les nombres juste au-
   if (sh().cells[key(at)]?.v) return toast(`La case ${key(at)} est déjà remplie.`);
   mutate(() => put(key(at), { v: `=${name}(${key(from)}:${key(to)})` })); cur = end = at; refresh(); $('grid').focus();
 }
-const sheetDo = { undo: () => travel(undos, redos), redo: () => travel(redos, undos), bold: () => styleSel({ b: sh().cells[key(cur)]?.b ? 0 : 1 }), nobg: () => styleSel({ bg: '' }), sum: () => auto('SOMME'), avg: () => auto('MOYENNE'),
-  help: () => alert('Une formule commence par = \n\n=A1+B1    additionner deux cases\n=SOMME(A1:A10)    tout additionner\n=MOYENNE(A1:A10)    faire la moyenne\n=MIN(A1:A10)  =MAX(A1:A10)\n=SI(A1>=10;"Réussi";"Raté")\n=NB.SI(A1:A10;">5")    compter\n=SOMME.SI(A1:A10;"Jeux";B1:B10)\n=ARRONDI(A1;2)  =AUJOURDHUI()\n=RECHERCHEV("Pong";A1:C10;2;FAUX)    chercher dans un tableau\n=\'Feuille 2\'!A1    lire une autre feuille\n\nPour recopier une formule : copie la case, sélectionne les autres, colle.') };
+const sheetDo = { undo: () => travel(undos, redos), redo: () => travel(redos, undos), bold: () => styleSel({ b: sh().cells[key(cur)]?.b ? 0 : 1 }), italic: () => styleSel({ i: sh().cells[key(cur)]?.i ? 0 : 1 }), border: () => styleSel({ bd: sh().cells[key(cur)]?.bd ? 0 : 1 }), fill: () => recopierSel(), rules: () => couleursAuto(), filter: () => choisirFiltre(),
+  freeze: () => { mutate(() => { if (sh().fige) delete sh().fige; else sh().fige = 1; }); startSheet(true); }, nobg: () => styleSel({ bg: '', co: '' }), sum: () => auto('SOMME'), avg: () => auto('MOYENNE'),
+  help: () => alert('Une formule commence par = \n\n=A1+B1    additionner deux cases\n=SOMME(A1:A10)    tout additionner\n=MOYENNE(A1:A10)    faire la moyenne\n=MIN(A1:A10)  =MAX(A1:A10)\n=SI(A1>=10;"Réussi";"Raté")\n=NB.SI(A1:A10;">5")    compter\n=SOMME.SI(A1:A10;"Jeux";B1:B10)\n=ARRONDI(A1;2)  =AUJOURDHUI()\n=RECHERCHEV("Pong";A1:C10;2;FAUX)    chercher dans un tableau\n=SOMMEPROD(A1:A5;B1:B5)/SOMME(B1:B5)    moyenne avec coefficients\n=MOYENNE.SI(A1:A10;"Maths";B1:B10)  =RANG(A1;A1:A10)\n=\'Feuille 2\'!A1    lire une autre feuille\n\nPour recopier une formule ou continuer une suite : tire le petit carré bleu au coin de la case.') };
 $('sbar').onclick = (e) => { const s = e.target.closest('button')?.dataset.s; if (s) { commitCell(); sheetDo[s](); } };
+$('cellco').onchange = () => styleSel({ co: $('cellco').value });
 $('cellbg').onchange = () => styleSel({ bg: $('cellbg').value });
 $('format').onchange = () => styleSel({ f: $('format').value });
 $('calign').onchange = () => styleSel({ al: $('calign').value });
@@ -843,7 +886,8 @@ function reshape(axis, d) {
     });
     const cells = {}; for (const [k, c] of Object.entries(s.cells)) { const p = parseRef(k); if (d < 0 && p[axis] === at) continue; p[axis] = move1(p[axis]); cells[key(p)] = c; } s.cells = cells;
     if (axis === 'c') { const w = {}; for (const [c, v] of Object.entries(s.widths)) if (d > 0 || +c !== at) w[move1(+c)] = v; s.widths = w; s.cols += d; } else s.rows += d;
-    s.charts = s.charts.filter((g) => { if (d < 0 && g.a[axis] === at && g.b[axis] === at) return false; if (d > 0 || g.a[axis] > at) g.a[axis] = move1(g.a[axis]); if (d > 0 ? g.b[axis] >= at : g.b[axis] >= at) g.b[axis] += d; return true; });
+    if (axis === 'c' && s.filtre) delete s.filtre;
+    const suit = (g) => { if (d < 0 && g.a[axis] === at && g.b[axis] === at) return false; if (d > 0 || g.a[axis] > at) g.a[axis] = move1(g.a[axis]); if (g.b[axis] >= at) g.b[axis] += d; return true; }; s.charts = s.charts.filter(suit); if (s.regles) s.regles = s.regles.filter(suit);
   });
   startSheet(true);
 }
@@ -944,18 +988,23 @@ function drawCharts() {
 
 /* ---------- Diaporama ---------- */
 let si = 0, sel = -1;
-function drawSlide(s, live) {
+const FORMES = { triangle: '50% 0,100% 100%,0 100%', rightArrow: '0 25%,50% 25%,50% 0,100% 50%,50% 100%,50% 75%,0 75%', star5: '50% 0,61.8% 38.2%,100% 38.2%,69.1% 61.8%,80.9% 100%,50% 76.4%,19.1% 100%,30.9% 61.8%,0 38.2%,38.2% 38.2%', diamond: '50% 0,100% 50%,50% 100%,0 50%', hexagon: '25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%', wedgeRectCallout: '0 0,100% 0,100% 88%,42% 88%,29% 100%,17% 88%,0 88%' };
+function drawSlide(s, live, vus = Infinity) { // vus : combien d'éléments « au clic » sont déjà arrivés
+  let clic = 0;
   const d = el('div', { className: 'slide' }); d.style.background = s.bg;
   s.els.forEach((o, i) => {
     const e = el('div', { className: 'el' });
     e.style.cssText = `left:${o.x}px;top:${o.y}px;width:${o.w}px;${o.type !== 'text' ? '' : 'min-'}height:${o.h}px`;
+    if (o.rot) e.style.rotate = `${o.rot}deg`; if (o.anim) { if (live) e.classList.add('auclic'); if (++clic > vus) return; if (clic === vus) e.classList.add('arrive'); }
     if (o.type === 'image') e.append(el('img', { src: o.src, alt: '' }));
-    else if (o.type === 'shape') { e.style.background = o.color; e.style.borderRadius = o.shape === 'ellipse' ? '50%' : '0'; }
-    else { e.textContent = o.text; e.style.fontSize = `${o.size}px`; e.style.fontWeight = o.bold ? '700' : '400'; e.style.color = o.color; e.style.textAlign = o.align; }
+    else if (o.type === 'shape') { const f = el('i', { className: 'forme' }); f.style.background = o.color; if (FORMES[o.shape]) f.style.clipPath = `polygon(${FORMES[o.shape]})`; else f.style.borderRadius = o.shape === 'ellipse' ? '50%' : o.shape === 'roundRect' ? `${Math.min(o.w, o.h) / 6}px` : '0'; e.append(f); }
+    else { if (o.puces) e.append(...o.text.split('\n').map((l) => el('span', { className: l ? 'puce1' : '', textContent: l || '\n' }))); else e.textContent = o.text; e.style.fontFamily = o.font ? `"${o.font}"` : ''; e.style.fontStyle = o.i ? 'italic' : ''; e.style.textDecoration = o.u ? 'underline' : ''; e.style.fontSize = `${o.size}px`; e.style.fontWeight = o.bold ? '700' : '400'; e.style.color = o.color; e.style.textAlign = o.align; }
     if (live) grab(e, o, i); d.append(e);
   });
+  if (doc.data.nums) { const n = el('div', { className: 'numero', textContent: doc.data.slides.indexOf(s) + 1 }); n.style.color = encreDe(s); d.append(n); }
   return d;
 }
+const encreDe = (s) => s.els.find((o) => o.type === 'text')?.color || '#14202b';
 const slide = () => doc.data.slides[si];
 let scale = 1;
 function startSlides() { si = 0; sel = -1; drawAll(); }
@@ -971,12 +1020,13 @@ function drawThumbs() {
   $('thumbs').scrollTop = top;
 }
 function mark() {
-  $('sbg').value = slide().bg; const o = slide().els[sel];
-  document.querySelectorAll('#stage .el').forEach((e, i) => { e.classList.toggle('on', i === sel); e.querySelector('.size')?.remove(); if (i === sel) e.append(sizer(e, slide().els[i])); });
+  $('sbg').value = slide().bg; $('trans').value = doc.data.trans || ''; $('notes').value = slide().notes || ''; document.querySelector('[data-d=nums]').classList.toggle('on', !!doc.data.nums); const o = slide().els[sel];
+  document.querySelectorAll('#stage .el').forEach((e, i) => { e.classList.toggle('on', i === sel); e.querySelector('.size')?.remove(); if (i === sel && !e.classList.contains('editing')) e.append(sizer(e, slide().els[i])); });
   $('elbar').hidden = !o; if (!o) return;
-  const show = { image: /front|behind|delel/, shape: /front|behind|delel|scolor/, text: /./ }[o.type];
+  const show = { image: /front|behind|delel|anim|tourne|double/, shape: /front|behind|delel|scolor|anim|tourne|double/, text: /./ }[o.type];
   for (const b of $('elbar').children) b.hidden = !show.test(b.dataset.d || b.id || b.firstElementChild?.id || '');
-  if (o.type !== 'image') $('scolor').value = o.color; if (o.type === 'text') $('salign').value = o.align;
+  if (o.type !== 'image') $('scolor').value = o.color; if (o.type === 'text') { $('salign').value = o.align; $('sfont').value = o.font || 'Arial'; }
+  for (const [d, on] of [['bold', o.bold], ['ital', o.i], ['soul', o.u], ['puces', o.puces], ['anim', o.anim]]) document.querySelector(`#elbar [data-d=${d}]`).classList.toggle('on', !!on);
 }
 function follow(e, onMove, done) {
   const x = e.clientX, y = e.clientY; let moved = false;
@@ -989,14 +1039,15 @@ function sizer(e, o) {
   h.onpointerdown = (v) => { v.preventDefault(); v.stopPropagation(); const { w, h: hh } = o; follow(v, (dx, dy) => { o.w = Math.max(40, w + dx); o.h = Math.max(30, hh + dy); e.style.width = `${o.w}px`; e.style[o.type !== 'text' ? 'height' : 'minHeight'] = `${o.h}px`; }); };
   return h;
 }
+const colle = (v, w, tout) => (Math.abs(v + w / 2 - tout / 2) < 8 ? Math.round((tout - w) / 2) : v); // s'aligne au centre
 function grab(e, o, i) {
   e.onpointerdown = (v) => {
     if (e.classList.contains('editing')) return; v.preventDefault(); document.activeElement?.blur(); sel = i; mark();
-    const { x, y } = o; follow(v, (dx, dy) => { o.x = x + dx; o.y = y + dy; e.style.left = `${o.x}px`; e.style.top = `${o.y}px`; });
+    const { x, y } = o; follow(v, (dx, dy) => { o.x = colle(x + dx, o.w, 1280); o.y = colle(y + dy, o.h, 720); e.style.left = `${o.x}px`; e.style.top = `${o.y}px`; });
   };
   e.ondblclick = () => {
     if (o.type !== 'text' || e.classList.contains('editing')) return;
-    e.querySelector('.size')?.remove(); e.classList.add('editing'); e.contentEditable = 'plaintext-only'; e.focus(); getSelection().selectAllChildren(e);
+    e.querySelector('.size')?.remove(); e.textContent = o.text; e.classList.add('editing'); e.contentEditable = 'plaintext-only'; e.focus(); getSelection().selectAllChildren(e);
     const before = JSON.stringify(doc.data);
     e.oninput = () => { o.text = e.innerText.replace(/\n$/, ''); changed(); };
     e.onblur = () => { e.onblur = null; if (JSON.stringify(doc.data) !== before) { undos.push(before); redos = []; } drawAll(); };
@@ -1005,7 +1056,7 @@ function grab(e, o, i) {
 $('stage').onpointerdown = (e) => { if (e.target.closest('.el')) return; document.activeElement?.blur(); sel = -1; mark(); };
 const slideMut = (fn) => { mutate(fn); drawAll(); };
 const elMut = (fn) => { const o = slide().els[sel]; if (o) slideMut(() => fn(o)); };
-const shapeAdd = (shape) => slideMut(() => { sel = slide().els.push({ type: 'shape', shape, x: 490, y: 210, w: 300, h: 300, color: '#ffb454' }) - 1; });
+const shapeAdd = (shape) => slideMut(() => { sel = slide().els.push({ type: 'shape', shape: shape === 'ligne' ? 'rect' : shape, x: shape === 'ligne' ? 340 : 490, y: shape === 'ligne' ? 357 : 210, w: shape === 'ligne' ? 600 : 300, h: shape === 'ligne' ? 6 : 300, color: '#ffb454' }) - 1; });
 const THEMES = [['#ffffff', '#14202b', '#14202b'], ['#14202b', '#ffb454', '#f6efe6'], ['#1d3b2c', '#cfe8a9', '#f1f5ea'], ['#f3e6cf', '#8a3b1e', '#3b2a20'], ['#3a1836', '#ffc2dd', '#fbeef5']];
 $('theme').onchange = () => { const [bg, big, small] = THEMES[$('theme').value]; $('theme').value = ''; slideMut(() => { for (const s of doc.data.slides) { s.bg = bg; for (const o of s.els) if (o.type === 'text') o.color = o.bold ? big : small; } }); };
 const slidesDo = {
@@ -1021,25 +1072,40 @@ const slidesDo = {
   rect: () => shapeAdd('rect'), ellipse: () => shapeAdd('ellipse'),
   front: () => slideMut(() => { const [o] = slide().els.splice(sel, 1); sel = slide().els.push(o) - 1; }), behind: () => slideMut(() => { const [o] = slide().els.splice(sel, 1); slide().els.unshift(o); sel = 0; }),
   smaller: () => elMut((o) => { o.size = Math.max(12, o.size - 4); }), bigger: () => elMut((o) => { o.size = Math.min(200, o.size + 4); }), bold: () => elMut((o) => { o.bold = !o.bold; }),
+  ital: () => bascule('i'), soul: () => bascule('u'), puces: () => bascule('puces'), anim: () => bascule('anim'), tourne: () => elMut((o) => { o.rot = ((o.rot || 0) + 15) % 360; if (!o.rot) delete o.rot; }),
+  double: () => { const o = slide().els[sel]; if (o) slideMut(() => { sel = slide().els.push({ ...o, x: o.x + 30, y: o.y + 30 }) - 1; }); }, nums: () => slideMut(() => { if (doc.data.nums) delete doc.data.nums; else doc.data.nums = 1; }),
   delel: () => slideMut(() => { slide().els.splice(sel, 1); sel = -1; }),
 };
+const bascule = (k) => elMut((o) => { if (o[k]) delete o[k]; else o[k] = 1; });
 $('dbar').onclick = (e) => { const d = e.target.closest('button')?.dataset.d; if (d) slidesDo[d](); };
 $('sbg').onchange = () => slideMut(() => { slide().bg = $('sbg').value; });
 $('scolor').onchange = () => elMut((o) => { o.color = $('scolor').value; });
 $('salign').onchange = () => elMut((o) => { o.align = $('salign').value; });
 addEventListener('keydown', (e) => {
-  if (doc?.kind !== 'diapo' || !$('show').hidden || /INPUT|SELECT/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+  if (doc?.kind !== 'diapo' || !$('show').hidden || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+  const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), fl = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, -1], arrowdown: [0, 1] }[k];
+  if (mod && k === 'd' && sel >= 0) { e.preventDefault(); slidesDo.double(); }
+  if (mod && k === 'c' && sel >= 0) elClip = structuredClone(slide().els[sel]); if (mod && k === 'v' && elClip) { e.preventDefault(); slideMut(() => { sel = slide().els.push(structuredClone(elClip)) - 1; }); }
+  if (fl && sel >= 0 && !mod) { e.preventDefault(); const n = e.shiftKey ? 30 : 5; elMut((o) => { o.x += fl[0] * n; o.y += fl[1] * n; }); }
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { e.preventDefault(); slidesDo.delel(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); slidesDo[e.shiftKey ? 'redo' : 'undo'](); }
 });
 addEventListener('resize', () => { if (doc?.kind === 'diapo') $('show').hidden ? drawAll() : drawShow(); });
-function drawShow() { const s = drawSlide(slide()), k = Math.min(innerWidth / 1280, innerHeight / 720); s.style.cssText += `;transform:scale(${k});left:${(innerWidth - 1280 * k) / 2}px;top:${(innerHeight - 720 * k) / 2}px`; $('show').replaceChildren(s); }
-$('present').onclick = async () => { $('show').hidden = false; drawShow(); $('show').focus(); try { await $('show').requestFullscreen(); if ($('show').hidden) document.exitFullscreen(); } catch { /* sans plein écran, ça marche quand même */ } };
+let vus = 0, voirNotes = false, debutShow = 0, elClip = null;
+const clics = () => slide().els.filter((o) => o.anim).length;
+function drawShow(sens = 0) { // sens : 1 en avançant vers une autre diapo, pour la transition
+  const s = drawSlide(slide(), false, vus), k = Math.min(innerWidth / 1280, innerHeight / 720), vieux = $('show').querySelector('.slide'), t = sens && vieux && !matchMedia('(prefers-reduced-motion: reduce)').matches && doc.data.trans;
+  s.style.cssText += `;transform:scale(${k});left:${(innerWidth - 1280 * k) / 2}px;top:${(innerHeight - 720 * k) / 2}px`; $('show').replaceChildren(...(t ? [vieux] : []), s);
+  if (t) s.animate(t === 'fade' ? { opacity: [0, 1] } : { translate: [t === 'up' ? '0 100vh' : '100vw 0', '0 0'] }, { duration: 450, easing: 'ease-out' }).finished.then(() => vieux.remove()).catch(() => {});
+  if (!sens && vus) s.querySelector('.arrive')?.animate({ opacity: [0, 1] }, 300);
+  if (voirNotes) { const m = Math.floor((Date.now() - debutShow) / 60000), sec = Math.floor((Date.now() - debutShow) / 1000) % 60; $('show').append(el('div', { className: 'vuenotes' }, el('b', { textContent: `Diapo ${si + 1} sur ${doc.data.slides.length}, ${m}:${String(sec).padStart(2, '0')}` }), slide().notes || 'Pas de notes pour cette diapo.')); }
+}
+$('present').onclick = async () => { vus = 0; voirNotes = false; debutShow = Date.now(); $('show').hidden = false; $('show').replaceChildren(); drawShow(); $('show').focus(); try { await $('show').requestFullscreen(); if ($('show').hidden) document.exitFullscreen(); } catch { /* sans plein écran, ça marche quand même */ } };
 function endShow() { if ($('show').hidden) return; $('show').hidden = true; if (document.fullscreenElement) document.exitFullscreen(); drawAll(); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) endShow(); });
-const step = (d) => { const n = si + d; if (n >= doc.data.slides.length) return endShow(); si = Math.max(0, n); sel = -1; drawShow(); };
+const step = (d) => { if (d > 0 && vus < clics()) { vus++; return drawShow(); } const n = si + d; if (n >= doc.data.slides.length) return endShow(); if (n < 0) return; si = n; sel = -1; vus = d > 0 ? 0 : clics(); drawShow(d > 0 ? 1 : 0); };
 $('show').onclick = () => step(1);
-$('show').onkeydown = (e) => { if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) step(-1); else if (e.key === 'Escape') endShow(); };
+$('show').onkeydown = (e) => { if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) step(-1); else if (e.key.toLowerCase() === 'n') { voirNotes = !voirNotes; drawShow(); } else if (e.key === 'Escape') endShow(); };
 
 /* ---------- Fichiers .zip (docx, xlsx et pptx en sont) ---------- */
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -1078,14 +1144,14 @@ const pic = (ns, id, rid, cx, cy, x = 0, y = 0) => `<${ns}:pic${ns === 'pic' ? '
 /* ---------- Word ---------- */
 function writeDocx() {
   const page = $('page'), files = {}, rel = [['rId1', 'styles', 'styles.xml'], ['rId2', 'numbering', 'numbering.xml']]; let pics = 0, orders = 0;
-  const BLOCK = /^(P|DIV|H[1-6]|UL|OL|LI|TABLE|TBODY|TR|TD|TH|BLOCKQUOTE|PRE|SECTION|ARTICLE)$/;
+  const BLOCK = /^(P|DIV|H[1-6]|UL|OL|LI|TABLE|TBODY|TR|TD|TH|BLOCKQUOTE|PRE|SECTION|ARTICLE|HR)$/;
   const decorated = (n, d) => { for (let e = n.parentElement; e && e !== page; e = e.parentElement) if (getComputedStyle(e).textDecorationLine.includes(d)) return true; return false; };
   const glow = (n) => { for (let e = n.parentElement; e && e !== page; e = e.parentElement) { const b = getComputedStyle(e).backgroundColor; if (!/, 0\)$/.test(b)) return `<w:shd w:val="clear" w:color="auto" w:fill="${hex(b)}"/>`; } return ''; };
   const run = (n) => {
     if (n.nodeType === 3) {
       const t = n.data.replace(/[ \t\r\n]+/g, ' '); if (!t) return '';
-      const s = getComputedStyle(n.parentElement), color = hex(s.color), font = s.fontFamily.split(',')[0].replace(/["']/g, '');
-      return `<w:r><w:rPr><w:rFonts w:ascii="${xe(font)}" w:hAnsi="${xe(font)}" w:cs="${xe(font)}"/>${s.fontWeight >= 600 ? '<w:b/>' : '<w:b w:val="0"/>'}${s.fontStyle === 'italic' ? '<w:i/>' : ''}${decorated(n, 'line-through') ? '<w:strike/>' : ''}<w:color w:val="${color}"/><w:sz w:val="${Math.round(parseFloat(s.fontSize) * 1.5)}"/>${decorated(n, 'underline') ? '<w:u w:val="single"/>' : ''}${glow(n)}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
+      const haut = n.parentElement.closest('sup, sub'), s = getComputedStyle(n.parentElement), taille = getComputedStyle(haut && haut.contains(n.parentElement) ? haut.parentElement : n.parentElement).fontSize, color = hex(s.color), font = s.fontFamily.split(',')[0].replace(/["']/g, '');
+      return `<w:r><w:rPr><w:rFonts w:ascii="${xe(font)}" w:hAnsi="${xe(font)}" w:cs="${xe(font)}"/>${s.fontWeight >= 600 ? '<w:b/>' : '<w:b w:val="0"/>'}${s.fontStyle === 'italic' ? '<w:i/>' : ''}${decorated(n, 'line-through') ? '<w:strike/>' : ''}<w:color w:val="${color}"/><w:sz w:val="${Math.round(parseFloat(taille) * 1.5)}"/>${decorated(n, 'underline') ? '<w:u w:val="single"/>' : ''}${glow(n)}${haut ? `<w:vertAlign w:val="${haut.tagName === 'SUP' ? 'superscript' : 'subscript'}"/>` : ''}</w:rPr><w:t xml:space="preserve">${xe(t)}</w:t></w:r>`;
     }
     if (n.nodeName === 'BR') return n.nextSibling || (n.previousSibling && n.parentElement !== n.closest?.('p')) ? '<w:r><w:br/></w:r>' : '';
     if (n.nodeName === 'IMG') {
@@ -1099,14 +1165,16 @@ function writeDocx() {
   };
   const para = (nodes, holder, num) => {
     const h = /^H([1-3])$/.exec(holder.tagName), al = { center: 'center', right: 'right', end: 'right', justify: 'both' }[getComputedStyle(holder).textAlign];
-    return `<w:p><w:pPr>${h ? `<w:pStyle w:val="Heading${h[1]}"/>` : ''}${num ? `<w:numPr><w:ilvl w:val="${Math.min(num.level, 8)}"/><w:numId w:val="${num.id}"/></w:numPr>` : ''}${al ? `<w:jc w:val="${al}"/>` : ''}</w:pPr>${nodes.map(run).join('')}</w:p>`;
+    return `<w:p><w:pPr>${h ? `<w:pStyle w:val="Heading${h[1]}"/>` : ''}${num ? `<w:numPr><w:ilvl w:val="${Math.min(num.level, 8)}"/><w:numId w:val="${num.id}"/></w:numPr>` : ''}${interligne(holder)}${al ? `<w:jc w:val="${al}"/>` : ''}</w:pPr>${nodes.map(run).join('')}</w:p>`;
   };
+  const interligne = (n) => { const l = parseFloat(n.style.lineHeight), m = parseFloat(n.style.marginLeft); return `${l ? `<w:spacing w:line="${Math.round(l * 200)}" w:lineRule="auto"/>` : ''}${m ? `<w:ind w:left="${Math.round(m * 15)}"/>` : ''}`; };
   const blocks = (parent, num) => { // regroupe le texte libre en paragraphes
     let out = '', loose = []; const end = () => { if (loose.some((n) => n.nodeType !== 3 || n.data.trim())) { out += para(loose, parent, num); num = num && { ...num, used: true }; } loose = []; };
     for (const n of parent.childNodes) { if (n.nodeType === 1 && BLOCK.test(n.tagName)) { end(); out += block(n, num); } else if (n.nodeType !== 8) loose.push(n); }
     end(); return out;
   };
   const block = (n, num) => {
+    if (n.tagName === 'HR') return '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="888888"/></w:pBdr></w:pPr></w:p>';
     if (n.className === 'pagebreak') return '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
     if (n.tagName === 'UL' || n.tagName === 'OL') { const id = n.tagName === 'UL' ? 1 : 2 + orders++; return [...n.children].map((li) => /^[UO]L$/.test(li.tagName) ? block(li, { id, level: num ? num.level + 1 : 0 }) : blocks(li, { id, level: num ? num.level + 1 : 0 }) || para([], li, { id, level: num ? num.level + 1 : 0 })).join(''); }
     if (n.tagName === 'TABLE') { const cols = Math.max(1, ...[...n.rows].map((r) => r.cells.length)), w = Math.floor(9070 / cols);
@@ -1116,9 +1184,12 @@ function writeDocx() {
   };
   const body = blocks(page), style = (id, name, size, before) => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="${before}" w:after="120"/><w:outlineLvl w:val="${id.slice(-1) - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`;
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"', lvls = (f, t) => Array.from({ length: 9 }, (_, i) => `<w:lvl w:ilvl="${i}"><w:start w:val="1"/><w:numFmt w:val="${f}"/><w:lvlText w:val="${t(i)}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${720 * (i + 1)}" w:hanging="360"/></w:pPr></w:lvl>`).join('');
+  const pg = doc.data.page || {}, cm = Math.round(marge() * 567), bouts = [];
+  for (const [quoi, nom, texte] of [['header', 'entete', pg.entete], ['footer', 'pied', pg.numeros]]) if (texte) { rel.push([nom, quoi, `${quoi}1.xml`]); bouts.push([`word/${quoi}1.xml`, `wordprocessingml.${quoi}`]);
+    files[`word/${quoi}1.xml`] = `${X}<w:${quoi === 'header' ? 'hdr' : 'ftr'} ${W}><w:p><w:pPr><w:jc w:val="${quoi === 'header' ? 'right' : 'center'}"/></w:pPr>${quoi === 'header' ? `<w:r><w:t xml:space="preserve">${xe(texte)}</w:t></w:r>` : '<w:fldSimple w:instr=" PAGE "><w:r><w:t>1</w:t></w:r></w:fldSimple>'}</w:p></w:${quoi === 'header' ? 'hdr' : 'ftr'}>`; }
   const nums = Array.from({ length: orders }, (_, i) => i + 2);
-  return zip({ '[Content_Types].xml': types([['word/document.xml', 'wordprocessingml.document.main'], ['word/styles.xml', 'wordprocessingml.styles'], ['word/numbering.xml', 'wordprocessingml.numbering']]), '_rels/.rels': rels([['rId1', 'officeDocument', 'word/document.xml']]), 'word/_rels/document.xml.rels': rels(rel),
-    'word/document.xml': `${X}<w:document ${W} xmlns:r="${OD}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><w:body>${body || '<w:p/>'}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1417" w:right="1417" w:bottom="1417" w:left="1417" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+  return zip({ '[Content_Types].xml': types([['word/document.xml', 'wordprocessingml.document.main'], ['word/styles.xml', 'wordprocessingml.styles'], ['word/numbering.xml', 'wordprocessingml.numbering'], ...bouts]), '_rels/.rels': rels([['rId1', 'officeDocument', 'word/document.xml']]), 'word/_rels/document.xml.rels': rels(rel),
+    'word/document.xml': `${X}<w:document ${W} xmlns:r="${OD}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><w:body>${body || '<w:p/>'}<w:sectPr>${pg.entete ? '<w:headerReference w:type="default" r:id="entete"/>' : ''}${pg.numeros ? '<w:footerReference w:type="default" r:id="pied"/>' : ''}${pg.paysage ? '<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>' : '<w:pgSz w:w="11906" w:h="16838"/>'}<w:pgMar w:top="${cm}" w:right="${cm}" w:bottom="${cm}" w:left="${cm}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>`,
     'word/styles.xml': `${X}<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/><w:lang w:val="fr-FR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${style('Heading1', 'heading 1', 48, 0)}${style('Heading2', 'heading 2', 34, 280)}${style('Heading3', 'heading 3', 26, 240)}</w:styles>`,
     'word/numbering.xml': `${X}<w:numbering ${W}><w:abstractNum w:abstractNumId="0">${lvls('bullet', () => '•')}</w:abstractNum><w:abstractNum w:abstractNumId="1">${lvls('decimal', (i) => `%${i + 1}.`)}</w:abstractNum><w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num>${nums.map((n) => `<w:num w:numId="${n}"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="1"/></w:lvlOverride></w:num>`).join('')}</w:numbering>`, ...files });
 }
@@ -1141,7 +1212,7 @@ async function readDocx(buffer) {
       const pr = kid(r, 'rPr'), s = el('span'), get = (n) => kid(pr, n);
       if (get('b')) s.style.fontWeight = on(get('b')) ? 'bold' : 'normal'; if (on(get('i'))) s.style.fontStyle = 'italic';
       const deco = [on(get('u')) && 'underline', on(get('strike')) && 'line-through'].filter(Boolean).join(' '); if (deco) s.style.textDecoration = deco;
-      const c = val(get('color')); if (/^[0-9a-f]{6}$/i.test(c || '')) s.style.color = `#${c}`; const z = Number(val(get('sz'))); if (z) s.style.fontSize = `${z / 2}pt`;
+      const c = val(get('color')); if (/^[0-9a-f]{6}$/i.test(c || '')) s.style.color = `#${c}`; const haut = { superscript: 'sup', subscript: 'sub' }[val(get('vertAlign'))], z = Number(val(get('sz'))); if (z && !haut) s.style.fontSize = `${z / 2}pt`;
       const shd = get('shd')?.getAttribute('w:fill'), pen = PEN[val(get('highlight'))] || (/^[0-9a-f]{6}$/i.test(shd || '') && shd.toUpperCase() !== 'FFFFFF' ? `#${shd}` : ''); if (pen) s.style.backgroundColor = pen;
       const f = get('rFonts')?.getAttribute('w:ascii'); if (f) s.style.fontFamily = `"${f.replace(/["\\]/g, '')}"`;
       for (const t of r.children) {
@@ -1149,7 +1220,7 @@ async function readDocx(buffer) {
         else if (t.localName === 'drawing') { const target = relx[t.getElementsByTagName('a:blip')[0]?.getAttribute('r:embed')], name = target && (target[0] === '/' ? target.slice(1) : `word/${target}`), type = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', gif: 'gif' }[target?.split('.').pop().toLowerCase()];
           if (type && files[name]) { const img = el('img', { src: await toDataURL(new Blob([await files[name]()], { type: `image/${type}` })) }), e = t.getElementsByTagName('wp:extent')[0]; if (e) img.width = Math.round(e.getAttribute('cx') / 9525); s.append(img); } }
       }
-      if (s.childNodes.length) out.append(s);
+      if (s.childNodes.length) out.append(haut ? el(haut, {}, s) : s);
     }
   }
   async function convert(body, out) {
@@ -1166,22 +1237,29 @@ async function readDocx(buffer) {
         p = el('li'); lists[lvl].node.append(p);
       } else { lists = []; p = el(h ? `h${h}` : 'p'); out.append(p); }
       const al = { center: 'center', right: 'right', end: 'right', both: 'justify' }[val(kid(pr, 'jc'))]; if (al) p.style.textAlign = al;
+      const esp = kid(pr, 'spacing'), li = Number(esp?.getAttribute('w:line')), ind = Number(kid(pr, 'ind')?.getAttribute('w:left')); if (li && li !== 300 && (esp.getAttribute('w:lineRule') || 'auto') === 'auto') p.style.lineHeight = String(+(li / 200).toFixed(2)); if (ind > 0 && p.tagName !== 'LI') p.style.marginLeft = `${Math.round(ind / 15)}px`;
+      if (kid(kid(pr, 'pBdr'), 'bottom') && !n.textContent.trim()) { p.replaceWith(el('hr')); continue; }
       await runs(n, p); if (breaks.has(n)) { const b = el('div', { className: 'pagebreak' }); b.setAttribute('contenteditable', 'false'); if (p.childNodes.length) p.after(b); else p.replaceWith(b); } else if (!p.childNodes.length) p.append(el('br'));
     }
   }
-  const out = el('div'); await convert(kid(x.documentElement, 'body'), out); return out.innerHTML;
+  const out = el('div'); await convert(kid(x.documentElement, 'body'), out);
+  const sect = kid(kid(x.documentElement, 'body'), 'sectPr'), bout = async (n) => { const e = [...(sect?.children || [])].find((c) => c.localName === n && (c.getAttribute('w:type') || 'default') === 'default'), t = e && relx[e.getAttribute('r:id')]; return t ? readXml(files, `word/${t}`) : null; }, mg = Number(kid(sect, 'pgMar')?.getAttribute('w:left')) / 567, page = {};
+  if (kid(sect, 'pgSz')?.getAttribute('w:orient') === 'landscape') page.paysage = true; if (mg && mg < 1.9) page.marges = 'etroites'; if (mg > 2.9) page.marges = 'larges';
+  const tete = (await bout('headerReference'))?.documentElement.textContent.trim(), pied = await bout('footerReference'); if (tete) page.entete = tete.slice(0, 120); if (pied && /PAGE/.test(new XMLSerializer().serializeToString(pied))) page.numeros = true;
+  return { html: out.innerHTML, ...(Object.keys(page).length && { page }) };
 }
 
 /* ---------- Excel ---------- */
 function writeXlsx() {
-  const back = doc.data.at, files = {}, ctypes = [], styles = [''], fills = []; let charts = 0; const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
-  const fmts = { dec: 4, eur: 164, pct: 10, date: 14 };
+  const back = doc.data.at, files = {}, ctypes = [], styles = [''], fills = [], fonts = ['||'], dxfs = []; let charts = 0; const S = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
+  const fmts = { dec: 4, mil: 3, eur: 164, pct: 10, date: 14 };
   const sheets = doc.data.sheets.map((sheet, no) => {
   doc.data.at = no; recalc(); const { cells, widths, cols } = sheet, rows = {};
   for (const [k, c] of Object.entries(cells)) {
     const p = parseRef(k), raw = c.v || '', isF = raw[0] === '=' && raw.length > 1, v = valueOf(k), f = c.f || (typeof v === 'number' && formatOf(k)) || '';
     if (c.bg && !fills.includes(c.bg)) fills.push(c.bg);
-    const st = `<xf numFmtId="${fmts[f] || 0}" fontId="${c.b ? 1 : 0}" fillId="${c.bg ? fills.indexOf(c.bg) + 2 : 0}" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1"${c.al ? ` applyAlignment="1"><alignment horizontal="${c.al}"/></xf>` : '/>'}`;
+    const police = `${c.b || ''}|${c.i || ''}|${c.co || ''}`; if (!fonts.includes(police)) fonts.push(police);
+    const st = `<xf numFmtId="${fmts[f] || 0}" fontId="${fonts.indexOf(police)}" fillId="${c.bg ? fills.indexOf(c.bg) + 2 : 0}" borderId="${c.bd ? 1 : 0}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${c.al ? ` applyAlignment="1"><alignment horizontal="${c.al}"/></xf>` : '/>'}`;
     let s = styles.indexOf(st); if (s < 0) s = styles.push(st) - 1;
     let formula = ''; if (isF) { if (v !== '#ERREUR!') try { formula = `<f>${xe(translate(raw.slice(1), true))}</f>`; } catch { /* formule invalide : exportée en texte */ } }
     const val = isF && !formula ? raw : v, attr = `r="${k}" s="${s}"`;
@@ -1198,13 +1276,13 @@ function writeXlsx() {
       return `<xdr:oneCellAnchor><xdr:from><xdr:col>${c}</xdr:col><xdr:colOff>0</xdr:colOff><xdr:row>${Math.max(0, Math.round((g.y - 26) / 26))}</xdr:row><xdr:rowOff>0</xdr:rowOff></xdr:from><xdr:ext cx="${460 * 9525}" cy="${280 * 9525}"/><xdr:graphicFrame macro=""><xdr:nvGraphicFramePr><xdr:cNvPr id="${n + 2}" name="Graphique ${n + 1}"/><xdr:cNvGraphicFramePr/></xdr:nvGraphicFramePr><xdr:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/></xdr:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/chart"><c:chart xmlns:c="http://schemas.openxmlformats.org/drawingml/2006/chart" r:id="rId${n + 1}"/></a:graphicData></a:graphic></xdr:graphicFrame><xdr:clientData/></xdr:oneCellAnchor>`; }).join('');
     files[`xl/drawings/drawing${d}.xml`] = `${X}<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${OD}">${anchors}</xdr:wsDr>`; files[`xl/drawings/_rels/drawing${d}.xml.rels`] = rels(dr);
   }
-  files[`xl/worksheets/sheet${no + 1}.xml`] = `${X}<worksheet ${S} xmlns:r="${OD}"><sheetFormatPr defaultColWidth="14.3" defaultRowHeight="19.5" customHeight="1"/>${colx ? `<cols>${colx}</cols>` : ''}<sheetData>${Object.keys(rows).map(Number).sort((a, b) => a - b).map((r) => `<row r="${r}">${rows[r].sort((a, b) => a[0] - b[0]).map((c) => c[1]).join('')}</row>`).join('')}</sheetData>${draw}</worksheet>`;
+  files[`xl/worksheets/sheet${no + 1}.xml`] = `${X}<worksheet ${S} xmlns:r="${OD}">${sheet.fige ? '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' : ''}<sheetFormatPr defaultColWidth="14.3" defaultRowHeight="19.5" customHeight="1"/>${colx ? `<cols>${colx}</cols>` : ''}<sheetData>${Object.keys(rows).map(Number).sort((a, b) => a - b).map((r) => `<row r="${r}">${rows[r].sort((a, b) => a[0] - b[0]).map((c) => c[1]).join('')}</row>`).join('')}</sheetData>${(sheet.regles || []).map((g, n) => { const id = dxfs.push(g.bg) - 1, a = key(g.a), w = literal(g.v).v, f = typeof w === 'number' ? w : `"${xe(String(g.v).replace(/"/g, '""'))}"`; return `<conditionalFormatting sqref="${a}:${key(g.b)}">${g.op === '~' ? `<cfRule type="containsText" dxfId="${id}" priority="${n + 1}" operator="containsText" text="${xe(g.v)}"><formula>NOT(ISERROR(SEARCH(${f},${a})))</formula></cfRule>` : `<cfRule type="cellIs" dxfId="${id}" priority="${n + 1}" operator="${{ '>': 'greaterThan', '<': 'lessThan', '=': 'equal' }[g.op]}"><formula>${f}</formula></cfRule>`}</conditionalFormatting>`; }).join('')}${draw}</worksheet>`;
   ctypes.push([`xl/worksheets/sheet${no + 1}.xml`, 'spreadsheetml.worksheet']); return sheet.name;
   });
   doc.data.at = back; recalc();
   return zip({ '[Content_Types].xml': types([['xl/workbook.xml', 'spreadsheetml.sheet.main'], ['xl/styles.xml', 'spreadsheetml.styles'], ...ctypes]), '_rels/.rels': rels([['rId1', 'officeDocument', 'xl/workbook.xml']]), 'xl/_rels/workbook.xml.rels': rels([...sheets.map((_, i) => [`rId${i + 1}`, 'worksheet', `worksheets/sheet${i + 1}.xml`]), ['styles', 'styles', 'styles.xml']]),
-    'xl/workbook.xml': `${X}<workbook ${S} xmlns:r="${OD}"><sheets>${sheets.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`, ...files,
-    'xl/styles.xml': `${X}<styleSheet ${S}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="${fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map((f) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${f.slice(1).toUpperCase()}"/></patternFill></fill>`).join('')}</fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styles.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${styles.slice(1).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>` });
+    'xl/workbook.xml': `${X}<workbook ${S} xmlns:r="${OD}"><bookViews><workbookView/></bookViews><sheets>${sheets.map((n, i) => `<sheet name="${xe(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="0" fullCalcOnLoad="1"/></workbook>`, ...files,
+    'xl/styles.xml': `${X}<styleSheet ${S}><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00\\ &quot;€&quot;"/></numFmts><fonts count="${fonts.length}">${fonts.map((f) => { const [b, it, co] = f.split('|'); return `<font>${b ? '<b/>' : ''}${it ? '<i/>' : ''}<sz val="11"/>${co ? `<color rgb="FF${co.slice(1).toUpperCase()}"/>` : ''}<name val="Arial"/></font>`; }).join('')}</fonts><fills count="${fills.length + 2}"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>${fills.map((f) => `<fill><patternFill patternType="solid"><fgColor rgb="FF${f.slice(1).toUpperCase()}"/></patternFill></fill>`).join('')}</fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border>${['left', 'right', 'top', 'bottom'].map((n) => `<${n} style="thin"><color rgb="FF333333"/></${n}>`).join('')}<diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${styles.length}"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>${styles.slice(1).join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles><dxfs count="${dxfs.length}">${dxfs.map((f) => `<dxf><fill><patternFill><bgColor rgb="FF${f.slice(1).toUpperCase()}"/></patternFill></fill></dxf>`).join('')}</dxfs></styleSheet>` });
 }
 function chartXml(g, name) {
   const d = chartData(g), last = d.rows - 1, abs = (r, c) => d.ref(r, c).replace(/([A-Z]+)(\d+)/, '$$$1$$$2'), ref = (r0, r1, c) => xe(quoted(name) + abs(r0, c) + (r1 === r0 ? '' : `:${abs(r1, c)}`));
@@ -1218,11 +1296,11 @@ async function readXlsx(buffer) {
   const files = await unzip(buffer), wb = await readXml(files, 'xl/workbook.xml'); if (!wb) throw new Error('xlsx');
   const all = (n, t) => [...(n?.getElementsByTagNameNS('*', t) || [])], relx = await readXml(files, 'xl/_rels/workbook.xml.rels'), sheets = all(wb, 'sheet');
   const strings = all(await readXml(files, 'xl/sharedStrings.xml'), 'si').map((s) => all(s, 't').filter((t) => t.parentNode.localName !== 'rPh').map((t) => t.textContent).join(''));
-  const st = await readXml(files, 'xl/styles.xml'), codes = Object.fromEntries(all(st, 'numFmt').map((n) => [n.getAttribute('numFmtId'), n.getAttribute('formatCode')])), fonts = [...(all(st, 'fonts')[0]?.children || [])], fills = [...(all(st, 'fills')[0]?.children || [])];
+  const st = await readXml(files, 'xl/styles.xml'), codes = Object.fromEntries(all(st, 'numFmt').map((n) => [n.getAttribute('numFmtId'), n.getAttribute('formatCode')])), fonts = [...(all(st, 'fonts')[0]?.children || [])], fills = [...(all(st, 'fills')[0]?.children || [])], traits = [...(all(st, 'borders')[0]?.children || [])], dx = [...(all(st, 'dxfs')[0]?.children || [])].map((d) => all(d, 'bgColor')[0]?.getAttribute('rgb') || '');
   const xfs = [...(all(st, 'cellXfs')[0]?.children || [])].map((xf) => {
     const id = Number(xf.getAttribute('numFmtId')), code = (codes[id] || '').replace(/"[^"]*"|\\./g, (m) => m.includes('€') ? '€' : ''), b = all(fonts[xf.getAttribute('fontId')], 'b')[0], fg = all(fills[xf.getAttribute('fillId')], 'fgColor')[0]?.getAttribute('rgb'), al = all(xf, 'alignment')[0]?.getAttribute('horizontal');
-    const f = (id >= 14 && id <= 17) || id === 22 || /[dy]/i.test(code.replace(/\[[^\]]*\]/g, '')) ? 'date' : id === 9 || id === 10 || code.includes('%') ? 'pct' : /€/.test(codes[id] || '') ? 'eur' : id === 2 || id === 4 ? 'dec' : '';
-    return { f, b: b && b.getAttribute('val') !== '0' ? 1 : 0, bg: fg?.length === 8 ? `#${fg.slice(2)}` : '', al: ['left', 'center', 'right'].includes(al) ? al : '' };
+    const f = (id >= 14 && id <= 17) || id === 22 || /[dy]/i.test(code.replace(/\[[^\]]*\]/g, '')) ? 'date' : id === 9 || id === 10 || code.includes('%') ? 'pct' : /€/.test(codes[id] || '') ? 'eur' : id === 2 || id === 4 ? 'dec' : id === 3 ? 'mil' : '', it = all(fonts[xf.getAttribute('fontId')], 'i')[0], co = all(fonts[xf.getAttribute('fontId')], 'color')[0]?.getAttribute('rgb'), tr = [...(traits[xf.getAttribute('borderId')]?.children || [])].filter((n) => n.getAttribute('style')).length;
+    return { i: it && it.getAttribute('val') !== '0' ? 1 : 0, co: co?.length === 8 && !/^..000000$/.test(co) ? `#${co.slice(2).toLowerCase()}` : '', bd: tr === 4 ? 1 : 0, f, b: b && b.getAttribute('val') !== '0' ? 1 : 0, bg: fg?.length === 8 ? `#${fg.slice(2).toLowerCase()}` : '', al: ['left', 'center', 'right'].includes(al) ? al : '' };
   });
   let frozen = 0, cutoff = false, drawn = false; const pages = [];
   const known = (src) => tokens(src).every((k) => k.t !== 'name' || FR_EN[k.v]);
@@ -1240,10 +1318,13 @@ async function readXlsx(buffer) {
       if (fx.getAttribute('t') === 'shared') { if (f) shared[si2] = { f, p }; else if (shared[si2]) f = shift(shared[si2].f, p.c - shared[si2].p.c, p.r - shared[si2].p.r); }
       if (f && fx.getAttribute('t') !== 'array' && known(f)) v = `=${f}`; else frozen++;
     } catch { frozen++; } }
-    const cell = { v }; for (const q of ['f', 'b', 'bg', 'al']) if (s[q]) cell[q] = s[q]; if (v || cell.bg) cells[k] = cell;
+    const cell = { v }; for (const q of ['f', 'b', 'i', 'co', 'bd', 'bg', 'al']) if (s[q]) cell[q] = s[q]; if (v || cell.bg || cell.bd) cells[k] = cell;
   }
   for (const c of all(x, 'col')) if (c.getAttribute('width')) for (let i = +c.getAttribute('min'); i <= Math.min(+c.getAttribute('max'), 80); i++) widths[i - 1] = Math.round(Math.max(30, Math.min(500, c.getAttribute('width') * 7)));
-  const s = sized(cells, widths); cutoff ||= s.cutoff; pages.push(newSheet(sheet.getAttribute('name'), s.data));
+  const s = sized(cells, widths); cutoff ||= s.cutoff; const feuille = newSheet(sheet.getAttribute('name'), s.data), volet = all(x, 'pane')[0], regles = [];
+  if (volet?.getAttribute('state') === 'frozen' && volet.getAttribute('ySplit') === '1') feuille.fige = 1;
+  for (const cf of all(x, 'conditionalFormatting')) for (const g of all(cf, 'cfRule')) { const [a, b = a] = cf.getAttribute('sqref').split(' ')[0].split(':'), op = g.getAttribute('type') === 'containsText' ? '~' : { greaterThan: '>', lessThan: '<', equal: '=' }[g.getAttribute('operator')], bg = dx[g.getAttribute('dxfId')], f = all(g, 'formula')[0]?.textContent || '', v = op === '~' ? g.getAttribute('text') : /^".*"$/s.test(f) ? f.slice(1, -1).replace(/""/g, '"') : /^-?[\d.]+$/.test(f) ? f.replace('.', ',') : null; if (op && v && bg?.length === 8 && /^[A-Z]+\d+$/.test(a) && /^[A-Z]+\d+$/.test(b)) regles.push({ a: parseRef(a), b: parseRef(b), op, v, bg: `#${bg.slice(2).toLowerCase()}` }); }
+  if (regles.length) feuille.regles = regles; pages.push(feuille);
   }
   if (!pages.length) throw new Error('xlsx'); const notes = []; if (drawn) notes.push('Les graphiques et images du fichier ne sont pas repris.'); if (cutoff) notes.push('Fichier très grand : la fin est coupée.'); if (frozen) notes.push(`${frozen} formule(s) non reconnue(s) : seul leur résultat est gardé.`);
   return { data: { at: 0, sheets: pages }, note: notes.join(' ') };
@@ -1251,19 +1332,19 @@ async function readXlsx(buffer) {
 
 /* ---------- PowerPoint ---------- */
 function writePptx() {
-  const files = {}, P = `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${OD}" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"`, u = (n) => Math.round(n * 9525), slides = doc.data.slides, list = [];
+  const files = {}, P = `xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${OD}" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"`, u = (n) => Math.round(n * 9525), slides = doc.data.slides, list = [], rot = (o) => (o.rot ? ` rot="${o.rot * 60000}"` : '');
   const root = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>'; let pics = 0;
   slides.forEach((s, i) => {
     const rel = [['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml']];
     const shapes = s.els.map((o, k) => {
       if (o.type === 'image') { const d = imageData(o.src); if (!d) return ''; const n = `image${++pics}.${d.ext}`, rid = `rId${rel.length + 1}`, im = new Image(); files[`ppt/media/${n}`] = d.bytes; rel.push([rid, 'image', `../media/${n}`]);
         im.src = o.src; const live = [...document.querySelectorAll('#thumbs img')].find((t) => t.src === o.src), r = live?.naturalWidth ? live.naturalWidth / live.naturalHeight : o.w / o.h, w = Math.min(o.w, o.h * r), h = w / r; // garde les proportions
-        return pic('p', k + 2, rid, u(w), u(h), u(o.x + (o.w - w) / 2), u(o.y + (o.h - h) / 2)); }
-      if (o.type === 'shape') return `<p:sp><p:nvSpPr><p:cNvPr id="${k + 2}" name="Forme ${k + 1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${u(o.x)}" y="${u(o.y)}"/><a:ext cx="${u(o.w)}" cy="${u(o.h)}"/></a:xfrm><a:prstGeom prst="${o.shape}"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${o.color.slice(1)}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
-      const rp = `lang="fr-FR" sz="${Math.round(o.size * 75)}" b="${o.bold ? 1 : 0}"`, fill = `<a:solidFill><a:srgbClr val="${o.color.slice(1)}"/></a:solidFill><a:latin typeface="Arial"/>`;
-      return `<p:sp><p:nvSpPr><p:cNvPr id="${k + 2}" name="Texte ${k + 1}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${u(o.x)}" y="${u(o.y)}"/><a:ext cx="${u(o.w)}" cy="${u(o.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/>${o.text.split('\n').map((l) => `<a:p><a:pPr algn="${{ center: 'ctr', right: 'r' }[o.align] || 'l'}"/>${l ? `<a:r><a:rPr ${rp}>${fill}</a:rPr><a:t>${xe(l)}</a:t></a:r>` : `<a:endParaRPr ${rp}/>`}</a:p>`).join('')}</p:txBody></p:sp>`;
-    }).join('');
-    files[`ppt/slides/slide${i + 1}.xml`] = `${X}<p:sld ${P}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${s.bg.slice(1)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${root}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+        return pic('p', k + 2, rid, u(w), u(h), u(o.x + (o.w - w) / 2), u(o.y + (o.h - h) / 2)).replace('<a:xfrm>', `<a:xfrm${rot(o)}>`); }
+      if (o.type === 'shape') return `<p:sp><p:nvSpPr><p:cNvPr id="${k + 2}" name="Forme ${k + 1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rot(o)}><a:off x="${u(o.x)}" y="${u(o.y)}"/><a:ext cx="${u(o.w)}" cy="${u(o.h)}"/></a:xfrm><a:prstGeom prst="${o.shape}"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val="${o.color.slice(1)}"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
+      const rp = `lang="fr-FR" sz="${Math.round(o.size * 75)}" b="${o.bold ? 1 : 0}"${o.i ? ' i="1"' : ''}${o.u ? ' u="sng"' : ''}`, fill = `<a:solidFill><a:srgbClr val="${o.color.slice(1)}"/></a:solidFill><a:latin typeface="${o.font || 'Arial'}"/>`;
+      return `<p:sp><p:nvSpPr><p:cNvPr id="${k + 2}" name="Texte ${k + 1}"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm${rot(o)}><a:off x="${u(o.x)}" y="${u(o.y)}"/><a:ext cx="${u(o.w)}" cy="${u(o.h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/>${o.text.split('\n').map((l) => `<a:p><a:pPr${o.puces ? ' marL="342900" indent="-342900"' : ''} algn="${{ center: 'ctr', right: 'r' }[o.align] || 'l'}"${o.puces ? '><a:buChar char="•"/></a:pPr>' : '/>'}${l ? `<a:r><a:rPr ${rp}>${fill}</a:rPr><a:t>${xe(l)}</a:t></a:r>` : `<a:endParaRPr ${rp}/>`}</a:p>`).join('')}</p:txBody></p:sp>`;
+    }).join('') + (doc.data.nums ? `<p:sp><p:nvSpPr><p:cNvPr id="${s.els.length + 2}" name="Numero"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr><p:spPr><a:xfrm><a:off x="${u(1144)}" y="${u(664)}"/><a:ext cx="${u(100)}" cy="${u(30)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr><p:txBody><a:bodyPr lIns="0" tIns="0" rIns="0" bIns="0"/><a:lstStyle/><a:p><a:pPr algn="r"/><a:fld id="{B6F15528-21DE-4FAA-801E-634DDDAF4B2B}" type="slidenum"><a:rPr lang="fr-FR" sz="1650"><a:solidFill><a:srgbClr val="${encreDe(s).slice(1)}"/></a:solidFill></a:rPr><a:t>${i + 1}</a:t></a:fld></a:p></p:txBody></p:sp>` : '');
+    files[`ppt/slides/slide${i + 1}.xml`] = `${X}<p:sld ${P}><p:cSld><p:bg><p:bgPr><a:solidFill><a:srgbClr val="${s.bg.slice(1)}"/></a:solidFill><a:effectLst/></p:bgPr></p:bg><p:spTree>${root}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr>${doc.data.trans ? `<p:transition>${{ fade: '<p:fade/>', push: '<p:push dir="l"/>', up: '<p:push dir="u"/>' }[doc.data.trans]}</p:transition>` : ''}</p:sld>`;
     files[`ppt/slides/_rels/slide${i + 1}.xml.rels`] = rels(rel); list.push([`ppt/slides/slide${i + 1}.xml`, 'presentationml.slide']);
   });
   const c = (n, v) => `<a:${n}><a:srgbClr val="${v}"/></a:${n}>`, solid = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>', font = '<a:latin typeface="Arial"/><a:ea typeface=""/><a:cs typeface=""/>';
@@ -1279,7 +1360,7 @@ async function readPptx(buffer) {
   const files = await unzip(buffer), pres = await readXml(files, 'ppt/presentation.xml'); if (!pres) throw new Error('pptx');
   const all = (n, t) => [...(n?.getElementsByTagNameNS('*', t) || [])], kid = (n, name) => n && [...n.children].find((c) => c.localName === name);
   const relOf = async (p) => { const i = p.lastIndexOf('/'), x = await readXml(files, `${p.slice(0, i)}/_rels/${p.slice(i + 1)}.rels`), out = {}; for (const r of all(x, 'Relationship')) out[r.getAttribute('Id')] = { type: r.getAttribute('Type').split('/').pop(), path: r.getAttribute('TargetMode') === 'External' ? '' : new URL(r.getAttribute('Target'), `http://x/${p}`).pathname.slice(1) }; return out; };
-  const size = all(pres, 'sldSz')[0], K = 1280 / (Number(size?.getAttribute('cx')) || 12192000), H = 720 / (Number(size?.getAttribute('cy')) || 6858000), px = (v) => Math.round(v * K), py = (v) => Math.round(v * H), prel = await relOf('ppt/presentation.xml'), slides = [];
+  const size = all(pres, 'sldSz')[0], K = 1280 / (Number(size?.getAttribute('cx')) || 12192000), H = 720 / (Number(size?.getAttribute('cy')) || 6858000), px = (v) => Math.round(v * K), py = (v) => Math.round(v * H), prel = await relOf('ppt/presentation.xml'), slides = [], extra = {};
   for (const id of all(pres, 'sldId')) {
     const path = prel[id.getAttribute('r:id')]?.path, x = path && await readXml(files, path); if (!x) continue;
     const rel = await relOf(path), lp = Object.values(rel).find((r) => r.type === 'slideLayout')?.path, layout = lp && await readXml(files, lp), lr = lp ? await relOf(lp) : {}, mp = Object.values(lr).find((r) => r.type === 'slideMaster')?.path, master = mp && await readXml(files, mp), mr = mp ? await relOf(mp) : {}, tp = Object.values(mr).find((r) => r.type === 'theme')?.path, scheme = kid(tp && all(await readXml(files, tp), 'themeElements')[0], 'clrScheme'), map = all(master, 'clrMap')[0];
@@ -1289,17 +1370,181 @@ async function readPptx(buffer) {
     for (const n of [...all(x, 'sp'), ...all(x, 'pic')].sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1)) {
       const ph = all(n, 'ph')[0], title = /^(ctrT|t)itle$/.test(ph?.getAttribute('type') || ''), same = (d) => ph && all(d, 'ph').find((p) => (p.getAttribute('idx') || '') === (ph.getAttribute('idx') || '') && (p.getAttribute('type') || '') === (ph.getAttribute('type') || '')) || ph && all(d, 'ph').find((p) => (p.getAttribute('type') || 'body').replace('ctrT', 't') === (ph.getAttribute('type') || 'body').replace('ctrT', 't')), holder = (p) => { while (p && p.localName !== 'sp') p = p.parentNode; return p; };
       const pos = [n, holder(same(layout)), holder(same(master))].map((q) => kid(kid(q, 'spPr'), 'xfrm')).find(Boolean); if (!pos) continue;
-      const off = kid(pos, 'off'), ext = kid(pos, 'ext'), g = { x: px(off.getAttribute('x')), y: py(off.getAttribute('y')), w: Math.max(20, px(ext.getAttribute('cx'))), h: Math.max(10, py(ext.getAttribute('cy'))) };
+      const off = kid(pos, 'off'), ext = kid(pos, 'ext'), g = { x: px(off.getAttribute('x')), y: py(off.getAttribute('y')), w: Math.max(20, px(ext.getAttribute('cx'))), h: Math.max(10, py(ext.getAttribute('cy'))), ...(Math.round(Number(pos.getAttribute('rot')) / 60000) && { rot: Math.round(Number(pos.getAttribute('rot')) / 60000) }) };
+      if (kid(kid(n, 'nvSpPr'), 'cNvPr')?.getAttribute('name') === 'Numero') { extra.nums = 1; continue; }
       if (n.localName === 'pic') { const im = rel[all(n, 'blip')[0]?.getAttribute('r:embed')]?.path, type = { png: 'png', jpg: 'jpeg', jpeg: 'jpeg', gif: 'gif' }[im?.split('.').pop().toLowerCase()]; if (type && files[im]) s.els.push({ type: 'image', src: await toDataURL(new Blob([await files[im]()], { type: `image/${type}` })), ...g }); continue; }
-      const fill = color(kid(n, 'spPr')); if (fill) s.els.push({ type: 'shape', shape: kid(kid(n, 'spPr'), 'prstGeom')?.getAttribute('prst') === 'ellipse' ? 'ellipse' : 'rect', ...g, color: fill.toLowerCase() });
+      const fill = color(kid(n, 'spPr')); if (fill) s.els.push({ type: 'shape', shape: ((g2) => g2 === 'ellipse' || g2 === 'roundRect' || FORMES[g2] ? g2 : 'rect')(kid(kid(n, 'spPr'), 'prstGeom')?.getAttribute('prst')), ...g, color: fill.toLowerCase() });
       const ps = [...(kid(n, 'txBody')?.children || [])].filter((p) => p.localName === 'p'), text = ps.map((p) => [...p.children].map((q) => q.localName === 'br' ? '\n' : all(q, 't').map((t) => t.textContent).join('')).join('')).join('\n'); if (!text.trim()) continue;
       const base = ph && kid(all(master, title ? 'titleStyle' : 'bodyStyle')[0], 'lvl1pPr'), rp = all(n, 'rPr')[0], pt = Number(rp?.getAttribute('sz')) / 100 || Number(all(holder(same(layout)), 'defRPr')[0]?.getAttribute('sz')) / 100 || Number(kid(base, 'defRPr')?.getAttribute('sz')) / 100 || (title ? 44 : ph ? 24 : 18), al = kid(ps[0], 'pPr')?.getAttribute('algn') || all(holder(same(layout)), 'lvl1pPr')[0]?.getAttribute('algn') || base?.getAttribute('algn');
-      s.els.push({ type: 'text', ...g, text, size: Math.max(8, Math.round(pt * 12700 * K)), bold: (rp?.getAttribute('b') || kid(base, 'defRPr')?.getAttribute('b')) === '1', align: { ctr: 'center', r: 'right' }[al] || 'left', color: (color(rp) || (dark && !fill ? '#ffffff' : '#14202b')).toLowerCase() });
+      s.els.push({ type: 'text', ...g, text, size: Math.max(8, Math.round(pt * 12700 * K)), bold: (rp?.getAttribute('b') || kid(base, 'defRPr')?.getAttribute('b')) === '1', align: { ctr: 'center', r: 'right' }[al] || 'left', color: (color(rp) || (dark && !fill ? '#ffffff' : '#14202b')).toLowerCase(), ...(rp?.getAttribute('i') === '1' && { i: 1 }), ...(/sng/.test(rp?.getAttribute('u') || '') && { u: 1 }), ...(all(ps[0], 'buChar').length && { puces: 1 }), ...([...$('sfont').options].some((q) => q.value !== 'Arial' && q.value === kid(rp, 'latin')?.getAttribute('typeface')) && { font: kid(rp, 'latin').getAttribute('typeface') }) });
     }
+    const tr = all(x, 'transition')[0]?.firstElementChild; if (tr && !extra.trans) extra.trans = tr.localName === 'push' ? (tr.getAttribute('dir') === 'u' ? 'up' : 'push') : 'fade';
     slides.push(s);
   }
-  if (!slides.length) throw new Error('pptx'); return { slides };
+  if (!slides.length) throw new Error('pptx'); return { slides, ...extra };
 }
+/* ---------- Petite fenêtre de choix ---------- */
+function dialogue(titre, ok, ...kids) { // ok(oui) reçoit la main quand on valide
+  const f = el('form', {}, el('h2', { textContent: titre }), ...kids, el('div', { className: 'fin' }, el('button', { type: 'button', textContent: ok ? 'Annuler' : 'Fermer', onclick: () => $('dlg').close() }), ...(ok ? [el('button', { className: 'oui', textContent: 'Valider' })] : [])));
+  f.onsubmit = (e) => { e.preventDefault(); $('dlg').close(); ok?.(); };
+  $('dlg').replaceChildren(f); $('dlg').showModal();
+}
+const choix = (id, list, v) => { const s = el('select', { id }, ...list.map(([k, t]) => el('option', { value: k, textContent: t }))); s.value = v; return s; };
+
+/* ---------- Texte : mise en page et insertions ---------- */
+const MARGES = { etroites: 1.3, normales: 2.5, larges: 3.5 }, marge = () => MARGES[doc?.data.page?.marges] || 2.5;
+function applyPage() {
+  const p = doc.data.page || {}, m = marge() / 2.54 * 96; $('page').style.width = p.paysage ? '1123px' : ''; $('page').style.minHeight = p.paysage ? '794px' : ''; $('page').style.padding = p.marges ? `${m}px` : '';
+}
+function pageCss() {
+  const p = (doc.kind === 'texte' && doc.data.page) || {}, police = 'font: 9pt Arial, sans-serif; color: #555;', texte = (t) => `"${t.replace(/[\\"]/g, '\\$&').replace(/[\n<]/g, ' ')}"`;
+  return `@page { size: A4${p.paysage ? ' landscape' : ''}; margin: ${doc.kind === 'texte' ? marge() : 2}cm; background: white; ${p.entete ? `@top-right { content: ${texte(p.entete)}; ${police} }` : ''} ${p.numeros ? `@bottom-center { content: counter(page); ${police} }` : ''} }`;
+}
+$('miseenpage').onclick = () => {
+  const p = doc.data.page || {}, coche = (id, on) => el('input', { type: 'checkbox', id, checked: !!on });
+  dialogue('Mise en page', () => {
+    const n = { paysage: $('mp-sens').value === 'paysage', marges: $('mp-marges').value === 'normales' ? '' : $('mp-marges').value, entete: $('mp-entete').value.trim(), numeros: $('mp-num').checked };
+    for (const k in n) if (!n[k]) delete n[k];
+    if (Object.keys(n).length) doc.data.page = n; else delete doc.data.page; applyPage(); changed();
+  }, el('label', {}, 'Sens de la page', choix('mp-sens', [['portrait', 'Portrait'], ['paysage', 'Paysage']], p.paysage ? 'paysage' : 'portrait')), el('label', {}, 'Marges', choix('mp-marges', [['etroites', 'Étroites'], ['normales', 'Normales'], ['larges', 'Larges']], p.marges || 'normales')),
+  el('label', {}, 'Texte en haut de chaque page', el('input', { id: 'mp-entete', maxLength: 120, value: p.entete || '', placeholder: 'Nom, classe, matière' })), el('label', { className: 'ligne' }, coche('mp-num', p.numeros), 'Numéroter les pages'), el('small', { textContent: "L'en-tête et les numéros se voient à l'impression, dans le PDF et dans Word." }));
+};
+function blocsChoisis() {
+  const list = range ? [...$('page').querySelectorAll('p, h1, h2, h3, li, div:not(.pagebreak, .sommaire)')].filter((b) => !b.closest('.sommaire') && !b.querySelector('p, li, div') && range.intersectsNode(b)) : [];
+  return list;
+}
+menu('lhmenu', (v) => { const l = blocsChoisis(); if (!l.length) return toast("Clique d'abord dans un paragraphe."); for (const b of l) b.style.lineHeight = v === '1.5' ? '' : v; backToText(); changed(); });
+menu('plusmenu', (v) => {
+  if (v === 'efface') { exec('removeFormat'); for (const b of blocsChoisis()) b.removeAttribute('style'); return changed(); }
+  if (v === 'superscript' || v === 'subscript') return exec(v);
+  for (const b of blocsChoisis()) { const m = Math.max(0, Math.min(320, (parseFloat(b.style.marginLeft) || 0) + (v === 'avance' ? 40 : -40))); b.style.marginLeft = m ? `${m}px` : ''; }
+  backToText(); changed();
+});
+const apres = (n) => { let at = range && $('page').contains(range.startContainer) ? range.startContainer : $('page').lastChild; while (at && at.parentNode !== $('page')) at = at.parentNode; if (at) at.after(n); else $('page').append(n); if (!n.nextSibling) n.after(el('p', {}, el('br'))); getSelection().collapse(n.nextSibling, 0); $('page').focus(); changed(); };
+function sommaire() {
+  const titres = [...$('page').querySelectorAll('h1, h2, h3')].filter((h) => h.textContent.trim()); if (!titres.length) return toast('Mets d\'abord des titres dans ton texte, avec le menu « Normal ».');
+  const haut = Math.min(...titres.map((h) => +h.tagName[1])), s = el('div', { className: 'sommaire', contentEditable: 'false' }, el('p', { textContent: 'Sommaire' }), ...titres.map((h) => { const p = el('p', { textContent: h.textContent.trim() }); p.style.marginLeft = `${(h.tagName[1] - haut) * 24}px`; return p; })), vieux = $('page').querySelector('.sommaire');
+  if (vieux) { vieux.replaceWith(s); changed(); toast('Sommaire mis à jour.'); } else apres(s);
+}
+const SIGNES = [...'«»“”…–—·•°×÷±≈≠≤≥√∞π²³½¼¾∑∆ΩαβγθλµÀÇÉÈÊŒœæñ¿¡€£$©®™←→↑↓✓✗★☆♥♪☀'];
+menu('insmenu', (v) => {
+  if (v === 'trait') return apres(el('hr')); if (v === 'sommaire') return sommaire();
+  if (v === 'signe') return dialogue('Caractère spécial', null, el('div', { className: 'signes' }, ...SIGNES.map((c) => el('button', { type: 'button', textContent: c, onclick: () => { $('dlg').close(); backToText(); exec('insertText', c); } }))));
+  backToText(); exec('insertText', v === 'case' ? '☐ ' : new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' }));
+});
+$('page').addEventListener('click', (e) => {
+  const titre = e.target.closest('.sommaire p:not(:first-child)'); if (titre) { const h = [...$('page').querySelectorAll('h1, h2, h3')].find((x) => x.textContent.trim() === titre.textContent.trim()); return h?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  for (const i of $('page').querySelectorAll('.choisie')) i.removeAttribute('class'); const img = e.target.tagName === 'IMG' ? e.target : null; $('imgbar').hidden = !img; if (img) return img.classList.add('choisie');
+  const c = document.caretPositionFromPoint?.(e.clientX, e.clientY), n = c?.offsetNode; if (n?.nodeType !== 3 || !getSelection().isCollapsed) return; // une case à cocher : on clique dessus
+  for (const k of [c.offset, c.offset - 1]) if (/[☐☑]/.test(n.data[k] || '')) { const g = document.createRange(); g.setStart(n, k); g.setEnd(n, k + 1); const b = g.getBoundingClientRect(); if (e.clientX < b.left - 1 || e.clientX > b.right + 1) continue; const vers = n.data[k] === '☐' ? '☑' : '☐'; n.replaceData(k, 1, vers); changed(); break; }
+});
+$('imgbar').onclick = (e) => {
+  const t = e.target.dataset.img, img = $('page').querySelector('.choisie'); if (t === undefined || !img) return;
+  if (t === '0') { img.remove(); $('imgbar').hidden = true; } else { const cs = getComputedStyle($('page')), w = $('page').clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); img.removeAttribute('height'); img.style.width = img.style.height = ''; img.width = Math.round(w * t / 100); }
+  changed();
+};
+const zoomer = () => { $('page').style.zoom = $('zoom').value; }; $('zoom').onchange = () => { zoomer(); try { localStorage.setItem('zoom', $('zoom').value); } catch { /* rien */ } };
+try { $('zoom').value = localStorage.getItem('zoom') || '1'; } catch { /* rien */ } if (!$('zoom').value) $('zoom').value = '1'; zoomer();
+// Lecture à voix haute, phrase par phrase, avec la voix de l'ordinateur
+let parle = 0;
+function taire() { parle++; if (window.speechSynthesis) speechSynthesis.cancel(); $('lire').textContent = 'Lire à voix haute'; $('lire').classList.remove('on'); }
+$('lire').onclick = () => {
+  if ($('lire').classList.contains('on')) return taire(); if (!window.speechSynthesis) return toast('La lecture ne marche pas ici.');
+  const texte = (range && !range.collapsed ? range.toString() : $('page').innerText).trim(); if (!texte) return toast("Il n'y a rien à lire.");
+  taire(); const moi = parle, phrases = texte.match(/[^.!?\n]+[.!?]*/g).map((x) => x.trim()).filter(Boolean), voix = speechSynthesis.getVoices().find((v) => /^fr/i.test(v.lang)); $('lire').textContent = 'Arrêter la lecture'; $('lire').classList.add('on');
+  const suite = () => { if (moi !== parle) return; const t = phrases.shift(); if (!t) return taire(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; if (voix) u.voice = voix; u.onend = suite; u.onerror = () => { if (moi !== parle) return; taire(); toast("Aucune voix n'est installée sur cet ordinateur."); }; speechSynthesis.speak(u); }; suite();
+};
+
+/* ---------- Tableur : recopier, filtrer, couleurs automatiques ---------- */
+const SUITES = [['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']];
+function suivant(src, j) { // la case numéro j d'une suite qui commence par src
+  const n = src.length, c = src[j % n] || {}, raw = c.v || '';
+  if (raw[0] === '=' && raw.length > 1) return { ...c, decale: j - j % n };
+  const lus = src.map((x) => (x?.v && x.v[0] !== '=' ? literal(x.v) : {})), nombres = lus.every((l) => typeof l.v === 'number'), date = lus[0].f === 'date';
+  if (nombres && (n > 1 || date)) {
+    const pas = n > 1 ? lus[1].v - lus[0].v : 1; if (lus.every((l, k) => !k || Math.abs(l.v - lus[k - 1].v - pas) < 1e-9)) {
+      const v = +(lus[n - 1].v + pas * (j - n + 1)).toPrecision(12), f = c.f || lus[0].f;
+      return { ...c, v: date ? new Date((v - 25569) * DAY).toLocaleDateString('fr-FR', { timeZone: 'UTC' }) : String(v).replace('.', ','), ...(f && { f }) };
+    }
+  }
+  if (n === 1 && typeof lus[0].v === 'string') {
+    for (const l of SUITES) { const k = l.indexOf(raw.trim().toLowerCase()); if (k >= 0) { const m = l[(k + j) % l.length]; return { ...c, v: raw.trim()[0] === raw.trim()[0].toUpperCase() ? m[0].toUpperCase() + m.slice(1) : m }; } }
+    const m = /^(.*\D)(\d{1,9})$/s.exec(raw); if (m) return { ...c, v: m[1] + String(Number(m[2]) + j).padStart(m[2].length, '0') };
+  }
+  return { ...c };
+}
+function recopier(a, vers) { // a : la zone de départ ; vers : jusqu'où, vers le bas ou vers la droite
+  const bas = vers.r > a.r1; mutate(() => {
+    for (let l = bas ? a.c0 : a.r0; l <= (bas ? a.c1 : a.r1); l++) {
+      const de = bas ? a.r0 : a.c0, n = (bas ? a.r1 : a.c1) - de + 1, at = (j) => (bas ? colName(l) + (de + j) : colName(de + j) + l), src = Array.from({ length: n }, (_, j) => sh().cells[at(j)]);
+      for (let j = n; de + j <= (bas ? vers.r : vers.c); j++) {
+        if (bas && cache(de + j)) continue; const { decale, ...c } = suivant(src, j); if (decale) try { c.v = `=${shift(c.v.slice(1), bas ? 0 : decale, bas ? decale : 0)}`; } catch { /* laissée telle quelle */ }
+        delete sh().cells[at(j)]; put(at(j), c);
+      }
+    }
+  });
+  cur = { c: a.c0, r: a.r0 }; end = bas ? { c: a.c1, r: vers.r } : { c: vers.c, r: a.r1 }; refresh(); $('grid').focus();
+}
+function recopierSel() { // les premières lignes remplies de la sélection servent de modèle
+  const a = area(); if (a.r0 === a.r1) return toast('Sélectionne la case à recopier et celles du dessous. Tu peux aussi tirer le petit carré bleu.');
+  let r1 = a.r0; const plein = (r) => { for (let c = a.c0; c <= a.c1; c++) if (sh().cells[colName(c) + r]?.v) return true; return false; }; while (r1 < a.r1 && plein(r1 + 1)) r1++;
+  if (r1 === a.r1) r1 = a.r0; recopier({ ...a, r1 }, { r: a.r1 });
+}
+function poignee() {
+  let p = $('poignee'); const a = area(), td = tds.get(colName(a.c1) + a.r1); if (!td) return; if (!p) { p = el('span', { id: 'poignee', title: 'Tire pour recopier' }); $('grid').append(p); p.onpointerdown = tirer; }
+  p.hidden = editing || td.parentNode.hidden; p.style.left = `${td.offsetLeft + td.offsetWidth}px`; p.style.top = `${td.offsetTop + td.offsetHeight}px`;
+}
+function tirer(e) {
+  e.preventDefault(); e.stopPropagation(); commitCell(); const a = area(); let vers = null;
+  const m = (v) => { const p = document.elementsFromPoint(v.clientX, v.clientY).find((x) => x.dataset?.k), q = p && parseRef(p.dataset.k); if (!q) return; const dr = q.r - a.r1, dc = q.c - a.c1; vers = dr <= 0 && dc <= 0 ? null : dr >= dc ? { r: q.r } : { c: q.c, r: a.r1 }; select({ c: a.c0, r: a.r0 }, vers ? (vers.c === undefined ? { c: a.c1, r: vers.r } : vers) : { c: a.c1, r: a.r1 }); };
+  const u = () => { removeEventListener('pointermove', m); removeEventListener('pointerup', u); if (vers) recopier(a, vers); }; addEventListener('pointermove', m); addEventListener('pointerup', u);
+}
+function filtrer() { // la première ligne est le titre : elle reste toujours
+  const f = sh().filtre, [rows] = used(); for (const [k, td] of tds) if (k[0] === 'A' && /^A\d+$/.test(k)) { const r = +k.slice(1), c = f && r > 1 && r <= rows && String(shown(colName(f.c) + r)) !== f.v; if (td.parentNode.hidden !== !!c) td.parentNode.hidden = !!c; }
+  document.querySelectorAll('#grid thead th').forEach((th, i) => th.classList.toggle('filtre', !!f && i === f.c + 1));
+}
+function choisirFiltre() {
+  const c = sh().filtre?.c ?? cur.c, [rows] = used(), vals = [...new Set(Array.from({ length: rows - 1 }, (_, i) => String(shown(colName(c) + (i + 2)))))].filter(Boolean).sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })); if (!vals.length) return toast('Place-toi dans une colonne remplie, avec un titre sur la première ligne.');
+  dialogue('Filtrer', () => { const v = $('fi-v').value; mutate(() => { if (v) sh().filtre = { c, v: v.slice(1) }; else delete sh().filtre; }); cur = end = { c, r: 1 }; refresh(); $('grid').focus(); }, el('label', {}, `Montrer seulement les lignes où « ${shown(`${colName(c)}1`) || `colonne ${colName(c)}`} » est`, choix('fi-v', [['', 'Tout afficher'], ...vals.map((v) => [`=${v}`, v])], sh().filtre ? `=${sh().filtre.v}` : '')));
+}
+function regle(k) {
+  const l = sh().regles; if (!l?.length) return ''; const p = parseRef(k), v = valueOf(k); let bg = '';
+  for (const g of l) { if (p.c < g.a.c || p.c > g.b.c || p.r < g.a.r || p.r > g.b.r || v === '' || isErr(v)) continue; const w = literal(g.v).v, n = typeof v === 'number' && typeof w === 'number'; if (g.op === '~' ? String(shown(k)).toLowerCase().includes(g.v.toLowerCase()) : g.op === '=' ? (n ? v === w : String(v).toLowerCase() === String(w).toLowerCase()) : n && (g.op === '>' ? v > w : v < w)) { bg = g.bg; break; } }
+  return bg;
+}
+function couleursAuto() {
+  let a = area(); if (a.r0 === a.r1 && a.c0 === a.c1) { const [r] = used(); a = { c0: cur.c, c1: cur.c, r0: 1, r1: r }; }
+  const zone = `${colName(a.c0)}${a.r0}:${colName(a.c1)}${a.r1}`, enlever = el('button', { type: 'button', textContent: 'Enlever toutes les couleurs auto', className: 'plain', hidden: !sh().regles?.length, onclick: () => { $('dlg').close(); mutate(() => { delete sh().regles; }); refresh(); } });
+  dialogue('Couleurs automatiques', () => { const v = $('ca-v').value.trim(); if (!v) return toast('Écris une valeur.'); mutate(() => { (sh().regles ??= []).unshift({ a: { c: a.c0, r: a.r0 }, b: { c: a.c1, r: a.r1 }, op: $('ca-op').value, v, bg: $('ca-bg').value }); }); refresh(); $('grid').focus(); },
+    el('label', {}, `Dans ${zone}, colorer les cases dont la valeur`, choix('ca-op', [['>', 'est plus grande que'], ['<', 'est plus petite que'], ['=', 'est égale à'], ['~', 'contient']], '>')), el('label', {}, 'Valeur', el('input', { id: 'ca-v', placeholder: '10', autocomplete: 'off' })), el('label', { className: 'ligne' }, 'Couleur', el('input', { type: 'color', id: 'ca-bg', value: '#bfe5c8' })), enlever);
+}
+
+/* ---------- Diaporama : formes, transition, notes ---------- */
+$('formes').onchange = () => { const v = $('formes').value; $('formes').value = ''; if (v) shapeAdd(v); };
+$('trans').onchange = () => mutate(() => { if ($('trans').value) doc.data.trans = $('trans').value; else delete doc.data.trans; });
+$('sfont').onchange = () => elMut((o) => { if ($('sfont').value === 'Arial') delete o.font; else o.font = $('sfont').value; });
+$('notes').oninput = () => { if ($('notes').value.trim()) slide().notes = $('notes').value; else delete slide().notes; changed(); };
+
+/* ---------- Accueil : modèles, recherche, mode sombre ---------- */
+const lignes = (rows, plus = {}) => { const cells = {}; rows.forEach((l, r) => l.forEach((v, c) => { if (v !== '') cells[colName(c) + (r + 1)] = typeof v === 'object' ? v : { v: String(v) }; })); return { at: 0, sheets: [newSheet('Feuille 1', { cells, ...plus })] }; };
+const T = (v) => ({ v, b: 1, bg: '#dce8f2' });
+const MODELES = [
+  ['Lettre', 'texte', () => ({ html: `<p>Prénom Nom<br>Adresse<br>Code postal, ville</p><p style="text-align: right">Nom du destinataire<br>Adresse<br>Code postal, ville</p><p style="text-align: right">Ville, le ${new Date().toLocaleDateString('fr-FR', { dateStyle: 'long' })}</p><p><b>Objet : </b>le sujet de ta lettre</p><p>Madame, Monsieur,</p><p>Explique ici pourquoi tu écris.</p><p>Donne ensuite les détails utiles.</p><p>Je vous prie d'agréer, Madame, Monsieur, mes salutations distinguées.</p><p style="text-align: right">Prénom Nom</p>` })],
+  ['CV', 'texte', () => ({ html: '<h1>Prénom Nom</h1><p>Téléphone, e-mail, ville</p><hr><h2>Profil</h2><p>Deux phrases sur toi et ce que tu cherches.</p><h2>Expériences</h2><p><b>Poste, entreprise</b>, dates</p><ul><li>Ce que tu as fait</li><li>Un résultat</li></ul><h2>Formation</h2><p><b>Diplôme, établissement</b>, année</p><h2>Compétences</h2><ul><li>Langues</li><li>Informatique</li></ul><h2>Centres d\'intérêt</h2><p>Sport, musique, projets</p>', page: { marges: 'etroites' } })],
+  ['Devoir', 'texte', () => ({ html: '<h1 style="text-align: center">Titre du devoir</h1><h2>Introduction</h2><p>Présente le sujet, la question et ton plan.</p><h2>1. Première partie</h2><p>Une idée, un exemple, une explication.</p><h2>2. Deuxième partie</h2><p>Une idée, un exemple, une explication.</p><h2>Conclusion</h2><p>Réponds à la question.</p>', page: { numeros: true, entete: 'Prénom Nom, classe' } })],
+  ['Budget', 'tableur', () => lignes([[T('Budget du mois'), T('Prévu'), T('Réel'), T('Écart')], ['Argent de poche', { v: '40', f: 'eur' }, { v: '40', f: 'eur' }, '=C2-B2'], ['Autres rentrées', { v: '20', f: 'eur' }, { v: '0', f: 'eur' }, '=C3-B3'], ['Sorties', { v: '-25', f: 'eur' }, { v: '0', f: 'eur' }, '=C4-B4'], ['Jeux', { v: '-15', f: 'eur' }, { v: '0', f: 'eur' }, '=C5-B5'], [T('Il reste'), { v: '=SOMME(B2:B5)', b: 1 }, { v: '=SOMME(C2:C5)', b: 1 }, { v: '=SOMME(D2:D5)', b: 1 }]], { widths: { 0: 180 }, fige: 1, regles: [{ a: { c: 1, r: 6 }, b: { c: 2, r: 6 }, op: '<', v: '0', bg: '#f6c9c4' }] })],
+  ['Mes notes', 'tableur', () => lignes([[T('Matière'), T('Note sur 20'), T('Coefficient'), T('Date')], ['Maths', '', '3'], ['Français', '', '3'], ['Histoire-géo', '', '2'], ['Anglais', '', '2'], ['Sciences', '', '2'], ['', '', ''], [{ v: 'Moyenne', b: 1 }, { v: '=SIERREUR(ARRONDI(SOMMEPROD(B2:B6;C2:C6)/SOMME.SI(B2:B6;">=0";C2:C6);2);"")', b: 1 }]], { widths: { 0: 150, 1: 120, 2: 110 }, fige: 1, regles: [{ a: { c: 1, r: 2 }, b: { c: 1, r: 8 }, op: '<', v: '10', bg: '#f6c9c4' }, { a: { c: 1, r: 2 }, b: { c: 1, r: 8 }, op: '>', v: '13,99', bg: '#bfe5c8' }] })],
+  ['Emploi du temps', 'tableur', () => lignes([[T('Heure'), ...['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi'].map(T)], ...['8 h', '9 h', '10 h', '11 h', '12 h', '13 h', '14 h', '15 h', '16 h', '17 h'].map((h) => [{ v: h, b: 1, bd: 1 }, ...Array.from({ length: 5 }, () => ({ bd: 1 }))])], { widths: { 0: 70, 1: 130, 2: 130, 3: 130, 4: 130, 5: 130 }, fige: 1 })],
+  ['Exposé', 'diapo', () => { const [bg, gros, petit] = THEMES[1], t = (o, color) => ({ ...o, color }), page = (titre, texte) => ({ bg, els: [t(box(80, 50, 1120, 90, titre, 60, true, 'left'), gros), { ...t(box(80, 190, 1120, 440, texte, 36, false, 'left'), petit), puces: 1 }] });
+    return { trans: 'fade', nums: 1, slides: [{ bg, els: [t(box(120, 240, 1040, 110, 'Titre de mon exposé', 80, true, 'center'), gros), t(box(120, 380, 1040, 60, 'Prénom Nom', 36, false, 'center'), petit)] }, page('Le plan', 'Première partie\nDeuxième partie\nConclusion'), page('Première partie', 'Une idée importante\nUn exemple\nUn chiffre'), page('Deuxième partie', 'Une idée importante\nUn exemple\nUn chiffre'), page('Conclusion', 'Ce qu\'il faut retenir\nMes sources')] }; }],
+];
+$('modeles').append(...MODELES.map(([nom, kind, data]) => { const i = el('i', { className: kind }); return el('button', { onclick: () => create(kind, nom, data()) }, i, nom); }));
+const simple = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const chercherDocs = () => { const q = simple($('cherche').value.trim()); for (const li of $('docs').querySelectorAll('li')) li.hidden = !simple(li.querySelector('b').textContent).includes(q); };
+$('cherche').oninput = chercherDocs; new MutationObserver(chercherDocs).observe($('docs'), { childList: true });
+const sombre = (on) => { document.documentElement.toggleAttribute('data-sombre', on); $('sombre').textContent = on ? 'Mode clair' : 'Mode sombre'; };
+$('sombre').onclick = () => { const on = !document.documentElement.hasAttribute('data-sombre'); sombre(on); try { localStorage.setItem('sombre', on ? '1' : ''); } catch { /* rien */ } };
+try { sombre(localStorage.getItem('sombre') === '1'); } catch { sombre(false); }
 home();
 </script>
 </body>

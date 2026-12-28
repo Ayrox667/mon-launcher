@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.29.0', 'Mon Office en grand', [
+    ['Modèles', 'Lettre, CV, devoir, budget, notes, emploi du temps, exposé : ton document est déjà commencé.'],
+    ['Texte', "Marges, page couchée, en-tête et numéros de page, sommaire, cases à cocher, lecture à voix haute."],
+    ['Tableur', 'Tire le petit carré bleu pour recopier. Filtre tes lignes et colore les cases toutes seules.'],
+    ['Diaporama', 'Nouvelles formes, transitions, éléments qui arrivent au clic et notes pour toi.'],
+    ['Mode sombre', "Le bouton est sur l'accueil de Mon Office."],
+  ]],
   ['0.28.0', 'Crée tes jeux ici', [
     ['Créer un jeu', "Ton jeu à gauche, Claude à droite. Quand il te donne un fichier, il arrive tout seul dans ton jeu."],
     ['Pose-moi des questions', "Pas d'idée précise ? Claude t'aide à la trouver avant de coder."],
