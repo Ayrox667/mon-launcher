@@ -1,4 +1,4 @@
-const { app, BrowserWindow, Notification, ipcMain, dialog, shell, protocol, clipboard, nativeImage, nativeTheme, net, screen } = require('electron');
+const { app, BrowserWindow, Notification, ipcMain, dialog, shell, protocol, clipboard, ClipboardItem, nativeImage, nativeTheme, net, screen } = require('electron');
 const { spawn } = require('child_process');
 const { randomUUID, createHash } = require('crypto');
 const fs = require('fs');
@@ -1254,6 +1254,10 @@ ipcMain.handle('chantierOuvrir', guard(async (quoi) => {
   return {};
 }));
 
+// Mon Montage : les captures à retoucher, et l'image terminée
+let aRetoucher = null; // capture envoyée par « Retoucher »
+const enTexte = (f) => `data:image/${/png$/i.test(f) ? 'png' : 'jpeg'};base64,${fs.readFileSync(f).toString('base64')}`;
+const lireImage = (src) => { if (typeof src !== 'string' || src.length > 1e8 || !src.startsWith('data:image/png;base64,')) return null; const i = nativeImage.createFromDataURL(src); return i.isEmpty() ? null : i; };
 // Un jeu terminé dans Mon Créateur de jeux
 atelier({
   dossier: () => path.join(app.getPath('userData'), 'atelier'),
@@ -1272,6 +1276,33 @@ atelier({
     push();
     return { nouveau };
   },
+  montage: {
+    captures: () => games.filter((g) => g.captures).flatMap((g) => capture.lister(captureDir(g)).map((nom) => ({ g, nom }))).sort((a, b) => b.nom.localeCompare(a.nom)).slice(0, 40).flatMap(({ g, nom }) => {
+      try { const f = capture.vignette(path.join(captureDir(g), nom), miniDir(g.id)); return f ? [{ id: g.id, nom, jeu: g.name, mini: enTexte(f) }] : []; } catch { return []; }
+    }),
+    capture: (d) => { const f = captureFile(d?.id, String(d?.nom)); return f && fs.existsSync(f) ? { src: enTexte(f) } : { error: 'Cette capture a disparu.' }; },
+    recu: () => { const r = aRetoucher; aRetoucher = null; return r ? { src: enTexte(r.file), nom: r.nom } : {}; },
+    copier: async (src) => { const i = lireImage(src); if (!i) return { error: "L'image n'a pas pu être copiée." }; await clipboard.write([new ClipboardItem({ 'image/png': new Blob([i.toPNG()], { type: 'image/png' }) })]); return {}; },
+    jeux: () => games.filter((g) => ouDe(g) === 'jeux' && !g.inclus).map((g) => ({ id: g.id, name: g.name })).sort((a, b) => a.name.localeCompare(b.name, 'fr')),
+    couverture: ({ id, src }) => {
+      const g = games.find((x) => x.id === id), i = lireImage(src);
+      if (!g || !i) return { error: "L'image n'a pas pu être mise." };
+      const tmp = path.join(app.getPath('temp'), `montage-${Date.now()}.png`);
+      try { fs.writeFileSync(tmp, i.toPNG()); return poserImage(g, id, tmp); } finally { fs.rmSync(tmp, { force: true }); }
+    },
+  },
+});
+ipcMain.handle('captureRetoucher', async (_e, id, nom) => {
+  const f = captureFile(id, nom), app2 = games.find((g) => (g.inclus || g.origine) === 'montage');
+  if (!f || !fs.existsSync(f)) return { error: 'Cette capture a disparu.' };
+  if (!app2) return { error: "Mon Montage n'est plus dans le launcher. Remets les applis incluses depuis Personnaliser." };
+  aRetoucher = { file: f, nom: games.find((g) => g.id === id).name };
+  const w = fenetre(app2.id);
+  if (!w) return play(app2.id);
+  if (w.isMinimized()) w.restore();
+  w.focus();
+  w.webContents.executeJavaScript('window.recevoir?.()').catch(() => {});
+  return {};
 });
 ipcMain.handle('remettre', () => {
   const ids = masques;

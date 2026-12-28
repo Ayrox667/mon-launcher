@@ -11,6 +11,7 @@ const INCLUS = [
   { key: 'pdf', id: 'a11c0000-0000-4000-8000-000000000005', name: 'Mon PDF', texte: 'Réunis des PDF, enlève des pages, transforme tes photos en PDF.' },
   { key: 'tableau', id: 'a11c0000-0000-4000-8000-000000000006', name: 'Mon Tableau', texte: 'Un grand tableau blanc pour tes idées, tes schémas et tes croquis.' },
   { key: 'minijeux', id: 'a11c0000-0000-4000-8000-000000000007', name: 'Mini-jeux', category: 'jeux', texte: 'Neuf jeux : 2048, Serpent, Sudoku, Puissance 4, Blocs...' },
+  { key: 'montage', id: 'a11c0000-0000-4000-8000-000000000008', name: 'Mon Montage', texte: 'Retouche tes photos et tes captures : recadre, écris dessus, cache un nom.' },
 ].map((a) => ({ ...a, fichier: `${a.name}.html`, path: path.join(__dirname, 'inclus', `${a.key}.html`), icone: `icones/${a.key}.png` }));
 const byKey = (key) => INCLUS.find((a) => a.key === key);
 

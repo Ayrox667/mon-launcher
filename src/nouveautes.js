@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.38.0', 'Mon Montage', [
+    ['Une nouvelle appli', 'Retouche tes photos : recadre, écris dessus, ajoute des flèches, change les couleurs.'],
+    ['Tes captures', 'Dans les captures d\'un jeu, clique sur Retoucher : elle s\'ouvre dans Mon Montage.'],
+    ['Cacher', 'Entoure un nom ou un visage pour le cacher avant d\'envoyer l\'image.'],
+    ['Miniatures', 'Pars d\'une page vide, ajoute tes images, enlève un fond uni, et écris ton titre.'],
+    ['Image d\'un jeu', 'Ton montage peut devenir l\'image d\'un jeu dans le launcher.'],
+  ]],
   ['0.37.0', 'Mon Office garde tout', [
     ['Versions', 'Tu as effacé quelque chose par erreur ? Clique sur Versions, en haut, et remets ton document d\'avant.'],
     ['Taper plus vite', '# puis espace fait un titre, - fait une liste, -> fait une flèche. La liste est dans Plus.'],

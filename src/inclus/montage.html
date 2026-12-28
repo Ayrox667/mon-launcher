@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Mon Montage</title>
+<style>
+:root { color-scheme: dark; --ink: #0f1215; --panel: #191d22; --raise: #242a31; --line: #323941; --text: #eceff1; --muted: #9ea8b1; --main: #eceff1; --on-main: #14181c; --bad: #ff9d8a; --good: #86d6a3; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body { height: 100vh; overflow: hidden; color: var(--text); background: var(--ink); font: 15px/1.45 -apple-system, "Segoe UI", system-ui, sans-serif; user-select: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { border: 0; background: var(--raise); border-radius: 8px; height: 36px; padding: 0 14px; cursor: pointer; white-space: nowrap; }
+button:hover:enabled { background: #303841; } button:disabled { opacity: .45; cursor: default; }
+button.main { background: var(--main); color: var(--on-main); font-weight: 600; } button.main:hover:enabled { background: #fff; }
+button.flat { background: none; color: var(--muted); } button.flat:hover:enabled { color: var(--text); background: none; }
+button.on, button.on:hover:enabled { background: var(--main); color: var(--on-main); }
+input:not([type=color], [type=checkbox], [type=range]), select, textarea { background: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
+textarea { resize: none; user-select: text; }
+:focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }
+input[type=color] { width: 44px; height: 36px; padding: 3px; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+input[type=range], input[type=checkbox] { accent-color: var(--main); }
+label { display: inline-flex; align-items: center; gap: 8px; }
+h1 { font-size: 30px; line-height: 1.2; font-weight: 650; letter-spacing: -.01em; } h2 { font-size: 19px; font-weight: 650; }
+#home { height: 100%; overflow-y: auto; padding: 44px max(32px, calc(50vw - 480px)) 40px; }
+.top { display: flex; align-items: center; gap: 10px; margin-bottom: 26px; } .top h1 { margin-right: auto; }
+#docs { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 16px; }
+.doc { background: var(--panel); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+.doc .open { height: auto; background: none; border-radius: 0; padding: 0; text-align: left; flex: 1; white-space: normal; } .doc .open:hover { background: var(--raise); }
+.doc .view { height: 130px; display: grid; place-items: center; background: #0b0d10; overflow: hidden; } .doc canvas { image-rendering: pixelated; max-width: 100%; max-height: 112px; }
+.doc b, .doc small { display: block; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .doc b { margin-top: 12px; font-weight: 600; } .doc small { color: var(--muted); margin-bottom: 4px; font-size: 13px; }
+.doc div.acts { display: flex; padding: 0 4px 6px; } .doc .acts button { height: 30px; padding: 0 10px; font-size: 13px; }
+.empty { grid-column: 1 / -1; padding: 40px 0; color: var(--muted); max-width: 46ch; user-select: text; }
+#note { margin-top: 22px; font-size: 13px; color: var(--muted); }
+#edit { height: 100%; display: grid; grid-template-rows: 56px minmax(0, 1fr); }
+#edit > header { display: flex; align-items: center; gap: 8px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
+#title { font-weight: 600; background: none !important; border-color: transparent !important; width: 260px; } #title:hover, #title:focus { border-color: var(--line) !important; }
+#saved { color: var(--muted); font-size: 13px; margin-right: auto; }
+dialog { margin: auto; width: 460px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px); overflow-y: auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); color: var(--text); }
+dialog::backdrop { background: #000a; } dialog h2 { margin-bottom: 14px; }
+.stack { display: grid; gap: 12px; } .stack > label { display: grid; gap: 5px; } .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .end { justify-content: flex-end; margin-top: 6px; }
+.muted { color: var(--muted); font-size: 14px; }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--text); color: var(--on-main); padding: 10px 18px; border-radius: 10px; font-weight: 500; z-index: 50; max-width: 80vw; }
+
+.doc canvas { image-rendering: auto; max-height: 130px; }
+#corps { display: grid; grid-template-columns: 88px minmax(0, 1fr) 272px; min-height: 0; }
+#outils { background: var(--panel); border-right: 1px solid var(--line); padding: 10px 8px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; }
+#outils button { height: 54px; padding: 0; display: grid; place-content: center; justify-items: center; gap: 3px; background: none; font-size: 12px; flex: none; } #outils button:hover { background: var(--raise); } #outils button.on { background: var(--main); }
+#outils svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#zone { position: relative; min-width: 0; overflow: hidden; background: #0b0d10; } #planche { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; outline: none; }
+#vue { position: absolute; right: 14px; bottom: 14px; display: flex; gap: 4px; padding: 5px; border-radius: 12px; background: var(--panel); } #vue button { height: 32px; padding: 0 11px; } #pc { width: 62px; text-align: center; }
+#astuce { position: absolute; left: 50%; top: 14px; translate: -50% 0; padding: 6px 14px; border-radius: 10px; font-size: 14px; background: #191d22e6; pointer-events: none; white-space: nowrap; } #astuce:empty { display: none; }
+#cote { background: var(--panel); border-left: 1px solid var(--line); padding: 18px 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+#cote > * { flex: none; } #cote h2 { font-size: 16px; } #cote label.regle { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; font-size: 14px; } #cote label.regle input { grid-column: 1 / -1; width: 100%; } #cote output { color: var(--muted); font-variant-numeric: tabular-nums; }
+#cote .choix { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; } #cote .choix button { padding: 0 6px; font-size: 14px; } #cote textarea { width: 100%; height: 84px; } #cote .duo { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.teintes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .teintes button { height: 28px; padding: 0; border: 1px solid #fff3; } .teintes button.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--main); } .teintes input { width: 100%; height: 28px; }
+#cote .bas { margin-top: auto; display: grid; gap: 6px; } #cote p { font-size: 13px; color: var(--muted); }
+.grille { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .grille button { height: auto; padding: 13px 15px; text-align: left; white-space: normal; } .grille b, .grille span { display: block; } .grille span { font-size: 13px; color: var(--muted); }
+#photos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; max-height: 420px; overflow-y: auto; padding: 4px; } #photos button { height: auto; padding: 0; overflow: hidden; font-size: 13px; } #photos img { width: 100%; height: 108px; object-fit: cover; display: block; } #photos span { display: block; padding: 6px 8px; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1080px) { #title { width: 150px; } #edit > header button { padding: 0 10px; } } @media (max-height: 700px) { #outils button { height: 46px; } }
+</style>
+</head>
+<body>
+<div id="home"><div id="docs"></div></div>
+<div id="edit" hidden>
+  <header>
+    <button id="back" class="flat">Mes montages</button><input id="title" maxlength="60" aria-label="Nom du montage"><span id="saved"></span>
+    <button id="annuler" title="Annuler (Ctrl+Z)">Annuler</button><button id="refaire" title="Refaire (Ctrl+Y)">Refaire</button><button id="copier">Copier l'image</button><button id="exporter" class="main">Enregistrer l'image</button>
+  </header>
+  <div id="corps">
+    <div id="outils" role="toolbar" aria-label="Outils"></div>
+    <div id="zone"><canvas id="planche" tabindex="0" aria-label="Image"></canvas><div id="astuce"></div>
+      <div id="vue"><button id="moins" aria-label="Reculer">−</button><button id="pc" title="Voir en vraie taille"></button><button id="plus" aria-label="Approcher">+</button><button id="tout">Tout voir</button></div></div>
+    <aside id="cote" aria-label="Réglages"></aside>
+  </div>
+</div>
+<dialog id="dialog"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...kids) { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids.filter((k) => k !== null && k !== undefined)); return e; }
+let toastTimer;
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 3500); }
+function dialogue(title, ...kids) {
+  const d = $('dialog'); d.replaceChildren(el('h2', { textContent: title }), ...kids); d.showModal(); return d;
+}
+const fermer = () => $('dialog').close();
+function pickFile(accept) {
+  return new Promise((ok) => { const f = $('file'); f.accept = accept; f.value = ''; f.onchange = () => ok(f.files[0]); f.oncancel = () => ok(null); f.click(); });
+}
+function download(data, name, type) {
+  const a = el('a', { href: URL.createObjectURL(new Blob([data], { type })), download: name.replace(/[\\/:*?"<>|]/g, ' ') });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+}
+const toDataURL = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+// canvas.toBlob ne répond parfois jamais : on passe par toDataURL
+const imageBlob = (c, type = 'image/png', q) => { const [t, s] = c.toDataURL(type, q).split(','); return s ? new Blob([Uint8Array.from(atob(s), (x) => x.charCodeAt(0))], { type: t.slice(5).split(';')[0] }) : null; };
+const loadImage = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
+const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const PNG = /^data:image\/png;base64,[\w+/=]+$/;
+
+// Documents : gardés sur l'ordinateur, enregistrés tout seuls
+let dbReady;
+function store(mode, fn) {
+  dbReady ??= new Promise((ok, no) => { const r = indexedDB.open(APP.key, 1); r.onupgradeneeded = () => r.result.createObjectStore('docs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return dbReady.then((db) => new Promise((ok, no) => { const t = db.transaction('docs', mode), q = fn(t.objectStore('docs')); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }));
+}
+let doc = null, timer, dirty = false;
+async function flush() {
+  clearTimeout(timer); if (!doc || !dirty) return; dirty = false;
+  APP.save?.(); doc.date = Date.now();
+  try { await store('readwrite', (s) => s.put(doc)); $('saved').textContent = 'Enregistré'; }
+  catch { dirty = true; $('saved').textContent = ''; toast("L'enregistrement n'a pas marché. L'ordinateur est peut-être plein."); }
+}
+function changed() { dirty = true; $('saved').textContent = 'Enregistrement…'; clearTimeout(timer); timer = setTimeout(flush, 300); }
+addEventListener('pagehide', flush); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+// Appelé par le launcher juste avant de fermer la fenêtre : rien n'est perdu
+window.terminer = async () => { if ($('saved').textContent === 'Enregistrement…') { await flush(); await store('readonly', (s) => s.count()); } };
+async function home() {
+  await flush(); if (doc) APP.close?.(); doc = null; document.title = APP.nom; $('edit').hidden = true; $('home').hidden = false;
+  const docs = (await store('readonly', (s) => s.getAll())).sort((a, b) => b.date - a.date);
+  $('saveall').disabled = !docs.length;
+  $('docs').replaceChildren(...docs.map((d) => {
+    const open = el('button', { className: 'open' }, el('div', { className: 'view' }, APP.view(d)), el('b', { textContent: d.name }), el('small', { textContent: APP.meta(d) }));
+    open.onclick = () => openDoc(d);
+    return el('div', { className: 'doc' }, open, el('div', { className: 'acts' },
+      el('button', { className: 'flat', textContent: 'Copier', onclick: async () => { await store('readwrite', (s) => s.put({ ...d, id: crypto.randomUUID(), name: `${d.name} (copie)`, date: Date.now() })); home(); } }),
+      el('button', { className: 'flat', textContent: 'Supprimer', onclick: async () => { if (!confirm(`Supprimer « ${d.name} » ? Tu ne pourras pas le récupérer.`)) return; await store('readwrite', (s) => s.delete(d.id)); home(); } })));
+  }), ...(docs.length ? [] : [el('p', { className: 'empty', textContent: APP.vide })]));
+}
+async function openDoc(d) {
+  try { await APP.open(d); } catch (e) { console.warn(e); return toast('Ce document ne peut pas être ouvert.'); }
+  doc = d; dirty = false; $('home').hidden = true; $('edit').hidden = false; $('title').value = document.title = d.name; $('saved').textContent = ''; APP.show?.();
+}
+const create = async (name, data) => { await openDoc({ id: crypto.randomUUID(), name, date: Date.now(), data }); changed(); };
+async function restore(file) {
+  try {
+    const b = JSON.parse(await file.text()); if (b.app !== APP.key || !Array.isArray(b.docs)) throw 0;
+    const have = new Map((await store('readonly', (s) => s.getAll())).map((d) => [d.id, JSON.stringify(d.data)])); let n = 0;
+    for (const d of b.docs) {
+      if (!d.data || !APP.valid(d.data)) continue;
+      const c = { id: String(d.id), name: String(d.name).slice(0, 60), date: Number(d.date) || Date.now(), data: d.data }, same = have.get(c.id);
+      if (same === JSON.stringify(c.data)) continue; if (same) { c.id = crypto.randomUUID(); c.name += ' (sauvegarde)'; }
+      await store('readwrite', (s) => s.put(c)); n++;
+    }
+    await home(); toast(n ? `Récupéré : ${n}` : 'Tout est déjà là.');
+  } catch { toast("Ce fichier n'est pas une sauvegarde de cette appli."); }
+}
+function startApp() {
+  $('home').prepend(el('div', { className: 'top' }, el('h1', { textContent: APP.nom }),
+    el('button', { className: 'flat', textContent: 'Restaurer', onclick: async () => { const f = await pickFile('.sauvegarde'); if (f) restore(f); } }),
+    el('button', { id: 'saveall', className: 'flat', textContent: 'Tout sauvegarder', onclick: async () => { download(JSON.stringify({ app: APP.key, docs: await store('readonly', (s) => s.getAll()) }), `${APP.nom} ${new Date().toISOString().slice(0, 10)}.sauvegarde`, 'application/json'); } }),
+    ...APP.boutons()));
+  $('back').onclick = home;
+  $('title').oninput = () => { doc.name = $('title').value.trim() || 'Sans nom'; document.title = doc.name; changed(); };
+  $('title').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') $('title').blur(); };
+  home();
+}
+
+const COULEURS = ['#ffffff', '#14181c', '#e5382c', '#f58a1f', '#ffd23f', '#35a853', '#1fb5c4', '#2f7de1', '#8246d8', '#ea4c96', '#8a939b'];
+const POLICES = [['Simple', 'Arial, sans-serif', 700], ['Affiche', 'Impact, "Arial Black", sans-serif', 400], ['Élégant', 'Georgia, serif', 700], ['Machine', '"Courier New", monospace', 700], ['Bulle', '"Comic Sans MS", "Chalkboard SE", cursive', 700]];
+const FORMATS = [['Miniature de vidéo', 1280, 720], ['Carré', 1080, 1080], ['Story', 1080, 1920], ["Fond d'écran", 1920, 1080]];
+const FILTRES = [['Normal', {}], ['Vif', { co: 112, sa: 145 }], ['Noir et blanc', { sa: 0, co: 110 }], ['Ancien', { co: 92, sa: 70, ch: 55 }], ['Froid', { ch: -45, sa: 95 }], ['Cinéma', { lu: 92, co: 122, sa: 82, ch: 18 }]];
+const REGLES = [['lu', 'Lumière', 20, 200, 100], ['co', 'Contraste', 20, 200, 100], ['sa', 'Couleurs', 0, 250, 100], ['ch', 'Chaleur', -100, 100, 0], ['fl', 'Flou', 0, 40, 0]];
+const RATIOS = [['Libre', 0], ['Carré', 1], ['16:9', 16 / 9], ['9:16', 9 / 16], ['4:3', 4 / 3], ['3:4', 3 / 4]];
+const OUTILS = [
+  ['choisir', 'Choisir', 'v', '<path d="M5 3l13 8-6 1.500L9 18z"/>', ''],
+  ['recadrer', 'Recadrer', 'c', '<path d="M7 2v15h15M2 7h15v15"/>', "Entoure ce que tu veux garder, puis appuie sur Entrée."],
+  ['texte', 'Texte', 't', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', 'Clique où tu veux écrire.'],
+  ['fleche', 'Flèche', 'a', '<path d="M4 19L19 5M11 5h8v8"/>', 'Fais glisser vers ce que tu veux montrer.'],
+  ['rect', 'Rectangle', 'r', '<rect x="3.500" y="6" width="17" height="12" rx="1.500"/>', 'Fais glisser pour dessiner la forme.'],
+  ['rond', 'Rond', 'o', '<ellipse cx="12" cy="12" rx="9" ry="7"/>', 'Fais glisser pour dessiner la forme.'],
+  ['crayon', 'Dessiner', 'p', '<path d="M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3"/>', ''],
+  ['num', 'Numéro', 'n', '<circle cx="12" cy="12" r="9"/><path d="M10 9l2.500-1.500V16.500"/>', "Clique pour poser 1, puis 2, puis 3."],
+  ['cacher', 'Cacher', 'h', '<path d="M3 3l18 18M10 6.200A9 9 0 0 1 21 12a14 14 0 0 1-2.500 3M6.500 7.500A14 14 0 0 0 3 12c2 3.500 5 6 9 6a9 9 0 0 0 4-1"/>', 'Entoure un nom ou un visage à cacher.'],
+  ['image', 'Image', 'i', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l5-4 3 2 4-4 5 4"/>', ''],
+];
+const NOMS = { texte: 'Texte', fleche: 'Flèche', forme: 'Forme', trait: 'Dessin', num: 'Numéro', cacher: 'Zone cachée', image: 'Image' };
+const uid = () => crypto.randomUUID().slice(0, 8), rad = (d) => d * Math.PI / 180, nombre = Number.isFinite, HEX = /^#[0-9a-f]{6}$/i, SRC = /^data:image\/(png|jpeg|webp|gif);base64,[\w+/=]+$/;
+const tourne = (x, y, r) => { const c = Math.cos(rad(r)), s = Math.sin(rad(r)); return [x * c - y * s, x * s + y * c]; }, borne = (v, a, b) => Math.min(b, Math.max(a, v)), boite = (o) => o.t !== 'fleche' && o.t !== 'trait';
+const bonObjet = (o) => { if (!o || typeof o.id !== 'string' || !NOMS[o.t] || (o.c !== undefined && !HEX.test(o.c)) || (o.e !== undefined && !nombre(o.e))) return false;
+  if (o.t === 'trait') return Array.isArray(o.p) && o.p.length > 1 && o.p.every(nombre); if (o.t === 'fleche') return [o.x1, o.y1, o.x2, o.y2].every(nombre);
+  return [o.x, o.y, o.w, o.h].every(nombre) && (o.t === 'image' ? SRC.test(o.src) : o.t === 'texte' ? typeof o.txt === 'string' && nombre(o.s) && !!POLICES[o.p] : true); };
+const APP = {
+  key: 'mon-montage', nom: 'Mon Montage', vide: "Retouche une photo ou une capture : recadre, écris dessus, ajoute des flèches, cache un nom. Tu peux aussi créer une miniature à partir de zéro.",
+  meta: (d) => `${d.data.w} × ${d.data.h}`,
+  view: (d) => { const i = new Image(); i.alt = ''; i.style.cssText = 'max-width:100%;max-height:130px'; if (SRC.test(d.data.mini || '')) i.src = d.data.mini; return i; },
+  valid: (d) => nombre(d.w) && nombre(d.h) && d.w >= 1 && d.h >= 1 && d.w <= 8000 && d.h <= 8000 && (d.fond === null || HEX.test(d.fond)) && Array.isArray(d.objets) && d.objets.every(bonObjet),
+  boutons: () => [...(window.atelier?.captures ? [el('button', { id: 'mescaptures', textContent: 'Mes captures', onclick: () => captures(ouvrirPhoto) })] : []), el('button', { id: 'vierge', textContent: 'Page vide', onclick: vierge }), el('button', { id: 'ouvrir', className: 'main', textContent: 'Ouvrir une photo', onclick: async () => { const f = await pickFile('image/*'); if (f) ouvrirPhoto(f, f.name.replace(/\.\w+$/, '')); } })],
+  async open(d) { await images(d.data.objets); data = d.data; passe = []; futur = []; choix = null; cadre = null; geste = null; outil = 'choisir'; },
+  show() { taille(); toutVoir(); boutons(); cote(); $('planche').focus(); },
+  save() { if (data) data.mini = mini(); }, close() { data = null; choix = null; cache.clear(); photos.clear(); },
+};
+let data = null, passe = [], futur = [], choix = null, outil = 'choisir', geste = null, cadre = null, ratio = 0, reperes = [], espace = false, copie = null;
+let vue = { x: 0, y: 0, z: 1 }; const style = { c: '#e5382c', e: 0, p: 0 }; const cv = $('planche'), photos = new Map(), cache = new Map();
+const objet = () => data?.objets.find((o) => o.id === choix) || null, fond = () => data?.objets.find((o) => o.fixe) || null, unite = () => Math.max(data.w, data.h) / 100;
+
+/* ---------- Images ---------- */
+async function images(list) { for (const o of list) if (o.t === 'image' && !photos.has(o.src)) photos.set(o.src, await loadImage(o.src)); }
+// Rend l'image prête à garder : 4000 pixels de côté au plus, et pas plus lourde que nécessaire
+async function lire(f) {
+  let src = typeof f === 'string' ? f : await toDataURL(f); const i = await loadImage(src), k = Math.min(1, 4000 / Math.max(i.naturalWidth, i.naturalHeight)); if (!i.naturalWidth) throw new Error('image');
+  if (k < 1 || !SRC.test(src)) { const c = canvasOf(Math.round(i.naturalWidth * k), Math.round(i.naturalHeight * k)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); src = /^data:image\/jpeg/.test(src) ? c.toDataURL('image/jpeg', 0.93) : c.toDataURL('image/png'); }
+  const im = await loadImage(src); photos.set(src, im); return { src, w: im.naturalWidth, h: im.naturalHeight };
+}
+const rate = () => toast('Cette image ne peut pas être lue. Essaie avec un PNG ou un JPG.');
+async function ouvrirPhoto(f, nom = 'Montage') { try { const p = await lire(f); await create(nom.slice(0, 60) || 'Montage', { w: p.w, h: p.h, fond: null, objets: [{ id: uid(), t: 'image', src: p.src, x: 0, y: 0, w: p.w, h: p.h, r: 0, fixe: true }] }); } catch { rate(); } }
+async function ajouterImage(f) {
+  const moi = data; let p; try { p = await lire(f); } catch { return rate(); } if (data !== moi) return; avant();
+  const plein = !data.objets.some((o) => o.t === 'image'), k = plein ? Math.max(data.w / p.w, data.h / p.h) : Math.min(1, data.w * 0.5 / p.w, data.h * 0.5 / p.h), w = p.w * k, h = p.h * k, o = { id: uid(), t: 'image', src: p.src, x: (data.w - w) / 2, y: (data.h - h) / 2, w, h, r: 0 };
+  if (plein) data.objets.unshift(o); else data.objets.push(o); prendre('choisir'); choix = o.id; fini();
+}
+function vierge() {
+  dialogue('Page vide', el('div', { className: 'grille' }, ...FORMATS.map(([n, w, h]) => el('button', { onclick: () => { fermer(); const o = { ...nouveauTexte('Mon titre'), p: 1, s: Math.round(Math.min(w, h) / 6), c: '#ffffff', bord: '#14181c' }; mesurer(o); o.x = (w - o.w) / 2; o.y = (h - o.h) / 2; create(n, { w, h, fond: '#2f7de1', objets: [o] }); } }, el('b', { textContent: n }), el('span', { textContent: `${w} × ${h}` })))), el('div', { className: 'row end' }, el('button', { textContent: 'Annuler', onclick: fermer })));
+}
+async function captures(suite) {
+  const list = await window.atelier.captures(); if (list.error) return toast(list.error);
+  dialogue('Mes captures', list.length ? el('div', { id: 'photos' }, ...list.map((c) => el('button', { onclick: async () => { const r = await window.atelier.capture({ id: c.id, nom: c.nom }); if (r.error) return toast(r.error); fermer(); suite(r.src, c.jeu); } }, el('img', { src: c.mini, alt: '' }), el('span', { textContent: c.jeu })))) : el('p', { className: 'muted', textContent: "Pas encore de capture. Pendant une partie, appuie sur la touche de capture choisie dans Personnaliser." }), el('div', { className: 'row end' }, el('button', { textContent: 'Fermer', onclick: fermer })));
+}
+
+/* ---------- Dessin ---------- */
+const police = (o) => `${POLICES[o.p][2]} ${o.s}px ${POLICES[o.p][1]}`, regle = canvasOf(1, 1).getContext('2d');
+const nouveauTexte = (txt) => ({ id: uid(), t: 'texte', x: 0, y: 0, w: 0, h: 0, r: 0, txt, s: 40, p: style.p, c: style.c, bord: null, fond: null });
+function mesurer(o) { regle.font = police(o); const l = o.txt.split('\n'), m = o.s * 0.22, cx = o.x + o.w / 2, cy = o.y + o.h / 2; o.w = Math.max(o.s * 0.5, ...l.map((x) => regle.measureText(x).width)) + m * 2; o.h = l.length * o.s * 1.2 + m; o.x = cx - o.w / 2; o.y = cy - o.h / 2; }
+const reglages = (o) => REGLES.map(([k, , , , n]) => o[k] ?? n);
+function traitee(o) { // image avec ses réglages, gardée tant qu'ils ne changent pas
+  const i = photos.get(o.src); if (!i) return null; const [l, c, s, t, f] = reglages(o); if (l === 100 && c === 100 && s === 100 && !t && !f) return i;
+  const cle = [l, c, s, t, f].join(), vieux = cache.get(o.id); if (vieux?.cle === cle && vieux.src === o.src) return vieux.c;
+  const k = Math.min(1, (geste ? 1200 : 4000) / Math.max(i.naturalWidth, i.naturalHeight)), w = Math.round(i.naturalWidth * k) || 1, h = Math.round(i.naturalHeight * k) || 1, out = canvasOf(w, h), x = out.getContext('2d'), flou = f * Math.max(w, h) / 1000;
+  x.filter = `brightness(${l}%) contrast(${c}%) saturate(${s}%)${f ? ` blur(${flou}px)` : ''}`; const d = f ? flou * 2 : 0; x.drawImage(i, -d, -d, w + d * 2, h + d * 2); x.filter = 'none';
+  if (t) { x.globalCompositeOperation = 'soft-light'; x.globalAlpha = Math.abs(t) / 100 * 0.8; x.fillStyle = t > 0 ? '#ff9a2e' : '#2b8cff'; x.fillRect(0, 0, w, h); x.globalAlpha = 1; x.globalCompositeOperation = 'destination-in'; x.drawImage(i, -d, -d, w + d * 2, h + d * 2); }
+  cache.set(o.id, { cle, src: o.src, c: out }); return out;
+}
+const clair = (hex) => { const n = parseInt(hex.slice(1), 16); return (n >> 16) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 150; };
+function dessiner(x, o, s) {
+  x.save(); x.globalAlpha = (o.op ?? 100) / 100; x.lineCap = x.lineJoin = 'round';
+  if (o.t === 'trait') { x.strokeStyle = x.fillStyle = o.c; x.lineWidth = o.e; const p = o.p; x.beginPath(); if (p.length < 6) { x.moveTo(p[0], p[1]); x.lineTo(p[p.length - 2] + 0.01, p[p.length - 1]); } else { x.moveTo(p[0], p[1]); for (let i = 2; i < p.length - 2; i += 2) x.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2); x.lineTo(p[p.length - 2], p[p.length - 1]); } x.stroke(); }
+  else if (o.t === 'fleche') { const a = Math.atan2(o.y2 - o.y1, o.x2 - o.x1), long = Math.hypot(o.x2 - o.x1, o.y2 - o.y1), t = Math.min(o.e * 3.6, long * 0.7), nx = Math.cos(a), ny = Math.sin(a); x.strokeStyle = x.fillStyle = o.c; x.lineWidth = o.e; x.beginPath(); x.moveTo(o.x1, o.y1); x.lineTo(o.x2 - nx * t * 0.8, o.y2 - ny * t * 0.8); x.stroke(); x.beginPath(); x.moveTo(o.x2, o.y2); x.lineTo(o.x2 - nx * t - ny * t * 0.55, o.y2 - ny * t + nx * t * 0.55); x.lineTo(o.x2 - nx * t + ny * t * 0.55, o.y2 - ny * t - nx * t * 0.55); x.closePath(); x.fill(); }
+  else if (o.t === 'cacher') {
+    const x0 = borne(o.x, 0, x.canvas.width / s), y0 = borne(o.y, 0, x.canvas.height / s), w = borne(o.x + o.w, 0, x.canvas.width / s) - x0, h = borne(o.y + o.h, 0, x.canvas.height / s) - y0; if (w > 0 && h > 0) {
+      if (o.plein) { x.fillStyle = '#000'; x.fillRect(x0, y0, w, h); } else { const pas = Math.max(6, Math.min(o.w, o.h) / 3), nx = Math.max(1, Math.round(w / pas)), ny = Math.max(1, Math.round(h / pas)), m = canvasOf(nx, ny), g = m.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(x.canvas, x0 * s, y0 * s, w * s, h * s, 0, 0, nx, ny); x.imageSmoothingEnabled = false; x.drawImage(m, x0, y0, w, h); } }
+  } else {
+    x.translate(o.x + o.w / 2, o.y + o.h / 2); x.rotate(rad(o.r || 0)); const l = -o.w / 2, t = -o.h / 2;
+    if (o.t === 'image') { const i = traitee(o); if (i) { if (o.m) x.scale(-1, 1); const coin = Math.min(o.w, o.h) * (o.coin || 0) / 200; if (o.ombre) { const c = canvasOf(Math.max(1, Math.round(o.w * s)), Math.max(1, Math.round(o.h * s))), g = c.getContext('2d'); g.scale(s, s); g.beginPath(); g.roundRect(0, 0, o.w, o.h, coin); g.clip(); g.imageSmoothingQuality = 'high'; g.drawImage(i, 0, 0, o.w, o.h); const u = Math.min(o.w, o.h) * s * 0.04; x.shadowColor = '#000a'; x.shadowBlur = u * 2; x.shadowOffsetY = u; x.drawImage(c, l, t, o.w, o.h); } else { if (coin) { x.beginPath(); x.roundRect(l, t, o.w, o.h, coin); x.clip(); } x.imageSmoothingQuality = 'high'; x.drawImage(i, l, t, o.w, o.h); } } }
+    else if (o.t === 'forme') { x.beginPath(); if (o.f === 'rond') x.ellipse(0, 0, o.w / 2, o.h / 2, 0, 0, 7); else x.roundRect(l, t, o.w, o.h, Math.min(o.e, o.w / 2, o.h / 2)); if (o.plein) { x.fillStyle = o.c; x.fill(); } else { x.strokeStyle = o.c; x.lineWidth = o.e; x.stroke(); } }
+    else if (o.t === 'num') { x.beginPath(); x.arc(0, 0, o.w / 2, 0, 7); x.fillStyle = o.c; x.fill(); x.fillStyle = clair(o.c) ? '#14181c' : '#fff'; x.font = `700 ${o.w * 0.56}px Arial, sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(o.n, 0, o.w * 0.035); }
+    else if (o.t === 'texte') { if (o.fond) { x.fillStyle = o.fond; x.beginPath(); x.roundRect(l, t, o.w, o.h, o.s * 0.18); x.fill(); } x.font = police(o); x.textAlign = 'center'; x.textBaseline = 'middle'; o.txt.split('\n').forEach((ligne, i) => { const y = t + o.s * (0.11 + 0.63 + i * 1.2); if (o.bord) { x.strokeStyle = o.bord; x.lineWidth = o.s * 0.16; x.strokeText(ligne, 0, y); } x.fillStyle = o.c; x.fillText(ligne, 0, y); }); }
+  }
+  x.restore();
+}
+function feuille(s, sans) { const c = canvasOf(Math.max(1, Math.round(data.w * s)), Math.max(1, Math.round(data.h * s))), x = c.getContext('2d'); if (data.fond && !sans) { x.fillStyle = data.fond; x.fillRect(0, 0, c.width, c.height); } x.scale(s, s); for (const o of data.objets) dessiner(x, o, s); if (geste?.neuf) dessiner(x, geste.neuf, s); return c; }
+const mini = () => { const s = Math.min(1, 420 / Math.max(data.w, data.h)), c = feuille(s), f = canvasOf(c.width, c.height), x = f.getContext('2d'); x.fillStyle = '#0b0d10'; x.fillRect(0, 0, f.width, f.height); x.drawImage(c, 0, 0); return f.toDataURL('image/jpeg', 0.8); };
+let attend = 0; const peindre = () => { attend ||= requestAnimationFrame(() => { attend = 0; if (data) montrer(); }); };
+const coins = (o) => { const cx = o.x + o.w / 2, cy = o.y + o.h / 2; return [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, b]) => { const [x, y] = tourne(a * o.w / 2, b * o.h / 2, o.r || 0); return [cx + x, cy + y, a, b]; }); };
+const ecran = (x, y) => [x * vue.z + vue.x, y * vue.z + vue.y];
+function poignees(o) { // [genre, x, y] à l'écran
+  if (o.t === 'fleche') return [['a', ...ecran(o.x1, o.y1)], ['b', ...ecran(o.x2, o.y2)]]; if (!boite(o) || o.fixe) return [];
+  const c = coins(o).map(([x, y, a, b]) => ['coin', ...ecran(x, y), a, b]); if (o.t !== 'cacher') { const [hx, hy] = tourne(0, -1, o.r || 0), [mx, my] = [(c[0][1] + c[1][1]) / 2, (c[0][2] + c[1][2]) / 2]; c.push(['tour', mx + hx * 26, my + hy * 26]); } return c;
+}
+function montrer() {
+  const d = devicePixelRatio || 1, x = cv.getContext('2d'), s = Math.min(1, vue.z * d); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, cv.width, cv.height);
+  const [l, t] = [vue.x, vue.y], w = data.w * vue.z, h = data.h * vue.z; if (!data.fond) { x.save(); x.beginPath(); x.rect(l, t, w, h); x.clip(); x.fillStyle = '#d5d9dc'; x.fillRect(l, t, w, h); x.fillStyle = '#eceff1'; for (let i = Math.max(0, Math.floor(-l / 12)); i * 12 < w && l + i * 12 < cv.width; i++) for (let j = Math.max(0, Math.floor(-t / 12)); j * 12 < h && t + j * 12 < cv.height; j++) if ((i + j) % 2) x.fillRect(l + i * 12, t + j * 12, 12, 12); x.restore(); }
+  x.imageSmoothingEnabled = vue.z < 3; x.imageSmoothingQuality = 'high'; x.drawImage(feuille(s), l, t, w, h);
+  x.strokeStyle = '#ff4fa3'; x.lineWidth = 1; for (const [a, b, c2, e] of reperes) { x.beginPath(); x.moveTo(...ecran(a, b)); x.lineTo(...ecran(c2, e)); x.stroke(); }
+  if (cadre) { const [a, b] = ecran(cadre.x, cadre.y), cw = cadre.w * vue.z, ch = cadre.h * vue.z; x.fillStyle = '#000a'; x.beginPath(); x.rect(l, t, w, h); x.rect(a, b, cw, ch); x.fill('evenodd'); x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(a, b, cw, ch); x.lineWidth = 1; x.strokeStyle = '#fff6'; for (const k of [1 / 3, 2 / 3]) { x.beginPath(); x.moveTo(a + cw * k, b); x.lineTo(a + cw * k, b + ch); x.moveTo(a, b + ch * k); x.lineTo(a + cw, b + ch * k); x.stroke(); } x.fillStyle = '#fff'; for (const [i, j] of [[0, 0], [1, 0], [1, 1], [0, 1]]) x.fillRect(a + cw * i - 6, b + ch * j - 6, 12, 12); }
+  const o = objet(); if (o && !o.fixe && !cadre && !geste?.neuf) {
+    x.strokeStyle = '#3d8bfd'; x.lineWidth = 1.5; if (boite(o)) { x.beginPath(); coins(o).forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](...ecran(a, b))); x.closePath(); x.stroke(); } else if (o.t === 'trait') { const [a, b, c2, e] = limites(o), [p, q] = ecran(a, b); x.strokeRect(p, q, (c2 - a) * vue.z, (e - b) * vue.z); }
+    for (const [g, a, b] of poignees(o)) { x.beginPath(); x.arc(a, b, g === 'tour' ? 7 : 6, 0, 7); x.fillStyle = g === 'tour' ? '#3d8bfd' : '#fff'; x.fill(); x.strokeStyle = g === 'tour' ? '#fff' : '#3d8bfd'; x.stroke(); }
+  }
+  $('pc').textContent = `${Math.round(vue.z * 100)} %`; $('annuler').disabled = !passe.length; $('refaire').disabled = !futur.length;
+}
+const limites = (o) => { if (o.t === 'trait') { const xs = o.p.filter((_, i) => !(i % 2)), ys = o.p.filter((_, i) => i % 2), m = o.e / 2; return [Math.min(...xs) - m, Math.min(...ys) - m, Math.max(...xs) + m, Math.max(...ys) + m]; } if (o.t === 'fleche') return [Math.min(o.x1, o.x2), Math.min(o.y1, o.y2), Math.max(o.x1, o.x2), Math.max(o.y1, o.y2)]; const c = coins(o); return [Math.min(...c.map((p) => p[0])), Math.min(...c.map((p) => p[1])), Math.max(...c.map((p) => p[0])), Math.max(...c.map((p) => p[1]))]; };
+
+/* ---------- Annuler, vue ---------- */
+const photo = () => ({ w: data.w, h: data.h, fond: data.fond, objets: data.objets.map((o) => ({ ...o, ...(o.p?.slice && { p: o.p.slice() }) })) });
+let dernier = '', quand = 0; // des réglages qui se suivent s'annulent d'un coup
+function avant(cle = '') { const t = Date.now(), suite = cle && cle === dernier && t - quand < 1500; quand = t; if (suite) return; dernier = cle; passe.push(photo()); if (passe.length > 60) passe.shift(); futur = []; }
+const fini = () => { changed(); cote(); peindre(); };
+function revenir(de, vers) { if (!de.length || geste) return; cadre = null; if (outil === 'recadrer') outil = 'choisir'; vers.push(photo()); const [w, h] = [data.w, data.h]; Object.assign(data, de.pop()); dernier = ''; if (!objet()) choix = null; if (w !== data.w || h !== data.h) toutVoir(); boutons(); fini(); }
+$('annuler').onclick = () => revenir(passe, futur); $('refaire').onclick = () => revenir(futur, passe);
+function taille() { const r = $('zone').getBoundingClientRect(), d = devicePixelRatio || 1; cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); peindre(); }
+new ResizeObserver(() => { if (data) { taille(); toutVoir(); } }).observe($('zone'));
+function toutVoir() { const r = $('zone').getBoundingClientRect(), z = Math.min((r.width - 60) / data.w, (r.height - 100) / data.h, 4); vue = { z: Math.max(0.01, z), x: (r.width - data.w * z) / 2, y: (r.height - data.h * z) / 2 }; peindre(); }
+function zoomer(k, px, py) { const r = $('zone').getBoundingClientRect(); px ??= r.width / 2; py ??= r.height / 2; const z = borne(vue.z * k, 0.03, 16); vue.x = px - (px - vue.x) * z / vue.z; vue.y = py - (py - vue.y) * z / vue.z; vue.z = z; peindre(); }
+$('moins').onclick = () => zoomer(1 / 1.25); $('plus').onclick = () => zoomer(1.25); $('pc').onclick = () => zoomer(1 / vue.z); $('tout').onclick = toutVoir;
+cv.onwheel = (e) => { e.preventDefault(); if (e.ctrlKey || e.metaKey || Math.abs(e.deltaY) >= 100 && !e.deltaX) zoomer(Math.exp(-borne(e.deltaY, -120, 120) * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? 0.01 : 0.0018)), e.offsetX, e.offsetY); else { vue.x -= e.deltaX; vue.y -= e.deltaY; peindre(); } };
+
+/* ---------- Souris ---------- */
+const monde = (e) => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left - vue.x) / vue.z, (e.clientY - r.top - vue.y) / vue.z]; };
+const distance = (x, y, a, b, c, d) => { const n = (c - a) ** 2 + (d - b) ** 2, t = n ? borne(((x - a) * (c - a) + (y - b) * (d - b)) / n, 0, 1) : 0; return Math.hypot(x - a - t * (c - a), y - b - t * (d - b)); };
+function touche(o, x, y) {
+  const m = 6 / vue.z; if (o.fixe) return false; if (o.t === 'fleche') return distance(x, y, o.x1, o.y1, o.x2, o.y2) < o.e * 1.2 + m; if (o.t === 'trait') { for (let i = 0; i < o.p.length - 2 || i === 0; i += 2) if (distance(x, y, o.p[i], o.p[i + 1], o.p[i + 2] ?? o.p[i], o.p[i + 3] ?? o.p[i + 1]) < o.e / 2 + m) return true; return false; }
+  const [a, b] = tourne(x - o.x - o.w / 2, y - o.y - o.h / 2, -(o.r || 0)), dedans = Math.abs(a) <= o.w / 2 + m && Math.abs(b) <= o.h / 2 + m; if (!dedans || o.t !== 'forme' || o.plein) return dedans;
+  const e = o.e / 2 + m * 1.5; if (o.f === 'rond') { const k = Math.hypot(a / (o.w / 2 || 1), b / (o.h / 2 || 1)); return Math.abs(k - 1) * Math.min(o.w, o.h) / 2 < e; } return Math.abs(a) > o.w / 2 - e || Math.abs(b) > o.h / 2 - e; // une forme vide se prend par son bord
+}
+const dessous = (x, y) => data.objets.findLast((o) => touche(o, x, y));
+const epaisseur = () => style.e || Math.max(2, Math.round(unite() * 0.7));
+function rectangle(g, x, y, r) { let w = x - g.x, h = y - g.y; if (r) { const k = Math.max(Math.abs(w) / r, Math.abs(h)); w = (Math.sign(w) || 1) * k * r; h = (Math.sign(h) || 1) * k; } return { x: Math.min(g.x, g.x + w), y: Math.min(g.y, g.y + h), w: Math.abs(w), h: Math.abs(h) }; }
+const dansPage = (r) => { const k = Math.min(1, data.w / r.w, data.h / r.h); if (ratio) { r.w *= k; r.h *= k; } else { r.w = Math.min(r.w, data.w); r.h = Math.min(r.h, data.h); } r.x = borne(r.x, 0, data.w - r.w); r.y = borne(r.y, 0, data.h - r.h); return r; };
+cv.onmousedown = (e) => e.preventDefault(); // le texte qu'on vient de poser garde le clavier
+cv.onpointerdown = (e) => {
+  if (geste || !data || ![0, 1].includes(e.button)) return; cv.focus(); e.preventDefault(); cv.setPointerCapture(e.pointerId); const [x, y] = monde(e), r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; dernier = '';
+  if (e.button === 1 || espace) { geste = { t: 'vue', px, py, vx: vue.x, vy: vue.y }; return; }
+  if (outil === 'recadrer') {
+    const c = cadre && [[0, 0], [1, 0], [1, 1], [0, 1]].find(([i, j]) => { const [a, b] = ecran(cadre.x + cadre.w * i, cadre.y + cadre.h * j); return Math.hypot(a - px, b - py) < 14; });
+    if (c) geste = { t: 'cadre', x: cadre.x + cadre.w * (1 - c[0]), y: cadre.y + cadre.h * (1 - c[1]) }; else if (cadre && (cadre.w < data.w - 1 || cadre.h < data.h - 1) && x > cadre.x && x < cadre.x + cadre.w && y > cadre.y && y < cadre.y + cadre.h) geste = { t: 'glisse', dx: x - cadre.x, dy: y - cadre.y }; else geste = { t: 'cadre', x: borne(x, 0, data.w), y: borne(y, 0, data.h), vieux: { ...cadre } }; return;
+  }
+  if (outil === 'choisir') {
+    const o = objet(), p = o && poignees(o).find(([, a, b]) => Math.hypot(a - px, b - py) < 11); if (p) { geste = { t: p[0], o, sx: p[3], sy: p[4], de: { ...o }, garde: photo() }; return; }
+    const v = dessous(x, y); choix = v?.id || null; if (v) geste = { t: 'bouge', o: v, x, y, de: { ...v, ...(v.t === 'trait' && { p: v.p.slice() }) }, garde: photo() }; else geste = { t: 'vue', px, py, vx: vue.x, vy: vue.y }; cote(); peindre(); return;
+  }
+  if (outil === 'texte') { avant(); const o = { ...nouveauTexte('Ton texte'), s: Math.round(unite() * 5), x, y }; mesurer(o); data.objets.push(o); poser(o); e.preventDefault(); ecrire(); return; }
+  if (outil === 'num') { avant(); const d = unite() * 4.5, o = { id: uid(), t: 'num', x: x - d / 2, y: y - d / 2, w: d, h: d, r: 0, n: Math.max(0, ...data.objets.filter((k) => k.t === 'num').map((k) => k.n)) + 1, c: style.c }; data.objets.push(o); fini(); return; }
+  if (outil === 'crayon') geste = { t: 'crayon', neuf: { id: uid(), t: 'trait', p: [x, y], c: style.c, e: epaisseur() } };
+  else if (outil === 'fleche') geste = { t: 'fleche', neuf: { id: uid(), t: 'fleche', x1: x, y1: y, x2: x, y2: y, c: style.c, e: epaisseur() } };
+  else geste = { t: 'forme', x, y, neuf: outil === 'cacher' ? { id: uid(), t: 'cacher', x, y, w: 0, h: 0 } : { id: uid(), t: 'forme', f: outil, x, y, w: 0, h: 0, r: 0, c: style.c, e: epaisseur() } };
+  peindre();
+};
+function poser(o) { prendre('choisir'); choix = o.id; fini(); }
+const ecrire = () => { const t = $('cote').querySelector('textarea'); if (t) { t.focus(); t.select(); } };
+cv.onpointermove = (e) => {
+  if (!geste) return; const [x, y] = monde(e), g = geste, o = g.o, r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; g.change = true; reperes = [];
+  if (g.t === 'vue') { vue.x = g.vx + px - g.px; vue.y = g.vy + py - g.py; }
+  else if (g.t === 'cadre') cadre = dansRect(rectangle(g, borne(x, 0, data.w), borne(y, 0, data.h), ratio || (e.shiftKey ? 1 : 0)), g);
+  else if (g.t === 'glisse') { cadre.x = x - g.dx; cadre.y = y - g.dy; cadre = dansPage(cadre); }
+  else if (g.t === 'crayon') { const p = g.neuf.p; if (Math.hypot(x - p.at(-2), y - p.at(-1)) > 1.5 / vue.z) p.push(x, y); }
+  else if (g.t === 'fleche') { g.neuf.x2 = x; g.neuf.y2 = y; if (e.shiftKey) droit(g.neuf, 'x2', 'y2', g.neuf.x1, g.neuf.y1); }
+  else if (g.t === 'forme') Object.assign(g.neuf, rectangle(g, x, y, e.shiftKey ? 1 : 0));
+  else if (g.t === 'a' || g.t === 'b') { const n = g.t === 'a' ? 1 : 2; o[`x${n}`] = x; o[`y${n}`] = y; if (e.shiftKey) droit(o, `x${n}`, `y${n}`, o[`x${3 - n}`], o[`y${3 - n}`]); }
+  else if (g.t === 'tour') { let a = Math.atan2(y - o.y - o.h / 2, x - o.x - o.w / 2) * 180 / Math.PI + 90; const pres = Math.round(a / 45) * 45; if (Math.abs(a - pres) < 4) a = pres; o.r = Math.round(((a % 360) + 360) % 360); }
+  else if (g.t === 'coin') {
+    const d = g.de, [ox, oy] = tourne(-g.sx * d.w / 2, -g.sy * d.h / 2, d.r || 0), fx = d.x + d.w / 2 + ox, fy = d.y + d.h / 2 + oy, [vx, vy] = tourne(x - fx, y - fy, -(d.r || 0)); let w = Math.max(vx * g.sx, 0), h = Math.max(vy * g.sy, 0); const min = 8 / vue.z;
+    if (['image', 'texte', 'num'].includes(o.t) || e.shiftKey) { const k = Math.max(w / d.w, h / d.h, min / Math.min(d.w, d.h)); w = d.w * k; h = d.h * k; if (o.t === 'texte') o.s = d.s * k; } else { w = Math.max(w, min); h = Math.max(h, min); }
+    const [cx, cy] = tourne(g.sx * w / 2, g.sy * h / 2, d.r || 0); o.w = w; o.h = h; o.x = fx + cx - w / 2; o.y = fy + cy - h / 2; if (o.t === 'texte') mesurer(o);
+  } else if (g.t === 'bouge') {
+    if (!g.parti && Math.hypot(x - g.x, y - g.y) * vue.z < 3) { g.change = false; return; } g.parti = true; let dx = x - g.x, dy = y - g.y; const [a, b, c, d] = limites(g.de), m = 7 / vue.z;
+    if (!e.altKey) { if (Math.abs((a + c) / 2 + dx - data.w / 2) < m) { dx = data.w / 2 - (a + c) / 2; reperes.push([data.w / 2, 0, data.w / 2, data.h]); } if (Math.abs((b + d) / 2 + dy - data.h / 2) < m) { dy = data.h / 2 - (b + d) / 2; reperes.push([0, data.h / 2, data.w, data.h / 2]); } } deplacer(o, dx, dy, g.de);
+  } peindre();
+};
+const dansRect = (r, g) => { if (ratio) { const mw = r.x < g.x - 0.01 ? g.x : data.w - g.x, mh = r.y < g.y - 0.01 ? g.y : data.h - g.y, k = Math.min(1, mw / r.w || 1, mh / r.h || 1), w = r.w * k, h = r.h * k; if (r.x < g.x - 0.01) r.x = g.x - w; if (r.y < g.y - 0.01) r.y = g.y - h; r.w = w; r.h = h; } return r; };
+function droit(o, kx, ky, x, y) { const a = Math.round(Math.atan2(o[ky] - y, o[kx] - x) / (Math.PI / 4)) * Math.PI / 4, l = Math.hypot(o[ky] - y, o[kx] - x); o[kx] = x + Math.cos(a) * l; o[ky] = y + Math.sin(a) * l; }
+function deplacer(o, dx, dy, de = o) { if (o.t === 'trait') o.p = de.p.map((v, i) => v + (i % 2 ? dy : dx)); else if (o.t === 'fleche') { o.x1 = de.x1 + dx; o.x2 = de.x2 + dx; o.y1 = de.y1 + dy; o.y2 = de.y2 + dy; } else { o.x = de.x + dx; o.y = de.y + dy; } }
+cv.onpointerup = cv.onpointercancel = () => {
+  const g = geste; if (!g) return; geste = null; reperes = []; const n = g.neuf;
+  if (g.t === 'cadre' && (cadre.w * vue.z < 12 || cadre.h * vue.z < 12)) cadre = g.vieux?.w ? g.vieux : { x: 0, y: 0, w: data.w, h: data.h };
+  if (n) { const petit = n.t === 'trait' ? false : n.t === 'fleche' ? Math.hypot(n.x2 - n.x1, n.y2 - n.y1) * vue.z < 8 : n.w * vue.z < 6 || n.h * vue.z < 6; if (!petit) { avant(); data.objets.push(n); if (n.t === 'trait') fini(); else poser(n); } }
+  else if (g.garde && g.change) { passe.push(g.garde); if (passe.length > 60) passe.shift(); futur = []; fini(); } else if (g.t === 'cadre' || g.t === 'glisse') cote(); peindre();
+};
+cv.ondblclick = (e) => { if (outil !== 'choisir') return; const o = dessous(...monde(e)); if (o?.t === 'texte') { choix = o.id; cote(); ecrire(); } };
+
+/* ---------- Outils et réglages ---------- */
+function prendre(o) { outil = o; choix = null; ratio = 0; cadre = o === 'recadrer' ? { x: 0, y: 0, w: data.w, h: data.h } : null; boutons(); cote(); peindre(); }
+$('outils').append(...OUTILS.map(([k, n, t, svg]) => { const b = el('button', { title: `${n} (${t.toUpperCase()})`, onclick: () => (k === 'image' ? choisirImage() : prendre(k)) }, n); b.dataset.o = k; b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true">${svg}</svg>`); return b; }));
+function boutons() { for (const b of $('outils').children) { b.classList.toggle('on', b.dataset.o === outil); b.setAttribute('aria-pressed', b.dataset.o === outil); } $('astuce').textContent = OUTILS.find((o) => o[0] === outil)[4]; cv.style.cursor = outil === 'choisir' ? 'default' : outil === 'texte' ? 'text' : 'crosshair'; }
+async function choisirImage() {
+  const fichier = async () => { const f = await pickFile('image/*'); if (f) ajouterImage(f); }; if (!window.atelier?.captures) return fichier();
+  dialogue('Ajouter une image', el('div', { className: 'grille' }, el('button', { onclick: () => { fermer(); fichier(); } }, el('b', { textContent: 'Depuis mon ordinateur' }), el('span', { textContent: 'PNG, JPG ou WebP' })), el('button', { onclick: () => captures(ajouterImage) }, el('b', { textContent: 'Mes captures' }), el('span', { textContent: 'Prises pendant tes jeux' }))), el('div', { className: 'row end' }, el('button', { textContent: 'Annuler', onclick: fermer })));
+}
+const changer = (o, cle, fn) => { avant(`${o?.id}:${cle}`); fn(); changed(); peindre(); };
+const curseur = (nom, v, min, max, fn, unit = '') => { const out = el('output', { textContent: `${Math.round(v)}${unit}` }), i = el('input', { type: 'range', min, max, value: v }); i.oninput = () => { out.textContent = `${i.value}${unit}`; fn(Number(i.value)); }; i.onpointerdown = () => { dernier = ''; }; return el('label', { className: 'regle' }, nom, out, i); };
+const teintes = (v, fn, aucun) => { const d = el('div', { className: 'teintes' }), marque = (c) => { for (const b of d.children) b.classList.toggle('on', b.dataset.c === (c ?? '')); }; const but = (c, n) => { const b = el('button', { title: n, ariaLabel: n, onclick: () => { dernier = ''; fn(c); marque(c); } }, c ? '' : '✕'); if (c) b.style.background = c; b.dataset.c = c ?? ''; return b; };
+  const libre = el('input', { type: 'color', value: v || '#ffffff', title: 'Autre couleur', ariaLabel: 'Autre couleur' }); libre.oninput = () => { fn(libre.value); marque(libre.value); }; d.append(...(aucun ? [but(null, aucun)] : []), ...COULEURS.slice(0, aucun ? 10 : 11).map((c) => but(c, c)), libre); marque(v); return d; };
+const bouton = (t, fn, props = {}) => el('button', { textContent: t, onclick: fn, ...props }), titre = (t) => el('h2', { textContent: t }), bascule = (t, v, fn) => { const i = el('input', { type: 'checkbox', checked: !!v }); i.onchange = () => { dernier = ''; fn(i.checked); }; return el('label', {}, i, t); };
+function photoReglages(o) { return [el('div', { className: 'choix' }, ...FILTRES.map(([n, v]) => bouton(n, () => { avant(); for (const [k] of REGLES) if (k !== 'fl') delete o[k]; Object.assign(o, v); fini(); }, { className: REGLES.every(([k, , , , d]) => k === 'fl' || (o[k] ?? d) === (v[k] ?? d)) ? 'on' : '' }))), ...REGLES.map(([k, n, a, b, d]) => curseur(n, o[k] ?? d, a, b, (v) => changer(o, k, () => { o[k] = v; })))]; }
+function cote() {
+  if (!data) return; const o = objet(), c = $('cote'), foyer = document.activeElement?.closest?.('#cote') && document.activeElement.tagName === 'TEXTAREA'; if (foyer && o?.t === 'texte' && c.dataset.id === o.id) return; c.dataset.id = o?.id || '';
+  if (outil === 'recadrer') return c.replaceChildren(titre('Recadrer'), el('div', { className: 'choix' }, ...RATIOS.map(([n, r]) => bouton(n, () => { ratio = r; if (r) { const w = Math.min(data.w, data.h * r); cadre = { x: (data.w - w) / 2, y: (data.h - w / r) / 2, w, h: w / r }; } cote(); peindre(); }, { className: r === ratio ? 'on' : '' }))), el('p', { textContent: `${Math.max(1, Math.round(cadre.w))} × ${Math.max(1, Math.round(cadre.h))}` }), bouton('Recadrer', recadrer, { className: 'main', id: 'recadre' }), bouton('Annuler', () => prendre('choisir')));
+  if (!o) {
+    const f = fond(), dessin = ['fleche', 'rect', 'rond', 'crayon', 'num', 'texte'].includes(outil); if (dessin) return c.replaceChildren(titre(OUTILS.find((x) => x[0] === outil)[1]), teintes(style.c, (v) => { style.c = v; }), ...(['num', 'texte'].includes(outil) ? [] : [curseur('Épaisseur', epaisseur(), 1, Math.max(12, Math.round(unite() * 4)), (v) => { style.e = v; })]));
+    return c.replaceChildren(...(f ? [titre('Photo'), ...photoReglages(f)] : [titre('Page'), el('div', {}, 'Couleur du fond'), teintes(data.fond, (v) => changer(null, 'fond', () => { data.fond = v; }), 'Transparent')]),
+      el('div', { className: 'choix' }, bouton('Tourner', tournerPage), bouton('Miroir', miroirPage)), el('p', { textContent: `${data.w} × ${data.h} pixels` }));
+  }
+  const kids = [titre(NOMS[o.t])], couleur = (n, k, aucun) => kids.push(el('div', {}, n), teintes(o[k], (v) => changer(o, k, () => { o[k] = v; if (k === 'c') style.c = v; }), aucun));
+  if (o.t === 'texte') {
+    const t = el('textarea', { value: o.txt, maxLength: 500, ariaLabel: 'Texte' }); t.oninput = () => changer(o, 'txt', () => { o.txt = t.value; mesurer(o); }); t.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape') cv.focus(); };
+    kids.push(t, el('div', { className: 'choix' }, ...POLICES.map(([n, f], i) => { const b = bouton(n, () => { avant(); o.p = style.p = i; mesurer(o); fini(); }, { className: o.p === i ? 'on' : '' }); b.style.fontFamily = f; return b; })), curseur('Taille', o.s, 8, Math.max(Math.round(unite() * 25), Math.round(o.s)), (v) => changer(o, 's', () => { o.s = v; mesurer(o); }))); couleur('Couleur', 'c'); couleur('Contour', 'bord', 'Sans contour'); couleur('Fond', 'fond', 'Sans fond');
+  } else if (o.t === 'cacher') kids.push(el('div', { className: 'choix' }, bouton('Carrés', () => { avant(); delete o.plein; fini(); }, { className: o.plein ? '' : 'on' }), bouton('Noir', () => { avant(); o.plein = true; fini(); }, { className: o.plein ? 'on' : '' })), el('p', { textContent: "Pour un mot de passe ou une adresse, choisis Noir : c'est le plus sûr. Dans l'image enregistrée, ce qui est dessous n'y est plus." }));
+  else if (o.t === 'image') kids.push(...photoReglages(o), curseur('Coins ronds', o.coin || 0, 0, 100, (v) => changer(o, 'coin', () => { o.coin = v; })), bascule('Ombre', o.ombre, (v) => changer(o, 'ombre', () => { o.ombre = v; })), el('div', { className: 'choix' }, bouton('Remplir la page', () => { avant(); const k = Math.max(data.w / o.w, data.h / o.h); o.w *= k; o.h *= k; o.r = 0; o.x = (data.w - o.w) / 2; o.y = (data.h - o.h) / 2; fini(); }), bouton('Miroir', () => { avant(); o.m = !o.m; fini(); })), bouton('Enlever le fond uni', () => sansFond(o), { id: 'sansfond' }));
+  else { couleur('Couleur', 'c'); if (o.t !== 'num') kids.push(curseur('Épaisseur', o.e, 1, Math.max(12, Math.round(unite() * 4), Math.round(o.e)), (v) => changer(o, 'e', () => { o.e = style.e = v; }))); if (o.t === 'forme') kids.push(bascule('Remplir la forme', o.plein, (v) => changer(o, 'plein', () => { o.plein = v; }))); if (o.t === 'num') kids.push(curseur('Numéro', o.n, 1, 30, (v) => changer(o, 'n', () => { o.n = v; }))); }
+  if (o.t !== 'cacher') kids.push(curseur('Opacité', o.op ?? 100, 5, 100, (v) => changer(o, 'op', () => { o.op = v; }), ' %'));
+  kids.push(el('div', { className: 'bas' }, el('div', { className: 'choix' }, bouton('Devant', () => ordre(o, 1)), bouton('Derrière', () => ordre(o, -1)), bouton('Doubler', () => doubler(o)), bouton('Supprimer', supprimer)))); const haut = c.scrollTop; c.replaceChildren(...kids); c.scrollTop = haut;
+}
+function ordre(o, d) { const l = data.objets, i = l.indexOf(o), j = i + d; if (!l[j] || l[j].fixe) return; avant(); [l[i], l[j]] = [l[j], l[i]]; fini(); }
+function doubler(o) { avant(); const n = { ...o, ...(o.t === 'trait' && { p: o.p.slice() }), id: uid() }; delete n.fixe; deplacer(n, unite() * 3, unite() * 3); data.objets.push(n); choix = n.id; fini(); }
+function supprimer() { const o = objet(); if (!o || o.fixe) return; avant(); data.objets = data.objets.filter((x) => x !== o); choix = null; fini(); }
+function recadrer() {
+  if (!cadre) return; const x = Math.round(cadre.x), y = Math.round(cadre.y), w = Math.max(1, Math.min(data.w - x, Math.round(cadre.w))), h = Math.max(1, Math.min(data.h - y, Math.round(cadre.h))); if (w !== data.w || h !== data.h) { avant(); for (const o of data.objets) deplacer(o, -x, -y); data.w = w; data.h = h; changed(); } prendre('choisir'); toutVoir();
+}
+function tournerPage() { // un quart de tour, avec tout ce qui est posé dessus
+  avant(); const H = data.h, pt = (x, y) => [H - y, x]; for (const o of data.objets) {
+    if (o.t === 'trait') for (let i = 0; i < o.p.length; i += 2) [o.p[i], o.p[i + 1]] = pt(o.p[i], o.p[i + 1]); else if (o.t === 'fleche') { [o.x1, o.y1] = pt(o.x1, o.y1); [o.x2, o.y2] = pt(o.x2, o.y2); }
+    else { const [cx, cy] = pt(o.x + o.w / 2, o.y + o.h / 2); if (o.t === 'cacher') [o.w, o.h] = [o.h, o.w]; else o.r = ((o.r || 0) + 90) % 360; o.x = cx - o.w / 2; o.y = cy - o.h / 2; } }
+  [data.w, data.h] = [data.h, data.w]; toutVoir(); fini();
+}
+function miroirPage() { // les textes restent à l'endroit
+  avant(); const W = data.w; for (const o of data.objets) { if (o.t === 'trait') o.p = o.p.map((v, i) => (i % 2 ? v : W - v)); else if (o.t === 'fleche') { o.x1 = W - o.x1; o.x2 = W - o.x2; } else { o.x = W - o.x - o.w; if (o.r) o.r = 360 - o.r; if (o.t === 'image') o.m = !o.m; } } fini();
+}
+function sansFond(o) { // efface la couleur des bords, de proche en proche
+  const i = photos.get(o.src), w = i.naturalWidth, h = i.naturalHeight, c = canvasOf(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(i, 0, 0); const im = x.getImageData(0, 0, w, h), p = im.data, vu = new Uint8Array(w * h), pile = [], refs = [[0, 0], [w - 1, 0], [0, h - 1], [w - 1, h - 1]].map(([a, b]) => { const k = (b * w + a) * 4; return [p[k], p[k + 1], p[k + 2], p[k + 3]]; }).filter((r) => r[3] > 20);
+  if (!refs.length) return toast('Cette image a déjà un fond transparent.'); const ecart = (k) => Math.min(...refs.map((r) => Math.hypot(p[k] - r[0], p[k + 1] - r[1], p[k + 2] - r[2]))), voir = (n) => { if (!vu[n]) { vu[n] = 1; if (p[n * 4 + 3] < 20 || ecart(n * 4) < 42) pile.push(n); } };
+  for (let a = 0; a < w; a++) { voir(a); voir((h - 1) * w + a); } for (let b = 0; b < h; b++) { voir(b * w); voir(b * w + w - 1); } let n = 0;
+  while (pile.length) { const k = pile.pop(), a = k % w; vu[k] = 2; n++; if (a) voir(k - 1); if (a < w - 1) voir(k + 1); if (k >= w) voir(k - w); if (k < w * (h - 1)) voir(k + w); }
+  if (n < w * h * 0.02 || n > w * h * 0.98) return toast("Le fond de cette image n'est pas d'une seule couleur."); for (let k = 0; k < w * h; k++) if (vu[k] === 2) p[k * 4 + 3] = 0; else if (vu[k] === 1) p[k * 4 + 3] = Math.min(p[k * 4 + 3], borne((ecart(k * 4) - 20) * 4, 60, 255));
+  x.putImageData(im, 0, 0); const src = c.toDataURL('image/png'); loadImage(src).then((im2) => { if (!data?.objets.includes(o)) return; photos.set(src, im2); avant(); o.src = src; fini(); }, rate);
+}
+
+/* ---------- Clavier, fichiers, enregistrer ---------- */
+document.addEventListener('keydown', (e) => {
+  if (!data || $('dialog').open) return; const ecrit = e.target.matches('textarea, input:not([type=range], [type=checkbox], [type=color])'), cmd = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(); if (ecrit) return;
+  if (cmd && k === 'z') { e.preventDefault(); return e.shiftKey ? revenir(futur, passe) : revenir(passe, futur); } if (cmd && k === 'y') { e.preventDefault(); return revenir(futur, passe); } if (cmd && k === 's') { e.preventDefault(); return enregistrer(); } if (cmd && k === 'd') { e.preventDefault(); const o = objet(); return o && doubler(o); } if (cmd || e.altKey) return;
+  if (e.key === ' ' && e.target === cv) { e.preventDefault(); espace = true; cv.style.cursor = 'grab'; return; } if (e.key === 'Enter' && cadre) { e.preventDefault(); return recadrer(); } if (e.key === 'Escape') { if (geste) return; return prendre('choisir'); } if (e.target.type === 'range') return;
+  const o = objet(); if ((e.key === 'Delete' || e.key === 'Backspace') && o) { e.preventDefault(); return supprimer(); }
+  const fl = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (fl && o) { e.preventDefault(); const n = e.shiftKey ? 10 : 1; return changer(o, 'fleches', () => deplacer(o, fl[0] * n, fl[1] * n)); }
+  if (e.target.tagName === 'BUTTON' && e.key.length > 1) return; const t = OUTILS.find((x) => x[2] === k); if (t) { e.preventDefault(); if (t[0] === 'image') choisirImage(); else prendre(t[0]); }
+});
+document.addEventListener('keyup', (e) => { if (e.key === ' ' && espace) { espace = false; boutons(); } });
+document.addEventListener('copy', (e) => { const o = objet(); if (!o || e.target.matches?.('input, textarea') || $('dialog').open) return; e.preventDefault(); e.clipboardData.setData('text/plain', NOMS[o.t]); copie = { ...o }; });
+document.addEventListener('paste', (e) => { if (e.target.matches('input, textarea') || $('dialog').open) return; const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')); if (f) return data ? ajouterImage(f) : ouvrirPhoto(f, 'Image collée'); if (data && copie) { doubler(copie); } });
+addEventListener('dragover', (e) => e.preventDefault()); addEventListener('drop', async (e) => { e.preventDefault(); const l = [...e.dataTransfer.files]; if (!l.length || $('dialog').open) return; if (data) for (const f of l) await ajouterImage(f); else ouvrirPhoto(l[0], l[0].name.replace(/\.\w+$/, '')); });
+function enregistrer() {
+  const seuil = data.fond || fond() ? 'jpeg' : 'png', type = el('select', {}, el('option', { value: 'png', textContent: 'PNG, la plus belle qualité' }), el('option', { value: 'jpeg', textContent: 'JPG, plus léger à envoyer' })), k = el('select', {}, ...[1, 0.75, 0.5, 0.25].map((x) => el('option', { value: x, textContent: `${Math.round(data.w * x)} × ${Math.round(data.h * x)}${x === 1 ? ', taille normale' : ''}` }))); type.value = Math.max(data.w, data.h) > 2500 ? seuil : 'png';
+  dialogue("Enregistrer l'image", el('div', { className: 'stack' }, el('label', {}, 'Format', type), el('label', {}, 'Taille', k), el('div', { className: 'row end' }, ...(window.atelier?.jeux ? [bouton("Image d'un jeu", pourJeu, { id: 'pourjeu' })] : []), bouton('Annuler', fermer), bouton('Enregistrer', () => { fermer(); let c = rendu(Number(k.value)); if (type.value === 'jpeg') { const f = canvasOf(c.width, c.height), x = f.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, f.width, f.height); x.drawImage(c, 0, 0); c = f; } const b = imageBlob(c, `image/${type.value}`, 0.92); if (b) download(b, `${doc.name}.${type.value === 'png' ? 'png' : 'jpg'}`, b.type); else toast("L'image est trop grande. Choisis une taille plus petite."); }, { className: 'main', id: 'go' }))));
+}
+const rendu = (k = 1) => { cache.clear(); return feuille(k); };
+$('exporter').onclick = enregistrer;
+$('copier').onclick = async () => {
+  const c = rendu(Math.min(1, 4000 / Math.max(data.w, data.h))); let r; try { r = window.atelier?.copier ? await window.atelier.copier(c.toDataURL('image/png')) : (await navigator.clipboard.write([new ClipboardItem({ 'image/png': imageBlob(c) })]), {}); } catch { r = { error: "L'image n'a pas pu être copiée." }; } toast(r.error || 'Image copiée. Tu peux la coller où tu veux.');
+};
+async function pourJeu() { // l'image devient celle d'un jeu du launcher
+  const l = await window.atelier.jeux(); if (l.error) return toast(l.error); const s = el('select', { ariaLabel: 'Jeu' }, ...l.map((g) => el('option', { value: g.id, textContent: g.name })));
+  dialogue("Image d'un jeu", el('div', { className: 'stack' }, el('p', { className: 'muted', textContent: "Elle remplace l'image de ce jeu dans le launcher." }), s, el('div', { className: 'row end' }, bouton('Annuler', fermer), bouton('Mettre cette image', async () => { const r = await window.atelier.couverture({ id: s.value, src: rendu(Math.min(1, 1920 / Math.max(data.w, data.h))).toDataURL('image/png') }); fermer(); toast(r.error || `Image mise sur ${s.selectedOptions[0].textContent}.`); }, { className: 'main', id: 'mettre' }))));
+}
+// Une capture envoyée par le launcher avec « Retoucher »
+window.recevoir = async () => { const r = await window.atelier?.recu?.(); if (r?.src) { if ($('dialog').open) fermer(); if (doc) await home(); await ouvrirPhoto(r.src, r.nom); } };
+startApp(); window.recevoir();
+</script>
+</body>
+</html>

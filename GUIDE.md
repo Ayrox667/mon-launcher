@@ -33,6 +33,7 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Mon PDF | `apps/pdf.html` |
 | Mon Tableau | `apps/tableau.html` |
 | Mini-jeux | `apps/minijeux.html` |
+| Mon Montage | `apps/montage.html` |
 | La page d'un jeu | `src/fiche.js`, `src/index.html`, `src/style.css` |
 | L'agenda, la tâche rapide, la concentration | `src/agenda.js`, `src/index.html`, `src/style.css` |
 | Les cours, les moyennes, les pense-bêtes | `src/cours.js`, `src/quotidien.js`, `src/index.html`, `src/style.css` |

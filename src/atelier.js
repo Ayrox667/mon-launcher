@@ -7,9 +7,9 @@ const PNG = /^data:image\/png;base64,[\w+/=]+$/;
 const name = (v) => String(v).trim().slice(0, 60) || 'Sans nom';
 
 // autorise(event) rend l'appli incluse qui appelle, ou rien
-function atelier({ dossier, autorise, publier }) {
+function atelier({ dossier, autorise, publier, montage }) {
   const handle = (channel, fn) => ipcMain.handle(`atelier:${channel}`, async (e, arg) => {
-    if (!autorise(e)) return { error: 'Action refusée.' };
+    const qui = autorise(e); if (!qui || (channel in montage && qui !== 'montage')) return { error: 'Action refusée.' };
     try { return await fn(arg); } catch (err) { return { error: `Ça n'a pas marché : ${err.message}` }; }
   });
   handle('images', () => {
@@ -29,5 +29,6 @@ function atelier({ dossier, autorise, publier }) {
     if (!/^[0-9a-f-]{36}$/.test(d?.key) || typeof d.html !== 'string' || !d.html.startsWith('<!doctype html>') || d.html.length > 5e7) return { error: 'Ce jeu ne peut pas être ajouté.' };
     return publier({ key: d.key, name: name(d.name), html: d.html });
   });
+  for (const [channel, fn] of Object.entries(montage)) handle(channel, fn); // pour Mon Montage seulement
 }
 module.exports = { atelier };

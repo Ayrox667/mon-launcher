@@ -27,7 +27,7 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   await est('#play', 'backgroundColor', 'rgb(32, 38, 44)'); // le neutre clair devient foncé pour rester visible
   await page.click('[data-couleur="#4c8df6"]'); await est('#play', 'backgroundColor', 'rgb(76, 141, 246)'); await shot('p2');
   await page.click('[data-page=biblio]'); await radio('forme', 'affiche'); await radio('tuiles', 'grandes'); await radio('tri', 'nom'); await shot('p3');
-  assert.deepEqual(await names(), ['Cartes de révision', 'Mini-jeux', 'Mon Créateur de jeux', 'Mon Office', 'Mon PDF', 'Mon Studio Pixel', 'Mon Tableau']);
+  assert.deepEqual(await names(), ['Cartes de révision', 'Mini-jeux', 'Mon Créateur de jeux', 'Mon Montage', 'Mon Office', 'Mon PDF', 'Mon Studio Pixel', 'Mon Tableau']);
   await page.click('label:has([data-coche=noms])'); await est('.tile b', 'display', 'none'); await page.click('label:has([data-coche=noms])');
   await page.click('[data-page=accueil]'); await page.click('label:has([data-coche=bandeau])'); await page.waitForFunction(async () => (await launcher.state()).config.bandeau === false); await shot('p4');
   await page.click('[data-page=identite]'); await page.fill('#nom', 'Mon coin'); await page.waitForFunction(() => document.getElementById('library').textContent === 'Mon coin'); await shot('p5');
@@ -65,11 +65,11 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   // Un autre ordinateur, tout neuf
   fs.rmSync(f('usb'), { recursive: true }); fs.renameSync(f('a'), f('perdu')); await start('b'); assert.equal(await page.textContent('#library'), 'Mon launcher');
   await page.click('#personnaliser'); await page.click('[data-page=sauve]'); await pick(path.join(__dirname, '../package.json')); await page.click('#restaurer'); await page.waitForSelector('#perso-info:has-text("n\'est pas une sauvegarde")');
-  await pick(f('tout.zip')); await page.click('#restaurer'); await page.waitForSelector('#confirmer-texte:has-text("9 éléments")'); await shot('p10');
+  await pick(f('tout.zip')); await page.click('#restaurer'); await page.waitForSelector('#confirmer-texte:has-text("10 éléments")'); await shot('p10');
   const closed = app.waitForEvent('close'); await page.click('#restaurer-ok'); await closed;
   assert.equal(fs.readdirSync(f('b/Documents/Sauvegardes du launcher')).length, 1);
   await start('b'); await page.waitForSelector('#update:has-text("remise en place")'); assert.equal(await page.textContent('#library'), 'Mon coin'); await est('body', 'backgroundColor', 'rgb(243, 245, 247)'); await shot('p11'); await page.click('[data-tab=tout]');
-  assert.equal(await page.locator('.tile').count(), 9); assert.equal(await page.locator('.missing').count(), 0); assert.equal(await page.locator('.tile:has(b:text-is("mini")) img').evaluate((i) => i.naturalWidth > 0), true); assert.equal((await names())[0], 'Mon Studio Pixel');
+  assert.equal(await page.locator('.tile').count(), 10); assert.equal(await page.locator('.missing').count(), 0); assert.equal(await page.locator('.tile:has(b:text-is("mini")) img').evaluate((i) => i.naturalWidth > 0), true); assert.equal((await names())[0], 'Mon Studio Pixel');
   w = await lance('Mon Office'); await w.click('#docs >> text=Lettre'); await w.waitForFunction(() => document.getElementById('page').textContent.includes('Bonjour à tous')); await w.close();
   w = await lance('Mon Créateur de jeux'); await w.waitForSelector('#docs >> text=Dernière seconde'); await w.close();
   w = await lance('La vallée des pièces'); await w.waitForSelector('canvas'); await w.close();

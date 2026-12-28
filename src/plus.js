@@ -94,6 +94,11 @@ $('g-avant').onclick = () => glisser(-1);
 $('g-apres').onclick = () => glisser(1);
 document.addEventListener('keydown', (e) => { if (!$('galerie').open) return; if (e.key === 'ArrowLeft') glisser(-1); if (e.key === 'ArrowRight') glisser(1); }); // sur document : la vignette cliquée disparaît et emporte le focus
 $('g-montrer').onclick = () => launcher.captureMontrer(photoJeu, photos[photo]);
+$('g-retoucher').onclick = async () => {
+  const r = await launcher.captureRetoucher(photoJeu, photos[photo]);
+  if (r.error) $('g-erreur').textContent = r.error;
+  else $('galerie').close();
+};
 $('g-couverture').onclick = async () => {
   const r = await launcher.captureImage(photoJeu, photos[photo]);
   if (r.error) $('g-erreur').textContent = r.error;
