@@ -90,7 +90,7 @@ function visible(s) {
   return list;
 }
 function drawTabs(s) {
-  const count = (k) => (k === 'accueil' ? accueilPlein(s) : s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length);
+  const count = (k) => (k === 'accueil' ? s.games.length : s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length);
   if (tab !== 'tout' && !count(tab)) tab = 'tout';
   const avecStatut = s.games.some((g) => dansEspace(g) && statutDe(g));
   if (!avecStatut) filtre = '';
@@ -173,7 +173,8 @@ function render(s = current) {
   current = s;
   if (s.error) problem = { id: s.errorId, error: s.error };
   if (!s.games.some((g) => g.id === selected && (dansEspace(g) || $('search').value.trim() || g.id === ouvert))) selected = (visible(s)[0] || s.games.find(dansEspace))?.id ?? null; // la première vignette
-  const game = s.games.find((g) => g.id === selected);
+  const surAccueil = accueilVu(s), game = surAccueil ? undefined : s.games.find((g) => g.id === selected); // l'accueil ne met aucun jeu en avant
+  document.body.classList.toggle('sur-accueil', surAccueil);
   const issue = problem && (problem.id === selected || !problem.id) ? problem : null;
 
   document.title = $('library').textContent = s.config.nom;
@@ -191,7 +192,7 @@ function render(s = current) {
     label.textContent = g.running ? 'En cours' : !g.found && g.type === 'group' ? 'Groupe vide' : g.type === 'projet' ? faire(aFaireDe(g).length) : g.found ? g.label : 'Fichier introuvable';
     b.className = 'tile';
     b.dataset.id = g.id;
-    b.setAttribute('aria-current', g.id === selected);
+    b.setAttribute('aria-current', !surAccueil && g.id === selected);
     const art = tileArt(g), statut = statutDe(g);
     if (statut) {
       const badge = document.createElement('em');
@@ -202,6 +203,7 @@ function render(s = current) {
     b.append(art, name, label);
     b.classList.toggle('missing', !g.found);
     b.onclick = (e) => {
+      if (surAccueil) { tab = 'tout'; quitteAccueil = { t: Date.now(), x: e.clientX, y: e.clientY }; }
       selected = g.id;
       problem = null;
       render();
@@ -216,12 +218,12 @@ function render(s = current) {
     star.setAttribute('aria-pressed', !!g.favori);
     star.onclick = () => launcher.favori(g.id);
     li.append(b, star);
+    if (surAccueil && g.found && !g.running) li.append(boutonLancer(g));
     return li;
   };
   const scroll = $('games').scrollTop;
   const ul = document.createElement('ul');
   ul.append(...shown.map(row));
-  document.body.classList.toggle('compact', !s.config.bandeau || tab === 'accueil'); // sur l'accueil, la place va aux rubriques
   if (tab === 'accueil' && !$('search').value.trim()) $('games').replaceChildren(...drawAccueil(s, row));
   else $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
   $('games').scrollTop = scroll;
@@ -268,7 +270,7 @@ function render(s = current) {
   $('folder').hidden = !game?.found || group || projet || !!game.inclus || game.type === 'site';
   $('remove').hidden = !game || game.running;
   $('more').hidden = $('shortcut').hidden = !game;
-  $('tabs').hidden = $('search').hidden = $('add').hidden = !game;
+  $('tabs').hidden = $('search').hidden = $('add').hidden = !s.games.length;
   $('captures').hidden = !game?.captures;
   $('captures').textContent = `Captures (${game?.captures})`;
   drawPerso();
@@ -594,6 +596,7 @@ $('min').onclick = () => launcher.minimize();
 $('close').onclick = () => launcher.close();
 launcher.onState((s) => {
   if (s.select) { selected = s.select; tab = 'tout'; $('search').value = ''; }
+  if (s.error && !s.select && tab === 'accueil') { tab = 'tout'; if (s.errorId) selected = s.errorId; } // l'accueil n'a pas de place pour l'erreur
   if (s.select && !enConsole) montrer(s, s.select); else render(s);
   if (s.error && s.install) { problem.install = s.install; render(); }
   if (s.media) playMedia(s.media);

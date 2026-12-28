@@ -6,7 +6,44 @@ function aReprendre(s) { // dans l'espace Jeux, d'abord de vrais jeux
   const list = s.games.filter((g) => dansEspace(g) && g.last && g.type !== 'group').sort(TRIS.recent), jeux = list.filter((g) => g.category === 'jeux');
   return (espaceVu() === 'jeux' && jeux.length ? jeux : list).slice(0, 6);
 }
-const accueilPlein = (s) => aReprendre(s).length + tachesOuvertes(s).length + jeuxAFaire(s).length + essaisEnCours(s).length;
+const accueilVu = (s) => tab === 'accueil' && !!s.games.length && !$('search').value.trim() && !enConsole && !ouvert && !labo;
+let quitteAccueil = null; // le clic qui a fait quitter l'accueil
+// Double clic sur l'accueil : au deuxième clic, la page a déjà changé. On lance l'élément choisi, pas ce qui est arrivé sous la souris.
+document.addEventListener('click', (e) => {
+  const q = quitteAccueil;
+  if (!q || !e.isTrusted || Date.now() - q.t > 500 || Math.hypot(e.clientX - q.x, e.clientY - q.y) > 6) return;
+  quitteAccueil = null;
+  e.preventDefault();
+  e.stopPropagation();
+  if (!$('play').disabled) $('play').click();
+}, true);
+
+function bonjour(taches) {
+  const div = document.createElement('div'), h = document.createElement('h2'), p = document.createElement('p'), d = new Date(), heure = d.getHours();
+  const retard = taches.filter(({ t }) => t.date && t.date < auJour()).length, jour = taches.filter(({ t }) => t.date === auJour()).length;
+  const date = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const reste = [retard && `${retard} tâche${retard > 1 ? 's' : ''} en retard`, jour && `${jour} tâche${jour > 1 ? 's' : ''} pour aujourd'hui`].filter(Boolean).join(', ');
+  div.className = 'a-bonjour';
+  h.textContent = heure < 5 || heure >= 18 ? 'Bonsoir' : 'Bonjour';
+  p.textContent = `${date[0].toUpperCase()}${date.slice(1)}${reste ? `. ${reste}` : ''}.`;
+  div.append(h, p);
+  return div;
+}
+function boutonLancer(g) { // lance sans quitter l'accueil
+  const b = document.createElement('button');
+  b.className = 'a-lancer';
+  b.textContent = g.category === 'jeux' ? 'Jouer' : 'Ouvrir';
+  b.setAttribute('aria-label', `${b.textContent} : ${g.name}`);
+  b.onclick = async () => {
+    if (g.type === 'projet') return ouvrirProjet(g.id);
+    if (isMedia(g)) { if (g.type === 'video') { tab = 'tout'; selected = g.id; } return playMedia(g.id); }
+    const r = await launcher.play(g.id);
+    if (r.media) playMedia(r.media);
+    if (r.error) { problem = { id: g.id, ...r }; tab = 'tout'; selected = g.id; }
+    render(await launcher.state());
+  };
+  return b;
+}
 
 function partie(titre, contenu, aCote) {
   const div = document.createElement('div'), tete = document.createElement('div'), h = document.createElement('h2');
@@ -54,7 +91,7 @@ function lancerMusique() {
   playMedia((current.config.hasard ? list[Math.floor(Math.random() * list.length)] : list[0]).id);
 }
 function drawAccueil(s, row) {
-  const jeux = espaceVu() === 'jeux', reprendre = aReprendre(s), taches = tachesOuvertes(s), afaire = jeuxAFaire(s), semaine = jeux && semaineDeJeu(s), parties = [];
+  const jeux = espaceVu() === 'jeux', reprendre = aReprendre(s), taches = tachesOuvertes(s), afaire = jeuxAFaire(s), semaine = jeux && semaineDeJeu(s), parties = [bonjour(taches)];
   for (const g of essaisEnCours(s)) {
     const p = document.createElement('p');
     p.textContent = `Tu essaies une nouvelle version de ${g.name}. Tu la gardes ?`;
@@ -64,6 +101,7 @@ function drawAccueil(s, row) {
     parties.push(div);
   }
   if (reprendre.length) parties.push(partie(jeux ? 'Continuer à jouer' : 'Reprendre', vignettes(reprendre, row), semaine ? `${duration(semaine)} de jeu cette semaine` : ''));
+  else parties.push(partie('Ta bibliothèque', vignettes(s.games.filter(dansEspace).slice(0, 6), row)));
   if (taches.length) parties.push(partie('Tes tâches', taches.slice(0, 6).map(ligneAccueil), taches.length > 6 ? `et ${taches.length - 6} autre${taches.length > 7 ? 's' : ''}` : ''));
   if (afaire.length) parties.push(partie('Jeux à faire', vignettes(afaire.slice(0, 6), row), afaire.length > 6 ? `et ${afaire.length - 6} autre${afaire.length > 7 ? 's' : ''}` : ''));
   const musique = s.games.filter((g) => g.type === 'audio' && g.found).length;
