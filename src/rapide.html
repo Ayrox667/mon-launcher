@@ -17,17 +17,20 @@ li { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; g
 li[aria-selected=true] { background: rgb(var(--fg) / .12); }
 li img, li i { width: 34px; height: 34px; border-radius: 8px; object-fit: cover; }
 li i { display: grid; place-items: center; font: 600 13px/1 inherit; font-style: normal; font-size: 13px; font-weight: 600; color: #eceff1; }
+li svg { width: 34px; height: 34px; padding: 8px; border-radius: 8px; background: var(--tile); fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; } li.gros b { font-size: 19px; }
 li b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } li span { font-size: 13px; color: var(--muted); }
 p { padding: 4px 20px 18px; color: var(--muted); }
 </style>
 </head>
 <body>
 <div id="box">
-  <input id="q" placeholder="Lancer un jeu ou une appli" aria-label="Lancer un jeu ou une appli" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="rows">
+  <input id="q" placeholder="Un jeu, un calcul, une tâche" aria-label="Un jeu, un calcul, une tâche" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="rows">
   <ul id="rows" role="listbox"></ul>
-  <p id="none" hidden>Rien ne correspond.</p>
+  <p id="none" role="status" hidden></p>
 </div>
 <script src="theme.js"></script>
+<script src="dates.js"></script>
+<script src="calcul.js"></script>
 <script src="rapide-vue.js"></script>
 </body>
 </html>

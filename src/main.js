@@ -704,6 +704,16 @@ ipcMain.on('rapide', () => rapide.ouvrir(state));
 ipcMain.on('rapideClose', () => rapide.fermer());
 ipcMain.on('rapidePlay', (_e, id) => { rapide.fermer(); asked = String(id); openAsked(); });
 
+const PAGES_RAPIDES = ['accueil', 'tout', 'projets', 'agenda', 'cours', 'memos', 'concentration', 'fabrique', 'creer', 'envies', 'stats', 'reglages'];
+ipcMain.handle('rapideFaire', async (_e, quoi, x) => {
+  const t = String(x ?? '').slice(0, 2000);
+  if (quoi === 'copier') { await clipboard.writeText(t); return {}; }
+  rapide.fermer();
+  if (quoi === 'page' && (PAGES_RAPIDES.includes(t) || (t.startsWith('projet:') && projet(t.slice(7))))) montrerPage(t);
+  if (quoi === 'web' && t.trim()) try { await shell.openExternal(`https://www.google.com/search?q=${encodeURIComponent(t.trim())}`); } catch { return { error: "Le navigateur n'a pas pu s'ouvrir." }; }
+  return {};
+});
+
 // Sauvegarde complète
 let aRestaurer = null; // fichier vérifié
 const copie = (dest) => sauvegarde.creer(dest, { userData: app.getPath('userData'), documents: app.getPath('documents'), version: app.getVersion(), games, perso, masques, quotidien: monQuotidien, ai });

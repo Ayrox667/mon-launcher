@@ -142,6 +142,7 @@ function drawEntete(s, surAccueil) {
 }
 $('filtre').onchange = () => { filtre = $('filtre').value; render(); $('games').scrollTop = 0; };
 $('search').oninput = () => render();
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k' && !e.repeat) { e.preventDefault(); launcher.rapide(); } });
 $('search').onkeydown = (e) => {
   const [first] = visible(current);
   if (e.key === 'Enter' && first) { e.preventDefault(); selected = first.id; problem = null; render(); $('play').focus(); }
@@ -628,6 +629,10 @@ launcher.onState((s) => {
   if (s.error && s.install) { problem.install = s.install; render(); }
   if (s.media) playMedia(s.media);
   if (s.fabrique) recuFabrique(s.fabrique);
-  if (s.ouvrir === 'agenda') ouvrirAgenda();
+  const menu = s.ouvrir && document.querySelector(`#rail [data-tab="${s.ouvrir}"]`);
+  if (menu) menu.click();
+  else if (s.ouvrir?.startsWith('projet:')) ouvrirProjet(s.ouvrir.slice(7));
+  else if (s.ouvrir === 'reglages') openPerso();
+  else if (s.ouvrir === 'agenda') ouvrirAgenda();
   else if (s.ouvrir) ouvrirCentre(s.ouvrir);
 });

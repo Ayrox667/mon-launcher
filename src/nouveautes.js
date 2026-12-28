@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.36.0', 'La recherche rapide fait tout', [
+    ['Un raccourci', 'Ctrl + K dans le launcher, ou Cmd + K sur Mac. Le raccourci qui marche partout est dans Réglages, Comportement.'],
+    ['Calculs', 'Écris 15% de 80 ou 12 x 7,5 : la réponse s\'affiche. Entrée la copie.'],
+    ['Conversions', '10 miles en km, 2 h en minutes, 30 °C en °F.'],
+    ['Tâches', 'Écris « Maths pour vendredi », puis Entrée : la tâche est ajoutée avec sa date.'],
+    ['Tout le reste', 'Tes pages, tes pense-bêtes, tes tâches et une recherche sur internet.'],
+  ]],
   ['0.35.0', 'Quatre nouveaux mini-jeux', [
     ['Blocs', 'Des pièces tombent : remplis des lignes. Ça va de plus en plus vite.'],
     ['Puissance 4', 'Contre l\'ordinateur, avec trois niveaux, ou à deux sur le même ordinateur.'],

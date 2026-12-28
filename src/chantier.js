@@ -9,6 +9,7 @@ const SUJETS = {
   style: ['Couleurs et tailles', ['src/style.css']],
   textes: ['Textes et boutons', ['src/index.html', 'src/renderer.js', 'src/style.css']],
   accueil: ["Page d'accueil", ['src/accueil.js', 'src/images.js', 'src/style.css']],
+  rapide: ['La recherche rapide', ['src/rapide-vue.js', 'src/rapide.html', 'src/calcul.js', 'src/dates.js']],
   perso: ['Personnaliser et thèmes', ['src/perso.js', 'src/reglages.js', 'src/index.html', 'src/style.css']],
   projets: ['Projets et tâches', ['src/projets.js', 'src/index.html', 'src/style.css']],
   agenda: ['Agenda et concentration', ['src/agenda.js', 'src/index.html', 'src/style.css']],

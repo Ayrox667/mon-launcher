@@ -52,8 +52,8 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   w = await lance('mini'); await w.waitForFunction(() => localStorage.score === '42'); await w.close(); await page.waitForFunction(() => document.getElementById('play').textContent === 'Jouer');
   // Recherche rapide
   const [bar] = await Promise.all([app.waitForEvent('window'), page.evaluate(() => launcher.rapide())]); await bar.waitForSelector('li'); assert.equal(await bar.locator('li b').first().textContent(), 'Mon Studio Pixel');
-  await bar.fill('#q', 'off'); await bar.waitForFunction(() => document.querySelectorAll('li').length === 1); if (process.env.SHOTS) await bar.screenshot({ path: `${process.env.SHOTS}/p8.png` });
-  await bar.fill('#q', 'zzz'); assert(await bar.isVisible('#none')); await bar.fill('#q', 'revi');
+  await bar.fill('#q', 'off'); await bar.waitForFunction(() => document.querySelector('li b').textContent === 'Mon Office'); if (process.env.SHOTS) await bar.screenshot({ path: `${process.env.SHOTS}/p8.png` });
+  await bar.fill('#q', 'z'); assert(await bar.isVisible('#none')); await bar.fill('#q', 'revi');
   [w] = await Promise.all([app.waitForEvent('window'), bar.press('#q', 'Enter')]); await w.waitForSelector('text=Cartes'); await w.close(); await page.waitForFunction(() => document.getElementById('play').textContent === 'Ouvrir' && !document.getElementById('play').disabled);
   // Sauvegarder
   await page.click('#personnaliser'); await page.click('[data-page=sauve]'); await pick(f('tout.zip'), true); await page.click('#sauver'); await page.waitForSelector('#perso-info:has-text("réussie")'); await page.waitForSelector('#sauvee:has-text("Dernière")'); await shot('p9');

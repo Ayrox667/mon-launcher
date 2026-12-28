@@ -1,0 +1,29 @@
+// Recherche rapide : calculs, conversions, pages, tâches, pense-bêtes et internet
+const { _electron } = require('playwright'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-r-')), f = (...n) => path.join(dir, ...n), errors = [], p1 = '11111111-1111-4111-8111-111111111111';
+  fs.mkdirSync(f('data')); fs.writeFileSync(f('pong.html'), '<title>Pong</title>');
+  fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: require('../package.json').version, games: [{ id: p1.replace(/1/g, '2'), name: 'Pong', path: f('pong.html'), type: 'web', category: 'jeux', seconds: 0, last: null }, { id: p1, name: 'Exposé', type: 'projet', category: 'projets', members: [], notes: '', seconds: 0, last: null, taches: [{ id: p1, texte: 'Lire le chapitre volcans', fait: false, date: null, cree: 1 }] }], quotidien: { memos: [{ id: p1, texte: 'Code casier\n<b>4512</b>', couleur: 'jaune', cree: 1 }] } }));
+  const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
+  const page = await app.firstWindow(); page.setDefaultTimeout(6000); page.on('pageerror', (e) => errors.push(e.stack)); await page.waitForFunction(() => document.getElementById('library').textContent);
+  await app.evaluate(({ shell }) => { global.sites = []; shell.openExternal = async (u) => { global.sites.push(u); }; });
+  const [bar] = await Promise.all([app.waitForEvent('window'), page.keyboard.press('Control+k')]); bar.setDefaultTimeout(6000); bar.on('pageerror', (e) => errors.push(e.stack)); await bar.waitForSelector('li');
+  const visible = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith('rapide.html')).isVisible()), attendre = async (fn, quoi) => { for (let i = 0; i < 60; i++) { if (await fn()) return; await new Promise((r) => setTimeout(r, 100)); } throw new Error(quoi); };
+  const ouvrir = async () => { await attendre(async () => !await visible(), 'la barre se ferme'); await page.evaluate(() => launcher.rapide()); await attendre(visible, "la barre s'ouvre"); await bar.waitForFunction(() => document.getElementById('q').value === '' && document.querySelector('li')); }, noms = () => bar.locator('li b').allTextContents(), shot = async (n) => { if (process.env.SHOTS) { await bar.waitForTimeout(200); await bar.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
+  // Les règles, sans rien lancer
+  const calc = (t) => bar.evaluate((x) => (calculer(x) || convertir(x))?.copie, t);
+  for (const [q, r] of [['15% de 80', '12'], ['80 + 15%', '92'], ['12 x 7,5', '90'], ['2+2*3', '8'], ['(2+3)²', '25'], ['racine de 16', '4'], ['1 000 + 2 500', '3500'], ['0,1+0,2', '0,3'], ['2^-1', '0,5'], ['1/0'], ['42'], ['maths'], ['2+'], ['('], ['alert(1)'], ['10 miles en km', '16,0934'], ['30 °C en °F', '86'], ['2 h en minutes', '120'], ['3 m en kg']]) assert.equal(await calc(q), r, q);
+  // Un calcul se copie
+  await bar.fill('#q', '15% de 80'); assert.equal((await noms())[0], '= 12'); await shot('r0'); await bar.keyboard.press('Enter'); await bar.waitForSelector('#none:has-text("Copié : 12")'); assert.equal(await app.evaluate(({ clipboard }) => clipboard.readText()), '12');
+  // Une tâche avec sa date, sans doublon si on garde Entrée appuyée
+  await ouvrir(); await bar.fill('#q', 'Maths pour demain'); assert.equal((await noms())[0], 'Ajouter la tâche « Maths »'); await shot('r1'); await bar.keyboard.press('Enter'); await bar.keyboard.press('Enter'); await bar.waitForSelector('#none:has-text("noté dans Mes tâches, pour")');
+  const taches = await page.evaluate(async () => (await launcher.state()).games.filter((g) => g.name === 'Mes tâches').flatMap((g) => g.taches)); assert.equal(taches.length, 1); assert(taches[0].texte === 'Maths' && taches[0].date);
+  // Pages, tâches et pense-bêtes
+  await ouvrir(); await bar.fill('#q', 'agen'); assert.equal((await noms())[0], 'Agenda'); await bar.keyboard.press('Enter'); await page.waitForSelector('#agenda:visible'); await ouvrir(); await bar.fill('#q', 'biblio'); await bar.keyboard.press('Enter'); await page.waitForSelector('#agenda', { state: 'hidden' }); await page.waitForSelector('#games .tile:has(b:text-is("Pong"))');
+  await ouvrir(); await bar.fill('#q', 'volcans'); assert.equal((await noms())[0], 'Lire le chapitre volcans'); await bar.keyboard.press('Enter'); await page.waitForSelector('#p-nom:visible'); assert.equal(await page.inputValue('#p-nom'), 'Exposé');
+  await ouvrir(); await bar.fill('#q', '4512'); assert.equal((await noms())[0], '<b>4512</b>'); await shot('r2'); await bar.keyboard.press('Enter'); await page.waitForSelector('#memos:visible'); await ouvrir(); await bar.fill('#q', 'reglages'); await bar.keyboard.press('Enter'); await page.waitForSelector('#perso[open]'); await page.keyboard.press('Escape');
+  // Internet, et un jeu reste en premier
+  await ouvrir(); await bar.fill('#q', 'éclipse&x=1'); await bar.keyboard.press('Enter'); await attendre(() => app.evaluate(() => global.sites.length === 1), 'internet'); assert.deepEqual(await app.evaluate(() => global.sites), ['https://www.google.com/search?q=%C3%A9clipse%26x%3D1']);
+  await ouvrir(); await bar.fill('#q', 'pong'); assert.equal((await noms())[0], 'Pong'); await shot('r3'); const [w] = await Promise.all([app.waitForEvent('window'), bar.keyboard.press('Enter')]); await w.waitForFunction(() => document.title === 'Pong');
+  assert(await bar.evaluate(() => launcher.rapideFaire('page', 'nimporte').then(() => true))); assert.deepEqual(errors, []); await app.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log('OK recherche rapide');
+})().catch((e) => { console.error(e); process.exit(1); });

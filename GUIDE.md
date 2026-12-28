@@ -44,6 +44,7 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Les images automatiques des jeux | `src/images.js` |
 | Le menu de gauche | `src/index.html` et `src/style.css` |
 | Le Centre IA | `src/centre.js`, `src/labo.js`, `src/chantier.js`, `src/index.html` |
+| La recherche rapide, les calculs | `src/rapide-vue.js`, `src/rapide.html`, `src/calcul.js` |
 | Les Réglages | `src/perso.js`, `src/reglages.js`, `src/index.html` |
 | La synchro Google Drive | `src/synchro.js` |
 | Les langages de jeux reconnus | `src/types.js` |
