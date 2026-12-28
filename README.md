@@ -28,7 +28,7 @@
 **Applis incluses**
 - **Mon Office** : textes, tableaux et diaporamas
 - **Mon Tableau** : un grand tableau blanc pour tes idées
-- **Mini-jeux** : 2048, Serpent, Démineur, Casse-briques et Mémoire
+- **Mini-jeux** : 2048, Serpent, Démineur, Casse-briques, Mémoire, Blocs, Puissance 4, Sudoku et Mot mystère
 - **Mon PDF** : réunir des PDF, transformer des photos en PDF
 - **Cartes de révision**, **Mon Studio Pixel** et **Mon Créateur de jeux**
 

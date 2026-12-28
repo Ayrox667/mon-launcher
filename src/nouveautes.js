@@ -1,5 +1,11 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.35.0', 'Quatre nouveaux mini-jeux', [
+    ['Blocs', 'Des pièces tombent : remplis des lignes. Ça va de plus en plus vite.'],
+    ['Puissance 4', 'Contre l\'ordinateur, avec trois niveaux, ou à deux sur le même ordinateur.'],
+    ['Sudoku', 'Des grilles toujours nouvelles, avec des petites notes.'],
+    ['Mot mystère', 'Un mot de 5 lettres à trouver en 6 essais.'],
+  ]],
   ['0.34.0', 'Un logo à ton nom', [
     ['Le logo Ayrox', 'Un grand A, avec un petit x orange à la place de la barre.'],
     ['Enregistrer en image', 'Dans Mon Tableau et Mon Studio Pixel, l\'enregistrement ne reste plus bloqué.'],
