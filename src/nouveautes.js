@@ -1,5 +1,8 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.34.0', 'Un logo à ton nom', [
+    ['Le logo Ayrox', 'Un grand A, avec un petit x orange à la place de la barre.'],
+  ]],
   ['0.33.0', 'Tes jeux, en mieux', [
     ['Mini-jeux', '2048, Serpent, Démineur, Casse-briques et Mémoire, avec tes records. Sans internet.'],
     ['Une page pour chaque jeu', 'Choisis un jeu, puis Page du jeu : ta note en étoiles, ton temps de jeu et tes captures.'],
