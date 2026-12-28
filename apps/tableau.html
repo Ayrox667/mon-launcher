@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Mon Tableau</title>
+<style>
+/*commun.css*/
+.doc .view { background: #f8f8f6; } .doc canvas { image-rendering: auto; max-height: 130px; }
+#zone { position: relative; min-height: 0; overflow: hidden; background: #f8f8f6; } #planche { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; outline: none; }
+#outils, #style, #vue { position: absolute; display: flex; gap: 4px; padding: 6px; border-radius: 14px; background: var(--panel); box-shadow: 0 6px 24px #0004; }
+#outils { left: 16px; top: 50%; translate: 0 -50%; flex-direction: column; } #outils button { width: 42px; height: 42px; padding: 0; display: grid; place-items: center; background: none; } #outils button:hover { background: var(--raise); } #outils button.on { background: var(--main); }
+#outils svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#style { left: 50%; bottom: 16px; translate: -50% 0; align-items: center; } #style button { padding: 0; width: 34px; height: 34px; display: grid; place-items: center; background: none; } #style button:hover { background: var(--raise); } #style button.on { background: var(--raise); box-shadow: inset 0 0 0 2px var(--main); }
+#style i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid #fff5; } #style .gros i { background: var(--text); border: 0; } #style hr { width: 1px; height: 24px; border: 0; background: var(--line); margin: 0 6px; }
+#vue { right: 16px; bottom: 16px; align-items: center; } #vue button { height: 34px; padding: 0 11px; } #pc { width: 60px; text-align: center; }
+#ecrire { position: absolute; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; color: #1d2126; overflow: hidden; resize: none; line-height: 1.3; outline: none; transform-origin: 0 0; font-family: -apple-system, "Segoe UI", system-ui, sans-serif; }
+#astuce { position: absolute; left: 50%; top: 16px; translate: -50% 0; padding: 7px 14px; border-radius: 10px; font-size: 14px; color: #565d64; background: #ffffffd9; pointer-events: none; white-space: nowrap; } #astuce:empty { display: none; }
+#modeles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #modeles button { height: auto; padding: 14px 16px; text-align: left; white-space: normal; } #modeles b, #modeles span { display: block; } #modeles span { font-size: 13px; color: var(--muted); }
+@media (max-width: 1000px) { #style { left: 90px; translate: none; } #style .rare { display: none; } } @media (max-height: 560px) { #outils button { height: 34px; } }
+</style>
+</head>
+<body>
+<div id="home"><div id="docs"></div></div>
+<div id="edit" hidden>
+  <header>
+    <button id="back" class="flat">Mes tableaux</button><input id="title" maxlength="60" aria-label="Nom du tableau"><span id="saved"></span>
+    <button id="annuler" title="Annuler (Ctrl+Z)">Annuler</button><button id="refaire" title="Refaire (Ctrl+Y)">Refaire</button><button id="exporter" class="main">Enregistrer en image</button>
+  </header>
+  <div id="zone">
+    <canvas id="planche" tabindex="0" aria-label="Tableau"></canvas>
+    <textarea id="ecrire" hidden maxlength="2000" aria-label="Texte"></textarea>
+    <div id="astuce"></div><div id="outils" role="toolbar" aria-label="Outils"></div><div id="style" role="toolbar" aria-label="Couleur et taille"></div>
+    <div id="vue"><button id="moins" aria-label="Reculer">−</button><button id="pc" title="Revenir à 100 %"></button><button id="plus" aria-label="Approcher">+</button><button id="tout">Tout voir</button></div>
+  </div>
+</div>
+<dialog id="dialog"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+/*commun.js*/
+const POLICE = '-apple-system, "Segoe UI", system-ui, sans-serif', ENCRE = '#1d2126';
+const COULEURS = [['Noir', '#1d2126', '#dfe3e6'], ['Rouge', '#c8372d', '#ffc9c0'], ['Orange', '#c46a12', '#ffd6a3'], ['Jaune', '#a88300', '#ffe98a'], ['Vert', '#2c7d46', '#bfe8bd'], ['Bleu', '#2467b8', '#bcdcff'], ['Violet', '#7340ad', '#dccbfa'], ['Rose', '#b93573', '#ffc8de']]; // trait, fond
+const TAILLES = [['Fin', 2], ['Moyen', 5], ['Épais', 12]];
+const OUTILS = [
+  ['choisir', 'Choisir et déplacer', 'v', '<path d="M5 3l13 8-6 1.500L9 18z"/>', "Clique sur un élément, ou entoure-les. Double-clic pour écrire dedans."],
+  ['main', 'Se déplacer', 'h', '<path d="M8 11V5a1.500 1.500 0 0 1 3 0v5m0-5.500a1.500 1.500 0 0 1 3 0V10m0-3.500a1.500 1.500 0 0 1 3 0V14c0 4-2 7-6 7-3 0-4.500-1.500-6-4l-2-3.500a1.500 1.500 0 0 1 2.500-1.500L8 14"/>', 'Fais glisser le tableau. La barre espace marche aussi.'],
+  ['crayon', 'Dessiner', 'p', '<path d="M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3"/>', ''],
+  ['gomme', 'Gommer les traits', 'e', '<path d="M9 19l-5-5 9-9 7 7-7 7zM9 19h11M8.500 9.500l7 7"/>', 'Passe sur les traits et les flèches à enlever.'],
+  ['note', 'Note', 'n', '<path d="M4 4h16v10l-6 6H4zM20 14h-6v6"/>', 'Clique où tu veux poser la note.'],
+  ['texte', 'Texte', 't', '<path d="M5 6V4h14v2M12 4v16M9 20h6"/>', 'Clique où tu veux écrire.'],
+  ['rect', 'Rectangle', 'r', '<rect x="3.500" y="6" width="17" height="12" rx="2"/>', 'Fais glisser pour dessiner la forme.'],
+  ['rond', 'Rond', 'o', '<ellipse cx="12" cy="12" rx="9" ry="7"/>', 'Fais glisser pour dessiner la forme.'],
+  ['fleche', 'Flèche', 'a', '<path d="M4 19L19 5M11 5h8v8"/>', "Fais glisser d'un élément à l'autre : la flèche les suivra."],
+  ['image', 'Image', 'i', '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.500" cy="10" r="1.500"/><path d="M4 18l5-4 3 2 4-4 5 4"/>', ''],
+];
+const uid = () => crypto.randomUUID().slice(0, 8), boite = (o) => ['note', 'forme', 'texte', 'image'].includes(o.t);
+const forme = (f, x, y, w, h, txt = '', c = 5) => ({ id: uid(), t: 'forme', f, x, y, w, h, c, txt }), noteDe = (x, y, txt = '', c = 3) => ({ id: uid(), t: 'note', x, y, w: 180, h: 140, c, txt }), relie = (a, b, c = 0) => ({ id: uid(), t: 'fleche', a: a.id, b: b.id, x1: 0, y1: 0, x2: 0, y2: 0, c, e: 2 });
+const texteDe = (x, y, txt, s = 24, c = 0) => { const o = { id: uid(), t: 'texte', x, y, w: 0, h: 0, c, s, txt }; mesurer(o); return o; };
+const MODELES = [
+  ['Tableau vide', 'Pour dessiner et écrire librement', () => []],
+  ['Carte mentale', "Une idée au milieu, d'autres autour", () => { const m = forme('rond', -110, -50, 220, 100, 'Mon idée', 5), a = [[-420, -180, 1], [-420, 100, 4], [230, -180, 2], [230, 100, 6]].map(([x, y, c], i) => forme('rect', x, y, 190, 80, `Idée ${i + 1}`, c)); return [...a.map((x) => relie(m, x)), m, ...a]; }],
+  ['Pour et contre', 'Pour bien choisir', () => [texteDe(-330, -200, 'Pour', 34, 4), texteDe(50, -200, 'Contre', 34, 1), { id: uid(), t: 'trait', c: 0, e: 2, p: [0, -200, 0, 260] }, noteDe(-330, -130, '', 4), noteDe(50, -130, '', 1)]],
+  ['À faire, en cours, fait', 'Pour suivre un projet', () => ['À faire', 'En cours', 'Fait'].flatMap((n, i) => [texteDe(-420 + i * 290, -260, n, 28), { ...forme('rect', -430 + i * 290, -210, 260, 460, '', 0), vide: true }]).concat(noteDe(-390, -190, 'Ma première tâche'))],
+];
+const nombre = Number.isFinite, COULEUR = (c) => Number.isInteger(c) && c >= 0 && c < COULEURS.length;
+const bonObjet = (o) => o && typeof o.id === 'string' && COULEUR(o.c ?? 0) && (o.t === 'trait' ? Array.isArray(o.p) && o.p.length > 1 && o.p.every(nombre) && nombre(o.e) : o.t === 'fleche' ? [o.x1, o.y1, o.x2, o.y2, o.e].every(nombre) : boite(o) && [o.x, o.y, o.w, o.h].every(nombre) && (o.t === 'image' ? /^data:image\/(png|jpeg|webp);base64,[\w+/=]+$/.test(o.src) : typeof o.txt === 'string'));
+const APP = {
+  key: 'mon-tableau', nom: 'Mon Tableau', vide: 'Un grand tableau blanc sans bord : des notes, des flèches, des dessins et des photos. Pratique pour une carte mentale, un plan ou un croquis.',
+  meta: (d) => { const n = d.data.objets.length; return `${n} élément${n > 1 ? 's' : ''}`; },
+  view: (d) => { const c = canvasOf(420, 260); (async () => { await images(d.data.objets); peindre(c, d.data.objets, 24); })(); return c; },
+  valid: (d) => Array.isArray(d.objets) && d.objets.every(bonObjet),
+  boutons: () => [el('button', { className: 'main', textContent: 'Nouveau tableau', onclick: nouveau })],
+  async open(d) { data = d.data; await images(data.objets); passe = []; futur = []; choix = new Set(); outil = 'choisir'; couleur = 0; epaisseur = 1; },
+  show() { taille(); if (data.vue) vue = { ...data.vue }; else toutVoir(); boutons(); $('planche').focus(); },
+  save() { finirTexte(); data.vue = { ...vue }; }, close() { finirTexte(); data = null; },
+};
+let data = null, vue = { x: 0, y: 0, z: 1 }, outil = 'choisir', couleur = 0, epaisseur = 1, choix = new Set(), passe = [], futur = [], geste = null, edite = null, espace = false, copie = [];
+const photos = new Map(), ctx = $('planche').getContext('2d');
+async function images(list) { for (const o of list) if (o.t === 'image' && !photos.has(o.src)) try { photos.set(o.src, await loadImage(o.src)); } catch { /* image illisible : un cadre vide */ } }
+function nouveau() { dialogue('Nouveau tableau', el('div', { id: 'modeles' }, ...MODELES.map(([nom, texte, faire]) => el('button', { onclick: () => { fermer(); create(nom === 'Tableau vide' ? 'Mon tableau' : nom, { objets: faire() }); } }, el('b', { textContent: nom }), el('span', { textContent: texte }))))); }
+
+// Annuler et refaire
+const photo = () => data.objets.map((o) => ({ ...o }));
+function avant() { passe.push(photo()); if (passe.length > 100) passe.shift(); futur = []; }
+function apres() { changed(); boutons(); dessiner(); }
+function revenir(de, vers) { finirTexte(); if (!de.length) return; vers.push(photo()); data.objets = de.pop(); choix = new Set([...choix].filter((id) => trouver(id))); apres(); }
+const annuler = () => revenir(passe, futur), refaire = () => revenir(futur, passe);
+$('annuler').onclick = annuler; $('refaire').onclick = refaire;
+
+// Géométrie
+const trouver = (id) => data.objets.find((o) => o.id === id), monde = (e) => { const r = $('planche').getBoundingClientRect(); return [(e.clientX - r.left) / vue.z + vue.x, (e.clientY - r.top) / vue.z + vue.y]; };
+function bout(o, vx, vy) { // le point du bord, vers un autre point
+  const cx = o.x + o.w / 2, cy = o.y + o.h / 2, dx = vx - cx, dy = vy - cy; if (!dx && !dy) return [cx, cy];
+  const m = 6, k = o.f === 'rond' ? 1 / Math.hypot(dx / (o.w / 2 + m), dy / (o.h / 2 + m)) : Math.min((o.w / 2 + m) / Math.abs(dx || 1e-9), (o.h / 2 + m) / Math.abs(dy || 1e-9)); return k < 1 ? [cx + dx * k, cy + dy * k] : [cx, cy];
+}
+function pointes(o, list) {
+  const a = o.a && list.find((x) => x.id === o.a), b = o.b && list.find((x) => x.id === o.b), ca = a ? [a.x + a.w / 2, a.y + a.h / 2] : [o.x1, o.y1], cb = b ? [b.x + b.w / 2, b.y + b.h / 2] : [o.x2, o.y2];
+  return [...(a ? bout(a, ...cb) : ca), ...(b ? bout(b, ...ca) : cb)];
+}
+function cadre(o, list) {
+  if (boite(o)) return [o.x, o.y, o.x + o.w, o.y + o.h];
+  const p = o.t === 'fleche' ? pointes(o, list) : o.p, m = o.e / 2; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (let i = 0; i < p.length; i += 2) { a = Math.min(a, p[i]); c = Math.max(c, p[i]); b = Math.min(b, p[i + 1]); d = Math.max(d, p[i + 1]); } return [a - m, b - m, c + m, d + m];
+}
+function cadreDe(list, tous = list) { return list.map((o) => cadre(o, tous)).reduce((a, b) => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])], [Infinity, Infinity, -Infinity, -Infinity]); }
+function loin(x, y, a, b, c, d) { const l = (c - a) ** 2 + (d - b) ** 2, t = l ? Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (d - b)) / l)) : 0; return Math.hypot(x - a - t * (c - a), y - b - t * (d - b)); }
+function touche(o, x, y) {
+  const marge = 6 / vue.z;
+  if (boite(o)) { if (o.vide) { const dedans = x > o.x + 10 && x < o.x + o.w - 10 && y > o.y + 10 && y < o.y + o.h - 10; if (dedans) return false; } return x >= o.x - marge && x <= o.x + o.w + marge && y >= o.y - marge && y <= o.y + o.h + marge; }
+  const p = o.t === 'fleche' ? pointes(o, data.objets) : o.p; if (p.length === 2) return Math.hypot(x - p[0], y - p[1]) < marge + o.e;
+  for (let i = 0; i + 3 < p.length; i += 2) if (loin(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < marge + o.e / 2) return true; return false;
+}
+const dessous = (x, y, bon = () => true) => data.objets.findLast((o) => bon(o) && touche(o, x, y));
+
+// Dessin
+function lignes(c, txt, max) {
+  const out = [];
+  for (const l of txt.split('\n')) { let s = ''; for (let mot of l.split(/(?<=\s)/)) { while (c.measureText(mot).width > max && mot.length > 1) { let n = mot.length - 1; while (n > 1 && c.measureText((s ? '' : '') + mot.slice(0, n)).width > max) n--; if (s) { out.push(s); s = ''; } out.push(mot.slice(0, n)); mot = mot.slice(n); } if (s && c.measureText((s + mot).trimEnd()).width > max) { out.push(s); s = ''; } s += mot; } out.push(s); }
+  return out;
+}
+function tient(c, o) { // la plus grande écriture qui tient dans la forme
+  const k = o.f === 'rond' ? 0.72 : 1, w = Math.max(10, o.w * k - 24), h = Math.max(10, o.h * k - 20);
+  for (let s = 20; ; s--) { c.font = `${s}px ${POLICE}`; const l = lignes(c, o.txt, w); if (l.length * s * 1.3 <= h || s <= 9) return { s, l }; }
+}
+function mesurer(o) { ctx.font = `${o.s}px ${POLICE}`; const l = o.txt.split('\n'); o.w = Math.max(20, ...l.map((x) => ctx.measureText(x).width)) + 4; o.h = l.length * o.s * 1.3; }
+function trace(c, p) { c.beginPath(); c.moveTo(p[0], p[1]); if (p.length < 5) { c.lineTo(p[2] ?? p[0] + 0.01, p[3] ?? p[1]); return; } for (let i = 2; i < p.length - 2; i += 2) c.quadraticCurveTo(p[i], p[i + 1], (p[i] + p[i + 2]) / 2, (p[i + 1] + p[i + 3]) / 2); c.lineTo(p.at(-2), p.at(-1)); }
+function peindreObjet(c, o, list) {
+  const [, trait, fond] = COULEURS[o.c ?? 0]; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = trait;
+  if (o.t === 'trait') { c.lineWidth = o.e; trace(c, o.p); c.stroke(); return; }
+  if (o.t === 'fleche') { const [a, b, x, y] = pointes(o, list), g = Math.atan2(y - b, x - a), t = 9 + o.e * 2; c.lineWidth = o.e; c.beginPath(); c.moveTo(a, b); c.lineTo(x, y); c.moveTo(x - t * Math.cos(g - 0.5), y - t * Math.sin(g - 0.5)); c.lineTo(x, y); c.lineTo(x - t * Math.cos(g + 0.5), y - t * Math.sin(g + 0.5)); c.stroke(); return; }
+  if (o.t === 'image') { const i = photos.get(o.src); if (i) c.drawImage(i, o.x, o.y, o.w, o.h); else { c.lineWidth = 1; c.strokeRect(o.x, o.y, o.w, o.h); } return; }
+  c.textBaseline = 'middle';
+  if (o.t === 'texte') { if (o.id === edite?.id) return; c.font = `${o.s}px ${POLICE}`; c.textAlign = 'left'; o.txt.split('\n').forEach((l, i) => c.fillText(l, o.x, o.y + (i + 0.5) * o.s * 1.3)); return; }
+  c.beginPath(); if (o.f === 'rond') c.ellipse(o.x + o.w / 2, o.y + o.h / 2, o.w / 2, o.h / 2, 0, 0, 7); else c.roundRect(o.x, o.y, o.w, o.h, o.t === 'note' ? 4 : 12);
+  if (o.t === 'note') { c.save(); c.shadowColor = '#0003'; c.shadowBlur = 10; c.shadowOffsetY = 3; c.fillStyle = fond; c.fill(); c.restore(); } else { if (!o.vide) { c.fillStyle = fond; c.fill(); } c.lineWidth = 2; c.stroke(); }
+  if (!o.txt || o.id === edite?.id) return;
+  const { s, l } = tient(c, o); c.fillStyle = ENCRE; c.textAlign = 'center'; const h = l.length * s * 1.3; c.save(); c.beginPath(); c.rect(o.x, o.y, o.w, o.h); c.clip(); l.forEach((t, i) => c.fillText(t.trimEnd(), o.x + o.w / 2, o.y + o.h / 2 - h / 2 + (i + 0.5) * s * 1.3)); c.restore();
+}
+function peindre(canvas, list, marge) { // tout le tableau dans une image
+  const c = canvas.getContext('2d'); c.fillStyle = '#f8f8f6'; c.fillRect(0, 0, canvas.width, canvas.height); if (!list.length) return;
+  const [a, b, x, y] = cadreDe(list), z = Math.min((canvas.width - 2 * marge) / Math.max(1, x - a), (canvas.height - 2 * marge) / Math.max(1, y - b), 2);
+  c.setTransform(z, 0, 0, z, canvas.width / 2 - ((a + x) / 2) * z, canvas.height / 2 - ((b + y) / 2) * z); for (const o of list) peindreObjet(c, o, list); c.setTransform(1, 0, 0, 1, 0, 0);
+}
+let attend = 0;
+const dessiner = () => { attend ||= requestAnimationFrame(vraiDessin); };
+function vraiDessin() {
+  attend = 0; if (!data) return; const cv = $('planche'), d = devicePixelRatio || 1, { x, y, z } = vue, W = cv.width / d, H = cv.height / d;
+  ctx.setTransform(d, 0, 0, d, 0, 0); ctx.fillStyle = '#f8f8f6'; ctx.fillRect(0, 0, W, H);
+  let pas = 28; while (pas * z < 18) pas *= 2; while (pas * z > 60) pas /= 2; ctx.fillStyle = '#d3d6d8'; for (let a = -((x * z) % (pas * z)); a < W; a += pas * z) for (let b = -((y * z) % (pas * z)); b < H; b += pas * z) ctx.fillRect(a, b, 1.5, 1.5);
+  ctx.setTransform(d * z, 0, 0, d * z, -x * z * d, -y * z * d);
+  for (const o of data.objets) { const [a, b, c, e] = cadre(o, data.objets); if (c < x || e < y || a > x + W / z || b > y + H / z) continue; peindreObjet(ctx, o, data.objets); }
+  if (geste?.neuf) peindreObjet(ctx, geste.neuf, data.objets);
+  ctx.strokeStyle = '#2467b8'; ctx.lineWidth = 1.5 / z; ctx.setLineDash([]);
+  for (const id of choix) { const o = trouver(id); if (!o) continue; const [a, b, c, e] = cadre(o, data.objets), m = 4 / z; ctx.strokeRect(a - m, b - m, c - a + 2 * m, e - b + 2 * m); }
+  const p = poignee(); if (p) { ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p[0], p[1], 6 / z, 0, 7); ctx.fill(); ctx.stroke(); }
+  if (geste?.zone) { const [a, b, c, e] = geste.zone; ctx.fillStyle = '#2467b81a'; ctx.fillRect(a, b, c - a, e - b); ctx.strokeRect(a, b, c - a, e - b); }
+  $('pc').textContent = `${Math.round(z * 100)} %`; if (edite) placerTexte();
+}
+function poignee() { if (choix.size !== 1 || edite) return null; const o = trouver([...choix][0]); return o && boite(o) && o.t !== 'texte' ? [o.x + o.w + 4 / vue.z, o.y + o.h + 4 / vue.z] : null; }
+function taille() { const r = $('zone').getBoundingClientRect(), d = devicePixelRatio || 1, cv = $('planche'); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); dessiner(); }
+new ResizeObserver(() => { if (data) taille(); }).observe($('zone'));
+
+// Vue
+function zoomer(z, cx, cy) { const r = $('zone').getBoundingClientRect(); cx ??= r.width / 2; cy ??= r.height / 2; z = Math.max(0.1, Math.min(5, z)); vue.x += cx / vue.z - cx / z; vue.y += cy / vue.z - cy / z; vue.z = z; dessiner(); }
+function toutVoir() { const r = $('zone').getBoundingClientRect(); if (!data.objets.length) { vue = { x: -r.width / 2, y: -r.height / 2, z: 1 }; return dessiner(); } const [a, b, c, d] = cadreDe(data.objets), z = Math.max(0.1, Math.min(1.5, (r.width - 200) / Math.max(1, c - a), (r.height - 150) / Math.max(1, d - b))); vue = { z, x: (a + c) / 2 - r.width / 2 / z, y: (b + d) / 2 - r.height / 2 / z }; dessiner(); }
+$('moins').onclick = () => zoomer(vue.z / 1.25); $('plus').onclick = () => zoomer(vue.z * 1.25); $('pc').onclick = () => zoomer(1); $('tout').onclick = toutVoir;
+$('zone').addEventListener('wheel', (e) => { e.preventDefault(); if (e.ctrlKey || e.metaKey) { const r = $('zone').getBoundingClientRect(); return zoomer(vue.z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY)) / 150), e.clientX - r.left, e.clientY - r.top); } vue.x += (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) / vue.z; vue.y += (e.shiftKey ? 0 : e.deltaY) / vue.z; dessiner(); }, { passive: false });
+
+// Boutons
+function boutons() {
+  $('annuler').disabled = !passe.length; $('refaire').disabled = !futur.length; $('exporter').disabled = !data.objets.length;
+  $('outils').replaceChildren(...OUTILS.map(([k, nom, touche, dessin]) => { const b = el('button', { title: `${nom} (${touche.toUpperCase()})`, innerHTML: `<svg viewBox="0 0 24 24" aria-hidden="true">${dessin}</svg>`, className: k === outil ? 'on' : '', onclick: () => prendre(k) }); b.dataset.outil = k; b.setAttribute('aria-label', nom); b.setAttribute('aria-pressed', k === outil); return b; }));
+  const choisis = [...choix].map(trouver).filter(Boolean), c = choisis.length ? choisis[0].c : couleur;
+  $('style').replaceChildren(...COULEURS.map(([nom, trait, fond], i) => { const clair = choisis.length ? choisis.every((o) => ['note', 'forme'].includes(o.t)) : ['note', 'rect', 'rond'].includes(outil), b = el('button', { title: nom, className: i === c ? 'on' : '', onclick: () => colorer(i) }, el('i')); b.firstChild.style.background = clair ? fond : trait; b.setAttribute('aria-label', nom); return b; }),
+    el('hr'), ...TAILLES.map(([nom, e], i) => { const b = el('button', { title: nom, className: `gros${i === epaisseur ? ' on' : ''}`, onclick: () => grossir(i) }, el('i')); b.firstChild.style.cssText = `width:${6 + i * 5}px;height:${6 + i * 5}px`; b.setAttribute('aria-label', nom); return b; }),
+    ...(choisis.length ? [el('hr', { className: 'rare' }), ...[['Dupliquer', '⧉', dupliquer], ['Mettre devant', '↑', () => ranger(true)], ['Mettre derrière', '↓', () => ranger(false)], ['Supprimer', '✕', supprimer]].map(([t, s, fn]) => { const b = el('button', { title: t, textContent: s, className: s === '✕' ? '' : 'rare', onclick: fn }); b.setAttribute('aria-label', t); return b; })] : []));
+  $('astuce').textContent = choisis.length === 1 && ['note', 'forme'].includes(choisis[0].t) ? 'Touche Tab : ajouter une idée reliée à celle-ci' : OUTILS.find(([k]) => k === outil)[4] && (outil !== 'choisir' || !data.objets.length) ? (outil === 'choisir' ? 'Choisis un outil à gauche pour commencer' : OUTILS.find(([k]) => k === outil)[4]) : '';
+}
+function prendre(k) { finirTexte(); if (k === 'image') return ajouterImage(); outil = k; if (k !== 'choisir') choix.clear(); $('planche').style.cursor = curseur(); boutons(); dessiner(); $('planche').focus(); }
+const curseur = () => (geste?.t === 'vue' ? 'grabbing' : espace || outil === 'main' ? 'grab' : outil === 'choisir' ? 'default' : outil === 'texte' ? 'text' : 'crosshair');
+function colorer(i) { couleur = i; if (choix.size) { avant(); for (const id of choix) { const o = trouver(id); if (o && o.t !== 'image') o.c = i; } apres(); } boutons(); $('planche').focus(); }
+function grossir(i) { epaisseur = i; const l = [...choix].map(trouver).filter((o) => o && ['trait', 'fleche', 'texte'].includes(o.t)); if (l.length) { avant(); for (const o of l) if (o.t === 'texte') { o.s = [18, 28, 48][i]; mesurer(o); } else o.e = TAILLES[i][1]; apres(); } boutons(); $('planche').focus(); }
+function supprimer() { if (!choix.size) return; avant(); data.objets = data.objets.filter((o) => !choix.has(o.id)); for (const o of data.objets) if (o.t === 'fleche' && (choix.has(o.a) || choix.has(o.b))) detacher(o); choix.clear(); apres(); }
+function detacher(o) { const [a, b, c, d] = pointes(o, passe.at(-1)); Object.assign(o, { x1: a, y1: b, x2: c, y2: d }); if (choix.has(o.a)) o.a = null; if (choix.has(o.b)) o.b = null; if (o.a && !trouver(o.a)) o.a = null; if (o.b && !trouver(o.b)) o.b = null; }
+function ranger(devant) { avant(); const l = data.objets.filter((o) => choix.has(o.id)), r = data.objets.filter((o) => !choix.has(o.id)); data.objets = devant ? [...r, ...l] : [...l, ...r]; apres(); }
+function bouger(o, dx, dy) { if (boite(o)) { o.x += dx; o.y += dy; } else if (o.t === 'trait') o.p = o.p.map((v, i) => v + (i % 2 ? dy : dx)); else { o.x1 += dx; o.x2 += dx; o.y1 += dy; o.y2 += dy; } }
+function coller(list, d = 24) { if (!list.length) return; avant(); const ids = new Map(list.map((o) => [o.id, uid()])), neufs = list.map((o) => ({ ...o, id: ids.get(o.id), ...(o.t === 'fleche' && { a: ids.get(o.a) || null, b: ids.get(o.b) || null }) })); for (const o of neufs) bouger(o, d, d); data.objets.push(...neufs); choix = new Set(neufs.map((o) => o.id)); apres(); }
+const prendreCopie = () => [...choix].map(trouver).filter(Boolean).map((o) => (o.t === 'fleche' ? (([x1, y1, x2, y2]) => ({ ...o, x1, y1, x2, y2 }))(pointes(o, data.objets)) : { ...o })), dupliquer = () => coller(prendreCopie());
+
+// Écrire dans une note, une forme ou un texte
+function ecrire(o, neuf) { finirTexte(); edite = { id: o.id, neuf, avant: o.txt }; choix = new Set([o.id]); const t = $('ecrire'); t.hidden = false; t.value = o.txt; placerTexte(); t.focus(); t.select(); boutons(); dessiner(); }
+function placerTexte() {
+  const o = trouver(edite.id), t = $('ecrire'), z = vue.z; if (!o) return; let s = o.s, h = o.h, y = o.y, x = o.x, w = o.w + 40;
+  if (o.t !== 'texte') { const r = tient(ctx, o), k = o.f === 'rond' ? 0.72 : 1; s = r.s; w = Math.max(10, o.w * k - 24); h = Math.max(s * 1.3, r.l.length * s * 1.3) + 2; x = o.x + (o.w - w) / 2; y = o.y + (o.h - h) / 2; }
+  t.style.cssText = `left:${(x - vue.x) * z}px;top:${(y - vue.y) * z}px;width:${w + 2}px;height:${h}px;font-size:${s}px;transform:scale(${z});text-align:${o.t === 'texte' ? 'left' : 'center'};color:${o.t === 'texte' ? COULEURS[o.c][1] : ENCRE};white-space:${o.t === 'texte' ? 'pre' : 'pre-wrap'}`;
+}
+$('ecrire').oninput = () => { const o = trouver(edite.id); if (!edite.compte && !edite.neuf) { avant(); edite.compte = true; } o.txt = $('ecrire').value; if (o.t === 'texte') mesurer(o); placerTexte(); changed(); };
+$('ecrire').onblur = () => finirTexte();
+$('ecrire').onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Escape' || (e.key === 'Enter' && (e.ctrlKey || e.metaKey))) { e.preventDefault(); finirTexte(); $('planche').focus(); } if (e.key === 'Tab') { e.preventDefault(); const o = trouver(edite.id); finirTexte(); $('planche').focus(); if (o.t !== 'texte') suite(o); } };
+function finirTexte() { if (!edite) return; const o = trouver(edite.id); edite = null; $('ecrire').hidden = true; if (o?.t === 'texte' && !o.txt.trim()) { data.objets = data.objets.filter((x) => x !== o); choix.delete(o.id); changed(); } boutons(); dessiner(); }
+function suite(o) { // Tab : une idée de plus, reliée
+  const enfants = data.objets.filter((f) => f.t === 'fleche' && f.a === o.id).length, gauche = data.objets.some((f) => { const p = f.t === 'fleche' && f.b === o.id && trouver(f.a); return p && p.x > o.x; }), n = { ...o, id: uid(), txt: '', x: gauche ? o.x - o.w - 90 : o.x + o.w + 90, y: o.y + enfants * (o.h + 24), ...(o.f === 'rond' && { f: 'rect', w: 190, h: 80 }) };
+  while (data.objets.some((x) => boite(x) && n.x < x.x + x.w && n.x + n.w > x.x && n.y < x.y + x.h && n.y + n.h > x.y)) n.y += 30;
+  avant(); data.objets.push({ ...relie(o, n) }, n); changed(); const r = $('zone').getBoundingClientRect(); if (n.x + n.w > vue.x + r.width / vue.z || n.y + n.h > vue.y + r.height / vue.z || n.x < vue.x) { vue.x = n.x + n.w / 2 - r.width / 2 / vue.z; vue.y = n.y + n.h / 2 - r.height / 2 / vue.z; } ecrire(n, true);
+}
+
+// Images
+async function poserImage(file, ou) {
+  let i; try { i = await loadImage(await toDataURL(file)); } catch { return toast("Cette image ne peut pas être lue. Essaie avec un PNG ou un JPG."); }
+  const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = canvasOf(Math.max(1, Math.round(i.naturalWidth * k)), Math.max(1, Math.round(i.naturalHeight * k))); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height);
+  const src = file.type === 'image/jpeg' ? c.toDataURL('image/jpeg', 0.85) : c.toDataURL('image/webp', 0.9); photos.set(src, await loadImage(src)); if (!data) return;
+  const r = $('zone').getBoundingClientRect(), p = ou || [vue.x + r.width / 2 / vue.z, vue.y + r.height / 2 / vue.z], z = Math.min(1, 380 / c.width), w = c.width * z, h = c.height * z;
+  avant(); const o = { id: uid(), t: 'image', x: p[0] - w / 2, y: p[1] - h / 2, w, h, src }; data.objets.push(o); choix = new Set([o.id]); outil = 'choisir'; apres(); $('planche').focus();
+}
+async function ajouterImage() { const f = await pickFile('image/*'); if (f) poserImage(f); }
+$('zone').ondragover = (e) => e.preventDefault(); $('zone').ondrop = (e) => { e.preventDefault(); const p = monde(e); [...e.dataTransfer.files].filter((f) => f.type.startsWith('image/')).forEach((f, i) => poserImage(f, [p[0] + i * 30, p[1] + i * 30])); };
+document.addEventListener('paste', (e) => { if (!data || edite || e.target.matches('input, textarea')) return; const f = [...e.clipboardData.files].find((x) => x.type.startsWith('image/')), t = e.clipboardData.getData('text/plain'); if (f) return poserImage(f); if (copie.length && (!t || t === 'tableau')) return coller(copie); if (t.trim()) { const r = $('zone').getBoundingClientRect(); avant(); const o = { ...noteDe(vue.x + r.width / 2 / vue.z - 90, vue.y + r.height / 2 / vue.z - 70, t.trim().slice(0, 2000)) }; data.objets.push(o); choix = new Set([o.id]); apres(); } });
+document.addEventListener('copy', (e) => { if (!data || edite || e.target.matches?.('input, textarea') || !choix.size) return; e.preventDefault(); copie = prendreCopie(); e.clipboardData.setData('text/plain', copie.length === 1 && copie[0].txt ? 'tableau' : 'tableau'); });
+
+// Souris, stylet et doigt
+const cv = $('planche');
+cv.onpointerdown = (e) => {
+  if (geste) return; finirTexte(); cv.focus(); const [x, y] = monde(e); if (![0, 1].includes(e.button)) return; cv.setPointerCapture(e.pointerId); e.preventDefault();
+  if (e.button === 1 || espace || outil === 'main') geste = { t: 'vue', px: e.clientX, py: e.clientY, vx: vue.x, vy: vue.y };
+  else if (outil === 'crayon') geste = { t: 'crayon', neuf: { id: uid(), t: 'trait', c: couleur, e: TAILLES[epaisseur][1], p: [x, y] } };
+  else if (outil === 'gomme') { geste = { t: 'gomme', n: 0 }; gommer(x, y); }
+  else if (outil === 'note') { avant(); const o = noteDe(x - 90, y - 70, '', couleur || 3); data.objets.push(o); outil = 'choisir'; changed(); geste = { t: 'ecrire', o }; }
+  else if (outil === 'texte') { const vieux = dessous(x, y, (o) => o.t === 'texte'); if (vieux) geste = { t: 'ecrire', o: vieux, vieux: true }; else { avant(); const o = { id: uid(), t: 'texte', x, y: y - 16, w: 0, h: 0, c: couleur, s: [18, 28, 48][epaisseur], txt: '' }; mesurer(o); data.objets.push(o); outil = 'choisir'; geste = { t: 'ecrire', o }; } }
+  else if (outil === 'rect' || outil === 'rond') geste = { t: 'forme', x, y, neuf: forme(outil, x, y, 0, 0, '', couleur || 5) };
+  else if (outil === 'fleche') { const a = dessous(x, y, boite); geste = { t: 'fleche', neuf: { id: uid(), t: 'fleche', a: a?.id || null, b: null, x1: x, y1: y, x2: x, y2: y, c: couleur, e: TAILLES[epaisseur][1] } }; }
+  else {
+    const p = poignee(); if (p && Math.hypot(x - p[0], y - p[1]) < 12 / vue.z) { const o = trouver([...choix][0]); geste = { t: 'taille', o, w: o.w, h: o.h, x, y }; }
+    else { const o = dessous(x, y); if (o) { if (e.shiftKey) { if (choix.has(o.id)) choix.delete(o.id); else choix.add(o.id); } else if (!choix.has(o.id)) choix = new Set([o.id]); geste = { t: 'bouger', x, y }; } else { geste = { t: 'zone', x, y, deja: e.shiftKey ? [...choix] : [], zone: [x, y, x, y] }; choix = new Set(geste.deja); } boutons(); }
+  }
+  cv.style.cursor = curseur(); dessiner();
+};
+function gommer(x, y) { const o = dessous(x, y, (v) => !boite(v)); if (!o) return; if (!geste.n++) avant(); data.objets = data.objets.filter((v) => v !== o); }
+cv.onpointermove = (e) => {
+  if (!geste) { if (outil === 'choisir' && !espace) { const [x, y] = monde(e), p = poignee(); cv.style.cursor = p && Math.hypot(x - p[0], y - p[1]) < 12 / vue.z ? 'nwse-resize' : dessous(x, y) ? 'move' : 'default'; } return; }
+  const [x, y] = monde(e), g = geste;
+  if (g.t === 'vue') { vue.x = g.vx - (e.clientX - g.px) / vue.z; vue.y = g.vy - (e.clientY - g.py) / vue.z; }
+  else if (g.t === 'crayon') for (const v of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const [a, b] = monde(v), p = g.neuf.p; if (Math.hypot(a - p.at(-2), b - p.at(-1)) > 1.5 / vue.z) p.push(Math.round(a * 10) / 10, Math.round(b * 10) / 10); }
+  else if (g.t === 'gomme') gommer(x, y);
+  else if (g.t === 'forme') { let w = x - g.x, h = y - g.y; if (e.shiftKey) { const m = Math.max(Math.abs(w), Math.abs(h)); w = Math.sign(w || 1) * m; h = Math.sign(h || 1) * m; } Object.assign(g.neuf, { x: Math.min(g.x, g.x + w), y: Math.min(g.y, g.y + h), w: Math.abs(w), h: Math.abs(h) }); }
+  else if (g.t === 'fleche') { g.neuf.x2 = x; g.neuf.y2 = y; const b = dessous(x, y, boite); g.neuf.b = b && b.id !== g.neuf.a ? b.id : null; }
+  else if (g.t === 'taille') { if (!g.fait) { avant(); g.fait = true; g.o = trouver(g.o.id); } let w = Math.max(30, g.w + x - g.x), h = Math.max(24, g.h + y - g.y); if (g.o.t === 'image') { const k = Math.max(w / g.w, h / g.h); w = g.w * k; h = g.h * k; } Object.assign(g.o, { w, h }); }
+  else if (g.t === 'bouger') { if (!g.fait) { if (Math.hypot(x - g.x, y - g.y) * vue.z < 4) return; avant(); g.fait = true; } for (const id of choix) bouger(trouver(id), x - g.x, y - g.y); g.x = x; g.y = y; }
+  else if (g.t === 'zone') { g.zone = [Math.min(g.x, x), Math.min(g.y, y), Math.max(g.x, x), Math.max(g.y, y)]; const [a, b, c, d] = g.zone; choix = new Set([...g.deja, ...data.objets.filter((o) => { const k = cadre(o, data.objets); return k[0] >= a && k[1] >= b && k[2] <= c && k[3] <= d; }).map((o) => o.id)]); }
+  dessiner();
+};
+cv.onpointerup = cv.onpointercancel = () => {
+  const g = geste; geste = null; if (!g) return;
+  if (g.t === 'crayon') { avant(); data.objets.push(g.neuf); apres(); }
+  else if (g.t === 'forme') { if (g.neuf.w < 12 || g.neuf.h < 12) Object.assign(g.neuf, { x: g.x - 90, y: g.y - 45, w: 180, h: 90 }); avant(); data.objets.push(g.neuf); outil = 'choisir'; changed(); ecrire(g.neuf, true); }
+  else if (g.t === 'fleche') { const n = g.neuf; if (Math.hypot(n.x2 - n.x1, n.y2 - n.y1) * vue.z > 10) { avant(); const i = data.objets.findIndex((o) => o.id === n.a || o.id === n.b); data.objets.splice(i < 0 ? data.objets.length : i, 0, n); apres(); } }
+  else if (g.t === 'ecrire') ecrire(g.o, !g.vieux);
+  else if (g.fait || g.n) apres();
+  if (g.t === 'vue') changed();
+  cv.style.cursor = curseur(); boutons(); dessiner();
+};
+cv.ondblclick = (e) => { if (outil !== 'choisir') return; const [x, y] = monde(e), o = dessous(x, y); if (o && 'txt' in o) ecrire(o); else if (!o) { avant(); const n = noteDe(x - 90, y - 70); data.objets.push(n); changed(); ecrire(n, true); } };
+document.addEventListener('keydown', (e) => {
+  if (!data || $('edit').hidden || $('dialog').open || e.target.matches('input, textarea')) return; const k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl) { const fn = { z: e.shiftKey ? refaire : annuler, y: refaire, d: dupliquer, a: () => { choix = new Set(data.objets.map((o) => o.id)); outil = 'choisir'; boutons(); dessiner(); }, 0: () => zoomer(1) }[k]; if (fn && !geste) { e.preventDefault(); fn(); } return; }
+  if (e.target.matches('button') && [' ', 'enter', 'tab'].includes(k)) return;
+  if (k === ' ') { e.preventDefault(); espace = true; cv.style.cursor = curseur(); return; }
+  if (geste) return;
+  const seul = choix.size === 1 && trouver([...choix][0]);
+  if (k === 'delete' || k === 'backspace') { e.preventDefault(); supprimer(); } else if (k === 'escape') { choix.clear(); prendre('choisir'); } else if (k === 'tab' && seul && ['note', 'forme'].includes(seul.t)) { e.preventDefault(); suite(seul); } else if (k === 'enter' && seul && 'txt' in seul) { e.preventDefault(); ecrire(seul); }
+  else if (k.startsWith('arrow') && choix.size) { e.preventDefault(); if (!e.repeat) avant(); const d = e.shiftKey ? 28 : 4; for (const id of choix) bouger(trouver(id), { arrowleft: -d, arrowright: d }[k] || 0, { arrowup: -d, arrowdown: d }[k] || 0); apres(); }
+  else if (!e.altKey) { const o = OUTILS.find((x) => x[2] === k); if (o) { e.preventDefault(); prendre(o[0]); } }
+});
+document.addEventListener('keyup', (e) => { if (e.key === ' ') { espace = false; cv.style.cursor = curseur(); } });
+$('exporter').onclick = async () => {
+  finirTexte(); const [a, b, c, d] = cadreDe(data.objets), z = Math.min(2, 8000 / (Math.max(c - a, d - b) + 80)), im = canvasOf(Math.ceil((c - a + 80) * z), Math.ceil((d - b + 80) * z)); peindre(im, data.objets, 40 * z);
+  im.toBlob((blob) => { if (!blob) return toast("L'image n'a pas pu être créée."); download(blob, `${doc.name}.png`, 'image/png'); }, 'image/png');
+};
+startApp();
+</script>
+</body>
+</html>

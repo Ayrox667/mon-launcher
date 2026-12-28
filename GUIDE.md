@@ -31,6 +31,7 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Créer un jeu (la page) | `src/fabrique.js`, `src/index.html`, `src/style.css` |
 | Claude et le jeu affichés dans le launcher | `src/vues.js` |
 | Mon PDF | `apps/pdf.html` |
+| Mon Tableau | `apps/tableau.html` |
 | L'agenda, la tâche rapide, la concentration | `src/agenda.js`, `src/index.html`, `src/style.css` |
 | Les cours, les moyennes, les pense-bêtes | `src/cours.js`, `src/quotidien.js`, `src/index.html`, `src/style.css` |
 | Les envies, les trophées, l'année en jeux | `src/ludique.js`, `src/trophees.js`, `src/index.html`, `src/style.css` |

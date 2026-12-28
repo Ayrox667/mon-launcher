@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [smoke, ludique, cours, bureau, fabrique, pdf, agenda, accueil, centre, extras, shortcut, inclus, integre, maj, perso, jeux, synchro, travail]
+        test: [smoke, tableau, ludique, cours, bureau, fabrique, pdf, agenda, accueil, centre, extras, shortcut, inclus, integre, maj, perso, jeux, synchro, travail]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7

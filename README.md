@@ -1,25 +1,52 @@
-# Launcher
+<div align="center">
 
-- Nom et couleur : `launcher.config.json`
-- Lancer en développement : `npm install` puis `npm start`
-- Créer `dist/Installer-Launcher-<version>-Windows.exe` : `npm run build:win`.
-  Depuis Linux sans Wine : `PATH=$PWD/build:$PATH npm run build:win` (`build/wine` remplace Wine).
-- Applis incluses : sources dans `apps/` et `office/`, assemblées dans `src/inclus/` par `npm run applis`.
-  Leur liste est dans `src/inclus.js` ; ne jamais changer un `id`, les documents y sont liés.
-- Logo et icônes : `node build/logos.js`
-- Test (Playwright requis) : `npm test`
-- Créer l'appli Mac (Apple Silicon) : `npm run build:mac`.
-  Depuis Linux, signer ensuite `dist/mac-arm64/Launcher.app` avec `rcodesign sign Launcher.app`,
-  puis la compresser avec `build/zip.sh mac` (`build/zip.sh win` pour Windows). Dans le .zip, l'appli s'appelle `Launcher-<version>-Mac-Neo.app`.
-- Langages reconnus : `src/types.js` (une entrée par langage)
-- Mises à jour en ligne : `.github/workflows/versions.yml` teste, fabrique et publie à chaque envoi sur `main`. `build/version.js` choisit le numéro et inscrit l'adresse du dépôt (public) dans `launcher.config.json`. Le launcher trouve la dernière version (`src/update.js`), la télécharge et l'installe. Mode d'emploi : `GUIDE.md`
-- Raccourcis du bureau : `src/shortcut.js` (`.lnk` avec `--play=<id>` sur Windows, mini-appli qui ouvre `mon-launcher://play/<id>` sur Mac)
-- Mise à jour par fichier (bouton « Mise à jour ») : `src/maj.js`. Augmenter `version` dans `package.json`, compiler,
-  puis donner `Launcher-<version>-Windows.zip` ou `Launcher-<version>-Mac-Neo.zip`. Le launcher refuse une version égale ou plus ancienne.
-- Personnalisation : valeurs permises dans `src/reglages.js`, menu dans `src/perso.js`, thèmes clair et sombre en haut de `src/style.css`
-- Sauvegarde complète : `src/sauvegarde.js` (un .zip ; la remise en place se fait au redémarrage)
-- Sauvegarde automatique : une par semaine dans Documents/Sauvegardes du launcher, les quatre dernières sont gardées (`sauverAuto` dans `src/main.js`)
-- Espaces Jeux et Travail (chaque élément est dans un seul, sauf choix « Les deux »), projets : page dans `src/projets.js`, données et règles d'affichage (`ouDe`) dans `src/main.js`. Les réglages de l'espace Travail finissent par T (`couleurT`)
-- Synchro entre ordinateurs : `src/synchro.js`, par l'appli Google Drive pour ordinateur (dossier « Mon Drive » trouvé par `services()`), sous `Launcher commun`. Chaque ordinateur n'écrit que `appareils/<son id>.json` ; les contenus sont dans `contenu/<sha256>`. Partagés : projets, Mon Office, sites, noms des applis, documents du Drive. Le reste (jeux, dessins, cartes, favoris, temps de jeu, style) est exclu par `genre()` et `trier()`
-- Mode console et manette : `src/console.js`. Statistiques et galerie : `src/plus.js`. Captures d'écran : `src/capture.js`, rangées dans Images/Launcher/<nom du jeu>
-- Recherche rapide : `src/rapide.js` (fenêtre et raccourci), `src/rapide.html` et `src/rapide-vue.js`
+<img src="build/icon.png" width="110" alt="Logo du launcher">
+
+# Mon launcher
+
+**Tes jeux et ton travail au même endroit, sur Windows et sur Mac.**
+
+[**Télécharger pour Windows ou Mac**](https://github.com/Ayrox667/mon-launcher/releases/latest)
+
+<img src="docs/jeux.jpg" width="820" alt="Accueil de l'espace Jeux">
+
+</div>
+
+## Ce qu'il sait faire
+
+**Pour jouer**
+- Lance tes jeux Python, Java, HTML, Lua, Windows et Mac, et ceux de Steam et Epic
+- Compte ton temps de jeu, garde tes captures et te donne des trophées
+- Crée un jeu avec l'aide de Claude, sans savoir coder
+- Se pilote à la manette, en grand écran
+
+**Pour travailler**
+- Agenda, tâches, projets, emploi du temps, moyennes et pense-bêtes
+- Minuteur de concentration, qui met les jeux en pause
+- Synchronise tes projets entre deux ordinateurs avec Google Drive
+
+**Applis incluses**
+- **Mon Office** : textes, tableaux et diaporamas
+- **Mon Tableau** : un grand tableau blanc pour tes idées
+- **Mon PDF** : réunir des PDF, transformer des photos en PDF
+- **Cartes de révision**, **Mon Studio Pixel** et **Mon Créateur de jeux**
+
+| | |
+|---|---|
+| <img src="docs/travail.jpg" alt="Accueil de l'espace Travail"> | <img src="docs/cours.jpg" alt="Emploi du temps"> |
+| <img src="docs/annee.jpg" alt="Une année en jeux"> | <img src="docs/tableau.jpg" alt="Mon Tableau"> |
+
+## Installer
+
+1. Ouvre la [dernière version](https://github.com/Ayrox667/mon-launcher/releases/latest).
+2. Télécharge le fichier **Windows** ou **Mac-Neo** (Mac avec une puce Apple).
+3. Ouvre le .zip, puis :
+   - **Windows** : ouvre l'installateur. Si un écran bleu apparaît, clique sur **Informations complémentaires**, puis sur **Exécuter quand même**.
+   - **Mac** : glisse l'appli dans **Applications** et ouvre-la. Si le Mac la bloque, va dans **Réglages Système**, **Confidentialité et sécurité**, puis clique sur **Ouvrir quand même**.
+
+Ces messages apparaissent parce que l'appli n'est pas signée par une entreprise. Ensuite, le launcher te propose lui-même ses mises à jour.
+
+## Changer le launcher
+
+- [Mode d'emploi](GUIDE.md) : modifier le launcher avec GitHub et Claude gratuit
+- [Notes techniques](TECHNIQUE.md) : comment il est fabriqué
