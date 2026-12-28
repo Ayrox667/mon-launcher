@@ -73,6 +73,7 @@ function drawLabo() {
   $('l-lancer').classList.toggle('fort', essai);
   $('l-lancer').disabled = g.running || !g.found;
   $('l-essai').hidden = !essai;
+  $('l-fabrique').hidden = g.type !== 'web' || g.inclus || g.category !== 'jeux';
   $('l-garder').disabled = $('l-jeter').disabled = g.running;
   $('l-erreur').hidden = !g.erreur || g.running;
   $('l-erreur-texte').textContent = g.erreur?.texte || '';
@@ -125,6 +126,7 @@ function voirTrouve() {
   const libre = !document.querySelector('dialog[open]') || ($('dialog').open && !$('step-paste').hidden && aiTarget === a.id);
   if (!libre) return; // une autre fenêtre est ouverte : on attend qu'elle se ferme
   trouveVu = cle;
+  if (enFabrique() && a.id === fabId) return launcher.fabriqueRecu(a.id).then(recuFabrique);
   montrerTrouve();
 }
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('close', () => setTimeout(voirTrouve, 0));

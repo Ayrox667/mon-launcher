@@ -14,14 +14,16 @@ const MANETTE = `new Promise((fin) => { let n = 0; setInterval(() => {
 const roots = new Map(); // id -> dossier servi
 const windows = new Map(); // fenêtre -> élément ouvert
 const VIDE = '/__synchro__'; // page vide, pour lire les documents sans ouvrir l'appli
+const OUTILS = '/__outils__/'; // ce que les applis incluses partagent, même une fois modifiées
 function sessionDe(id) {
   const ses = session.fromPartition(`persist:${id}`);
   if (!ses.protocol.isProtocolHandled('game')) {
     ses.protocol.handle('game', async (request) => {
       try {
-        const root = roots.get(id);
-        if (new URL(request.url).pathname === VIDE) return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
-        const file = path.join(root, decodeURIComponent(new URL(request.url).pathname));
+        const demande = decodeURIComponent(new URL(request.url).pathname), outil = demande.startsWith(OUTILS);
+        const root = outil ? path.join(__dirname, 'inclus/outils') : roots.get(id);
+        if (demande === VIDE) return new Response('<!doctype html>', { headers: { 'content-type': 'text/html' } });
+        const file = path.join(root, outil ? demande.slice(OUTILS.length) : demande);
         if (file !== root && !file.startsWith(root + path.sep)) return new Response(null, { status: 403 });
         const res = await net.fetch(pathToFileURL(file).href, { headers: request.headers });
         const headers = new Headers(res.headers);
@@ -50,6 +52,30 @@ async function page(id, code) {
     })(), new Promise((_, no) => { t = setTimeout(() => no(new Error('les documents ne répondent pas')), 30000); })]);
   } finally { clearTimeout(t); if (!win.isDestroyed()) win.destroy(); }
 }
+// Reste sur la page du jeu, et note ses erreurs pour pouvoir les donner à Claude
+function garder(page, origin, erreur) {
+  page.setWindowOpenHandler(({ url }) => {
+    if (url.startsWith('https://')) shell.openExternal(url);
+    return { action: 'deny' };
+  });
+  page.on('will-navigate', (e) => { if (!e.url.startsWith(`${origin}/`)) e.preventDefault(); });
+  const erreurs = new Set();
+  let grave = false;
+  if (erreur) page.on('console-message', ({ level, message, lineNumber, sourceId }) => {
+    if (level !== 'error' || erreurs.size >= 10) return;
+    const n = erreurs.size, ou = String(sourceId || '').replace(`${origin}/`, '').replace(/[?#].*$/, '');
+    erreurs.add(`${String(message).replaceAll(`${origin}/`, '').slice(0, 400)}${ou ? ` (${decodeURI(ou)}, ligne ${lineNumber})` : ''}`);
+    grave ||= /^Uncaught/.test(message);
+    if (grave && erreurs.size > n) erreur([...erreurs].join('\n'));
+  });
+}
+// Pour montrer le jeu dans le launcher : son adresse, une fois son dossier prêt
+function preparer(game) {
+  roots.set(game.id, path.dirname(game.path));
+  sessions.set(sessionDe(game.id), game.id);
+  return `game://${game.id}/${encodeURIComponent(path.basename(game.path))}`;
+}
+const sessions = new Map(), idDe = (ses) => sessions.get(ses);
 function openWebGame(game, onClosed, { inclus, icon, plein, erreur } = {}) {
   roots.set(game.id, path.dirname(game.path)); // peut changer entre deux ouvertures
   const origin = `game://${game.id}`, ses = sessionDe(game.id);
@@ -59,21 +85,7 @@ function openWebGame(game, onClosed, { inclus, icon, plein, erreur } = {}) {
       ...(inclus && { preload: path.join(__dirname, 'atelier-preload.js') }) } });
   const contents = win.webContents.id;
   windows.set(contents, { game, origin, win });
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    if (url.startsWith('https://')) shell.openExternal(url);
-    return { action: 'deny' };
-  });
-  win.webContents.on('will-navigate', (e) => { if (!e.url.startsWith(`${origin}/`)) e.preventDefault(); });
-  // Les erreurs du jeu, pour pouvoir les donner à Claude
-  const erreurs = new Set();
-  let grave = false;
-  if (erreur) win.webContents.on('console-message', ({ level, message, lineNumber, sourceId }) => {
-    if (level !== 'error' || erreurs.size >= 10) return;
-    const n = erreurs.size, ou = String(sourceId || '').replace(`${origin}/`, '').replace(/[?#].*$/, '');
-    erreurs.add(`${String(message).replaceAll(`${origin}/`, '').slice(0, 400)}${ou ? ` (${decodeURI(ou)}, ligne ${lineNumber})` : ''}`);
-    grave ||= /^Uncaught/.test(message);
-    if (grave && erreurs.size > n) erreur([...erreurs].join('\n'));
-  });
+  garder(win.webContents, origin, erreur);
   // Fermer à la manette : Select + Start pendant une seconde
   win.webContents.on('did-finish-load', () => {
     win.webContents.executeJavaScriptInIsolatedWorld(999, [{ code: MANETTE }]).then((r) => { if (r === 'fermer' && !win.isDestroyed()) win.close(); }).catch(() => {});
@@ -93,4 +105,4 @@ const fenetre = (id) => [...windows.values()].find((w) => w.game.id === id)?.win
 const devant = () => [...windows.values()].find((w) => !w.win.isDestroyed() && w.win.isFocused())?.game.id;
 // Avant une sauvegarde : écrit sur le disque ce que les jeux ouverts depuis le démarrage ont enregistré
 const vider = () => { for (const id of roots.keys()) session.fromPartition(`persist:${id}`).flushStorageData(); };
-module.exports = { page, openWebGame, senderOf, vider, fenetre, devant };
+module.exports = { garder, preparer, idDe, page, openWebGame, senderOf, vider, fenetre, devant };

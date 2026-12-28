@@ -91,6 +91,17 @@ Ce que je veux : ${request}
 ${MARK} un seul fichier HTML complet, avec le CSS et le JavaScript dedans. Il doit marcher sans internet.${genre === 'appli' ? " Garde ce que j'écris avec localStorage, pour le retrouver la prochaine fois." : ''}
 `;
 
+// Pour l'atelier de jeux : le code est écrit dans la demande, sauf si Claude l'a déjà (suite) ou s'il est trop long (joint)
+const QUESTIONS = "\nAvant de coder, aide-moi à préciser mon idée : pose-moi 4 questions courtes, une à la fois, avec des exemples de réponses. Quand tu as mes réponses, crée le jeu.\n";
+function promptJeu({ request, files = [], suite, joint, questions }) {
+  if (!files.length) return newPrompt(request || 'je ne sais pas encore, aide-moi à trouver.', 'jeu') + (questions ? QUESTIONS : '');
+  const noms = files.map((f) => f.nom);
+  return `${suite ? '' : 'Modifie mon jeu.\n\n'}Ce que je veux : ${request}
+
+${MARK} ${noms.length > 1 ? 'chaque fichier modifié' : `le fichier ${noms[0]}`} complet, avec le même nom, sans rien raccourcir.
+${joint ? `\nJe te joins ${noms.join(', ')}.\n` : suite ? '' : files.map((f) => `\nVoici ${f.nom} :\n\n\`\`\`\`\n${f.code}\n\`\`\`\`\n`).join('')}`;
+}
+
 // Accepte la réponse entière ou seulement le bloc de code.
 function extract(text) {
   if (!text.trim()) return { error: "Rien n'est copié. Copie d'abord la réponse de l'IA." };
@@ -215,4 +226,4 @@ function backup(dir, file) {
   fs.copyFileSync(file, copy);
   return copy;
 }
-module.exports = { ENVOI, MARK, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, codeFiles, prompt, extract, receive, compare, backup };
+module.exports = { ENVOI, MARK, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, promptJeu, codeFiles, prompt, extract, receive, compare, backup };

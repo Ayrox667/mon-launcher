@@ -1,14 +1,14 @@
 {
   "name": "game-launcher",
   "productName": "Launcher",
-  "version": "0.27.0",
+  "version": "0.28.0",
   "description": "Launcher de jeu",
   "author": "Launcher",
   "private": true,
   "main": "src/main.js",
   "scripts": {
     "start": "electron .",
-    "test": "node test/smoke.js && node test/extras.js && node test/shortcut.js && node test/inclus.js && node test/integre.js && node test/maj.js && node test/perso.js && node test/jeux.js && node test/synchro.js && node test/travail.js",
+    "test": "node test/smoke.js && node test/extras.js && node test/shortcut.js && node test/inclus.js && node test/integre.js && node test/maj.js && node test/perso.js && node test/jeux.js && node test/synchro.js && node test/travail.js && node test/agenda.js && node test/fabrique.js && node test/pdf.js",
     "build:win": "node assemble.js && electron-builder --win nsis --x64 --publish never",
     "build:mac": "node assemble.js && electron-builder --mac dir --arm64",
     "applis": "node assemble.js"
@@ -63,6 +63,8 @@
   },
   "devDependencies": {
     "electron": "^45.8.2",
-    "electron-builder": "^26.18.0"
+    "electron-builder": "^26.18.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438"
   }
 }

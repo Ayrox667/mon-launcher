@@ -1,11 +1,12 @@
 const { app, BrowserWindow, Notification, ipcMain, dialog, shell, protocol, clipboard, nativeImage, nativeTheme, net, screen } = require('electron');
 const { spawn } = require('child_process');
-const { randomUUID } = require('crypto');
+const { randomUUID, createHash } = require('crypto');
 const fs = require('fs');
 const path = require('path');
 const config = require('../launcher.config.json');
 const { TYPES, extensions, detect, findCommand, guessName } = require('./types');
-const { page, openWebGame, senderOf, vider, fenetre, devant } = require('./webgame');
+const webgame = require('./webgame'), vues = require('./vues');
+const { page, openWebGame, senderOf, vider, fenetre, devant } = webgame;
 const { byKey, integrer } = require('./inclus');
 const { atelier } = require('./atelier');
 const { sources, scan } = require('./apps');
@@ -924,7 +925,7 @@ ipcMain.handle('aiRead', guard(async (id, name) => {
   } else if (!gameFiles(id).some((f) => f.nom === name)) return { error: 'Fichier introuvable.' };
   return review(id, [{ name, data: Buffer.from(code) }]);
 }));
-ipcMain.handle('aiApply', guard((id, title, choix) => {
+const appliquer = (id, title, choix) => {
   if (!pending || pending.id !== id) return { error: "Donne d'abord la réponse de l'IA." };
   if (id === 'launcher') return rangerChantier(!!choix);
   if (id === 'new') {
@@ -966,7 +967,78 @@ ipcMain.handle('aiApply', guard((id, title, choix) => {
   pending = null;
   push();
   return { id };
+};
+ipcMain.handle('aiApply', guard(appliquer));
+
+// Créer un jeu : le jeu et Claude côte à côte
+let atelierVu = 'new'; // jeu affiché dans l'atelier
+const empreinte = (files) => createHash('sha256').update(files.map((f) => `${f.nom}\n${f.code}`).join('\n')).digest('hex');
+const codeDe = (id) => gameFiles(id).map((f) => ({ nom: f.nom, code: fs.readFileSync(f.file, 'utf8') }));
+const jeuHtml = (id) => games.find((g) => g.id === id && g.type === 'web' && !g.inclus);
+ipcMain.handle('fabriqueVoir', guard((id) => {
+  atelierVu = 'new';
+  if (id === 'new') return {};
+  const game = jeuHtml(id);
+  if (!game || !fs.existsSync(game.path)) return { error: 'Le fichier de ce jeu a disparu.' };
+  if (concentration?.etape === 'travail') return { error: 'Concentration en cours : tes jeux reviennent à la pause.' };
+  atelierVu = id;
+  delete game.erreur;
+  return { url: webgame.preparer(game) };
 }));
+ipcMain.handle('fabriqueDemande', guard(async (id, request, { questions, corriger, dehors } = {}) => {
+  const game = jeuHtml(id), files = id === 'new' ? [] : codeDe(id);
+  let text = String(request || '').trim(), titre = text;
+  if (id !== 'new' && !files.length) return { error: 'Fichier introuvable.' };
+  if (corriger) {
+    if (!game?.erreur) return { error: "Il n'y a pas d'erreur à corriger." };
+    text = `trouve pourquoi le jeu a cette erreur et corrige-la, sans changer le reste.\n\nMessage d'erreur :\n${game.erreur.texte}`;
+    titre = `Corriger l'erreur : ${game.erreur.texte.split('\n').at(-1).slice(0, 200)}`;
+  }
+  if (!text && !questions) return { error: id === 'new' ? 'Écris ton idée, ou choisis-en une.' : 'Écris ce que tu veux changer.' };
+  const suite = !dehors && game?.discussion?.empreinte === empreinte(files) ? game.discussion.url : null;
+  const joint = !suite && files.reduce((n, f) => n + f.code.length, 0) > 150000;
+  demander(id, titre || 'Une idée trouvée avec Claude', files.map((f) => f.nom), 'jeu');
+  await clipboard.writeText(ai.promptJeu({ request: text, files, suite, joint, questions }));
+  if (dehors) await shell.openExternal('https://claude.ai/new');
+  return { suite, joint };
+}));
+function fabriqueRecevoir(id, fichiers) {
+  const r = recevoir(id, fichiers);
+  if (r.error) return r;
+  if (id !== 'new') return appliquer(id);
+  const page = pending.changes.find((c) => /\.html?$/i.test(c.name)).data.toString(), titre = /<title[^>]*>([^<]{1,80})<\/title>/i.exec(page)?.[1].replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+  return appliquer('new', titre || 'Nouveau jeu', 'jeu');
+}
+ipcMain.handle('fabriqueRecu', guard((id) => (attente?.id === id && attente.fichiers ? fabriqueRecevoir(id, attente.fichiers) : { error: "Ce fichier n'est plus là." })));
+ipcMain.handle('fabriqueCopie', guard(async (id) => { // le code copié dans la réponse de Claude
+  const { code, error } = ai.extract(await clipboard.readText()), files = id === 'new' ? [] : gameFiles(id);
+  if (error) return { error };
+  if (!/<(!doctype|html)/i.test(code)) return { error: "Ce qui est copié n'est pas un jeu entier. Demande à Claude le fichier complet." };
+  const r = review(id, [{ name: files[0]?.nom || 'index.html', data: Buffer.from(code) }]);
+  if (r.error || id !== 'new') return r.error ? r : appliquer(id);
+  return appliquer('new', /<title[^>]*>([^<]{1,80})<\/title>/i.exec(code)?.[1].trim() || 'Nouveau jeu', 'jeu');
+}));
+// Garde la discussion du jeu : la prochaine demande n'a pas besoin de redonner tout le code
+ipcMain.handle('fabriqueDiscussion', guard((id, url) => {
+  const game = jeuHtml(id);
+  if (!game || !/^https:\/\/claude\.ai\/chat\/[\w-]{8,80}$/.test(url)) return {};
+  game.discussion = { url, empreinte: empreinte(codeDe(id)) };
+  save();
+  return {};
+}));
+function brancherVues() {
+  vues.brancher(win, {
+    recu(fichiers) {
+      const id = attente && (attente.id === 'new' || jeuHtml(attente.id)) ? attente.id : atelierVu;
+      let r;
+      try { r = fabriqueRecevoir(id, fichiers); } catch (e) { r = { error: `Ça n'a pas marché : ${e.message}` }; }
+      push({ fabrique: r });
+    },
+    rate: () => push({ fabrique: { error: "Le fichier n'est pas arrivé en entier. Télécharge-le encore une fois." } }),
+    refus: () => push({ fabrique: { refus: true } }),
+    erreur(id, texte) { const g = jeuHtml(id); if (g) { g.erreur = { texte, date: Date.now() }; push(); } },
+  });
+}
 const ecrire = (file, data) => { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, data); };
 const versionsDir = (id) => path.join(app.getPath('userData'), 'versions', id);
 ipcMain.handle('aiGarder', guard((id) => {
@@ -1193,10 +1265,11 @@ else {
       width: Math.min(1180, area.width), height: Math.min(740, area.height), minWidth: 900, minHeight: 600,
       ...(process.platform === 'darwin' ? { titleBarStyle: 'hidden', trafficLightPosition: { x: 20, y: 22 } } : { frame: false }),
       backgroundColor: couleurFond(), show: false, title: perso.nom || config.nom, icon: path.join(__dirname, 'icon.png'),
-      webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false },
+      webPreferences: { preload: path.join(__dirname, 'preload.js'), spellcheck: false, webviewTag: true },
     });
     win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
     win.webContents.on('will-navigate', (e) => e.preventDefault());
+    brancherVues();
     win.once('ready-to-show', () => win?.show()); // pas d'écran vide au démarrage
     const shown = win;
     setTimeout(() => { if (!shown.isDestroyed() && !shown.isVisible()) shown.show(); }, 3000); // au cas où l'affichage tarde

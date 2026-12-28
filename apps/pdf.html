@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline' blob:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob:; font-src 'self' data: blob:; img-src data: blob:">
+<title>Mon PDF</title>
+<style>
+/*commun.css*/
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+header { display: flex; align-items: center; gap: 8px; height: 60px; padding: 0 20px; background: var(--panel); border-bottom: 1px solid var(--line); } header h1 { font-size: 18px; margin-right: 6px; } #combien { margin-right: auto; color: var(--muted); font-size: 14px; }
+#outils { display: flex; align-items: center; gap: 8px; } #actions { display: contents; }
+main { position: relative; min-height: 0; overflow-y: auto; padding: 24px; scrollbar-width: thin; scrollbar-color: #59636d transparent; }
+#vide { display: grid; place-content: center; justify-items: center; gap: 14px; min-height: 100%; padding: 40px; border: 2px dashed var(--line); border-radius: 18px; text-align: center; } #vide h2 { font-size: 26px; } #vide p { max-width: 44ch; color: var(--muted); }
+.vise #vide, .vise #pages { outline: 3px solid #8ab4f8; outline-offset: 4px; border-radius: 18px; }
+#pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.page { position: relative; display: grid; gap: 8px; padding: 12px 12px 10px; border-radius: 12px; background: var(--panel); cursor: grab; } .page:hover { background: var(--raise); } .page[aria-selected=true] { outline: 3px solid #8ab4f8; outline-offset: -3px; background: #26303c; }
+.page .vue { height: 190px; display: grid; place-items: center; } .page canvas, .page img { display: block; background: #fff; border-radius: 3px; box-shadow: 0 2px 8px #0006; transition: transform .15s; } .page .attend { width: 110px; height: 156px; border-radius: 3px; background: #2b323a; }
+.page b { font-weight: 600; } .page small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
+.page.avant::before, .page.apres::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 4px; background: #8ab4f8; } .page.avant::before { left: -9px; } .page.apres::after { right: -9px; } .page.bouge { opacity: .4; }
+#grande { width: min(900px, calc(100vw - 40px)); padding: 16px; } #grande canvas, #grande img { display: block; max-width: 100%; max-height: calc(100vh - 130px); margin: 0 auto 14px; background: #fff; }
+@media (max-width: 1050px) { #annuler { display: none; } } @media (prefers-reduced-motion: reduce) { .page canvas, .page img { transition: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mon PDF</h1><span id="combien" aria-live="polite"></span>
+  <div id="outils" hidden>
+    <span id="actions"><button id="tourner" title="Tourner les pages choisies (R)">Tourner</button><button id="supprimer" title="Enlever les pages choisies (Suppr)">Enlever</button><button id="extraire">Enregistrer la sélection</button></span>
+    <button id="annuler" class="flat" title="Annuler (Ctrl+Z)">Annuler</button><button id="ajouter">Ajouter</button><button id="enregistrer" class="main">Enregistrer le PDF</button>
+  </div>
+</header>
+<main>
+  <div id="vide"><h2>Dépose tes PDF et tes photos ici</h2><p>Réunis plusieurs fichiers, change l'ordre des pages, enlève celles que tu ne veux pas. Tout reste sur ton ordinateur et tes fichiers d'origine ne changent pas.</p><button id="choisir" class="main">Choisir des fichiers</button></div>
+  <div id="pages" role="listbox" aria-multiselectable="true" aria-label="Pages" hidden></div>
+</main>
+<dialog id="dialog"></dialog><dialog id="grande"></dialog><div id="toast" role="status" hidden></div>
+<script src="/__outils__/pdf-lib.min.js"></script>
+<script>
+/*commun.js*/
+// Une page : { id, tour, nom, n } avec src (un PDF ouvert) ou photo (une image JPEG)
+let pages = [], choisies = new Set(), passe = [], dernier = null, tirees = null, nom = '';
+const vues = new Map(), A4 = [595.28, 841.89], s = (n) => (n > 1 ? 's' : '');
+let pdfjs;
+const lecteur = () => (pdfjs ??= import('/__outils__/pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = '/__outils__/pdf.worker.min.mjs'; return m; }));
+
+function changer(suite) { passe.push(pages); if (passe.length > 50) passe.shift(); pages = suite; choisies = new Set([...choisies].filter((id) => pages.some((p) => p.id === id))); dessiner(); }
+function annuler() { if (!passe.length) return; pages = passe.pop(); choisies.clear(); dessiner(); }
+
+// Ouvrir
+async function lirePdf(f) {
+  const octets = new Uint8Array(await f.arrayBuffer()), m = await lecteur();
+  let doc;
+  const base = new URL('/__outils__/', location.href).href;
+  try { doc = await m.getDocument({ data: octets.slice(), wasmUrl: `${base}wasm/`, standardFontDataUrl: `${base}standard_fonts/`, cMapUrl: `${base}cmaps/`, cMapPacked: true }).promise; } catch (e) { throw new Error(e?.name === 'PasswordException' ? 'est protégé par un mot de passe' : 'est abîmé ou n\'est pas un PDF'); }
+  const src = { octets, doc };
+  try { src.lib = await PDFLib.PDFDocument.load(octets); } catch (e) { throw new Error(/encrypt/i.test(e.message) ? 'est protégé, il ne peut pas être modifié' : 'est abîmé'); }
+  return Array.from({ length: src.lib.getPageCount() }, (_, n) => ({ id: crypto.randomUUID(), src, n, tour: 0, nom: f.name }));
+}
+async function lirePhoto(f) {
+  let bitmap;
+  try { bitmap = await createImageBitmap(f); } catch { throw new Error(/\.hei[cf]$/i.test(f.name) ? 'est une photo HEIC. Ouvre-la et exporte-la en JPEG' : 'ne peut pas être ouvert'); }
+  const k = Math.min(1, 2600 / Math.max(bitmap.width, bitmap.height)), c = canvasOf(Math.max(1, Math.round(bitmap.width * k)), Math.max(1, Math.round(bitmap.height * k))), x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
+  const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+  return [{ id: crypto.randomUUID(), photo: { octets: new Uint8Array(await blob.arrayBuffer()), url: URL.createObjectURL(blob), w: c.width, h: c.height }, tour: 0, nom: f.name }];
+}
+async function ouvrir(files) {
+  const rates = [], neuves = [];
+  if (!files.length) return;
+  $('combien').textContent = 'Ouverture…';
+  for (const f of files) {
+    try { neuves.push(...await (/\.pdf$/i.test(f.name) || f.type === 'application/pdf' ? lirePdf(f) : lirePhoto(f))); } catch (e) { rates.push(`« ${f.name} » ${e.message}.`); }
+  }
+  if (neuves.length) { nom ||= files[0].name.replace(/\.[^.]+$/, ''); changer([...pages, ...neuves]); } else dessiner();
+  if (rates.length) dialogue('Un fichier n\'a pas pu être ouvert', el('div', { className: 'stack' }, ...rates.map((t) => el('p', { textContent: t })), el('div', { className: 'row end' }, el('button', { className: 'main', textContent: 'Compris', onclick: fermer }))));
+}
+function choisir() { const i = el('input', { type: 'file', multiple: true, accept: '.pdf,image/*' }); i.onchange = () => ouvrir([...i.files]); i.click(); }
+
+// Afficher
+async function peindre(p, w, h) { // la page entière dans une case de w sur h
+  if (p.photo) { const k = Math.min(w / p.photo.w, h / p.photo.h); return el('img', { src: p.photo.url, width: Math.round(p.photo.w * k), height: Math.round(p.photo.h * k), draggable: false, alt: '' }); }
+  const page = await p.src.doc.getPage(p.n + 1), un = page.getViewport({ scale: 1 }), k = Math.min(w / un.width, h / un.height), net = Math.min(2, devicePixelRatio || 1), viewport = page.getViewport({ scale: k * net }), c = canvasOf(Math.ceil(viewport.width), Math.ceil(viewport.height));
+  c.style.width = `${c.width / net}px`; c.style.height = `${c.height / net}px`;
+  await page.render({ canvas: c, viewport }).promise;
+  return c;
+}
+const tourner = (v, p) => { v.style.transform = `rotate(${p.tour}deg)`; };
+const oeil = new IntersectionObserver((list) => { for (const e of list) if (e.isIntersecting) { oeil.unobserve(e.target); const p = pages.find((x) => x.id === e.target.dataset.id); if (p) peindre(p, 140, 186).then((v) => { tourner(v, p); e.target.querySelector('.vue').replaceChildren(v); }).catch((err) => { console.warn(err); e.target.querySelector('.vue').textContent = 'Aperçu impossible'; }); } }, { rootMargin: '400px' });
+function carte(p) {
+  let c = vues.get(p.id);
+  if (!c) {
+    c = el('div', { className: 'page', draggable: true, tabIndex: 0 }, el('div', { className: 'vue' }, el('div', { className: 'attend' })), el('div', {}, el('b'), el('small', { textContent: p.nom, title: p.nom })));
+    c.dataset.id = p.id; c.setAttribute('role', 'option');
+    c.onclick = (e) => {
+      const i = pages.findIndex((x) => x.id === p.id), de = pages.findIndex((x) => x.id === dernier);
+      if (e.shiftKey && de >= 0) for (const x of pages.slice(Math.min(i, de), Math.max(i, de) + 1)) choisies.add(x.id);
+      else if (choisies.has(p.id)) choisies.delete(p.id); else choisies.add(p.id);
+      dernier = p.id; dessiner();
+    };
+    c.ondblclick = () => grande(p.id);
+    c.ondragstart = (e) => { if (!choisies.has(p.id)) { choisies = new Set([p.id]); dessiner(); } tirees = [...choisies]; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'move'; for (const id of tirees) vues.get(id)?.classList.add('bouge'); };
+    c.ondragend = () => { tirees = null; for (const v of vues.values()) v.classList.remove('bouge', 'avant', 'apres'); };
+    const cote = (e) => (e.clientX > c.getBoundingClientRect().left + c.offsetWidth / 2);
+    c.ondragover = (e) => { if (!tirees) return; e.preventDefault(); c.classList.toggle('apres', cote(e)); c.classList.toggle('avant', !cote(e)); };
+    c.ondragleave = () => c.classList.remove('avant', 'apres');
+    c.ondrop = (e) => { if (!tirees) return; e.preventDefault(); e.stopPropagation(); placer(tirees, p.id, cote(e)); };
+    vues.set(p.id, c); oeil.observe(c);
+  }
+  return c;
+}
+function placer(ids, cible, apres) {
+  if (ids.includes(cible)) return;
+  const bouge = pages.filter((p) => ids.includes(p.id)), reste = pages.filter((p) => !ids.includes(p.id));
+  reste.splice(reste.findIndex((p) => p.id === cible) + (apres ? 1 : 0), 0, ...bouge); changer(reste);
+}
+function dessiner() {
+  const focus = document.activeElement?.dataset?.id, n = choisies.size;
+  $('vide').hidden = !!pages.length; $('pages').hidden = $('outils').hidden = !pages.length; $('actions').hidden = !n; $('annuler').disabled = !passe.length;
+  $('combien').textContent = !pages.length ? '' : n ? `${n} page${s(n)} choisie${s(n)}` : `${pages.length} page${s(pages.length)}`;
+  $('pages').replaceChildren(...pages.map((p, i) => {
+    const c = carte(p), v = c.querySelector('canvas, img');
+    c.querySelector('b').textContent = `Page ${i + 1}`; c.setAttribute('aria-selected', choisies.has(p.id)); if (v) tourner(v, p);
+    return c;
+  }));
+  if (focus) vues.get(focus)?.focus();
+}
+async function grande(id) {
+  const p = pages.find((x) => x.id === id), d = $('grande'); if (!p) return;
+  const v = await peindre(p, 860, innerHeight - 140);
+  tourner(v, p); d.replaceChildren(v, el('div', { className: 'row end' }, el('button', { textContent: 'Fermer', onclick: () => d.close() }))); if (!d.open) d.showModal();
+}
+
+// Enregistrer : une copie, les fichiers d'origine ne bougent pas
+async function fabriquer(list) {
+  const out = await PDFLib.PDFDocument.create(), copies = new Map();
+  for (const src of new Set(list.map((p) => p.src).filter(Boolean))) { // en une fois par fichier : ce que ses pages partagent n'est pas répété
+    const siennes = list.filter((p) => p.src === src), faites = await out.copyPages(src.lib, siennes.map((p) => p.n));
+    siennes.forEach((p, i) => copies.set(p.id, faites[i]));
+  }
+  for (const p of list) {
+    if (p.src) { const q = out.addPage(copies.get(p.id)); q.setRotation(PDFLib.degrees((q.getRotation().angle + p.tour) % 360)); continue; }
+    const image = await out.embedJpg(p.photo.octets), couche = p.photo.w > p.photo.h, [W, H] = couche ? [A4[1], A4[0]] : A4, k = Math.min((W - 40) / p.photo.w, (H - 40) / p.photo.h), w = p.photo.w * k, h = p.photo.h * k, q = out.addPage([W, H]);
+    q.drawImage(image, { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h }); if (p.tour) q.setRotation(PDFLib.degrees(p.tour));
+  }
+  return out.save();
+}
+async function enregistrer(list, suite) {
+  $('enregistrer').disabled = $('extraire').disabled = true;
+  try { download(await fabriquer(list), `${nom || 'Mon PDF'}${suite}.pdf`, 'application/pdf'); } catch (e) { console.warn(e); toast("L'enregistrement n'a pas marché. Une page est peut-être abîmée."); }
+  $('enregistrer').disabled = $('extraire').disabled = false;
+}
+const pivoter = () => changer(pages.map((p) => (choisies.has(p.id) ? { ...p, tour: (p.tour + 90) % 360 } : p))), enlever = () => { if (choisies.size) changer(pages.filter((p) => !choisies.has(p.id))); };
+$('choisir').onclick = $('ajouter').onclick = choisir;
+$('tourner').onclick = pivoter; $('supprimer').onclick = enlever; $('annuler').onclick = annuler;
+$('enregistrer').onclick = () => enregistrer(pages, ' (nouveau)'); $('extraire').onclick = () => enregistrer(pages.filter((p) => choisies.has(p.id)), ' (extrait)');
+const deFichiers = (e) => [...e.dataTransfer.types].includes('Files');
+addEventListener('dragover', (e) => { e.preventDefault(); if (deFichiers(e) && !tirees) document.body.classList.add('vise'); });
+addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('vise'); });
+addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.remove('vise'); if (!tirees) ouvrir([...e.dataTransfer.files]); });
+addEventListener('paste', (e) => ouvrir([...e.clipboardData.files]));
+addEventListener('keydown', (e) => {
+  if (document.querySelector('dialog[open]')) return;
+  const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey, ici = document.activeElement?.dataset?.id;
+  if (cmd && k === 'z') annuler(); else if (cmd && k === 'a') { choisies = new Set(pages.map((p) => p.id)); dessiner(); } else if (cmd && k === 's') { if (pages.length) enregistrer(pages, ' (nouveau)'); } else if (cmd && k === 'o') choisir();
+  else if (k === 'delete' || k === 'backspace') enlever(); else if (k === 'r' && !cmd && choisies.size) pivoter(); else if (k === 'escape') { choisies.clear(); dessiner(); }
+  else if (ici && k === ' ') vues.get(ici).click(); else if (ici && k === 'enter') grande(ici);
+  else if (ici && (k === 'arrowleft' || k === 'arrowright')) { const i = pages.findIndex((p) => p.id === ici), j = i + (k === 'arrowright' ? 1 : -1); if (!pages[j]) return; if (e.altKey) placer([ici], pages[j].id, j > i); else vues.get(pages[j].id).focus(); }
+  else return;
+  e.preventDefault();
+});
+</script>
+</body>
+</html>

@@ -1,5 +1,11 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.28.0', 'Crée tes jeux ici', [
+    ['Créer un jeu', "Ton jeu à gauche, Claude à droite. Quand il te donne un fichier, il arrive tout seul dans ton jeu."],
+    ['Pose-moi des questions', "Pas d'idée précise ? Claude t'aide à la trouver avant de coder."],
+    ['Réparer', 'Si ton jeu plante, un bouton envoie l\'erreur à Claude.'],
+    ['Mon PDF', 'Réunis des PDF, change l\'ordre des pages, enlève-en, et transforme tes photos en PDF.'],
+  ]],
   ['0.27.0', 'Ton launcher de travail', [
     ['Agenda', 'Toutes tes tâches sur un calendrier. Glisse une tâche sur un autre jour pour changer sa date.'],
     ['Tâche rapide', "Sur l'accueil, écris « Exercices de maths pour vendredi » : la date se met toute seule."],

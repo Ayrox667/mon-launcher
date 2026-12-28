@@ -2,3 +2,4 @@ node_modules/
 dist/
 dist-mac/
 .DS_Store
+src/inclus/outils/

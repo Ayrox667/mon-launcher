@@ -1,0 +1,31 @@
+// Mon PDF, dans le launcher : réunir, déplacer, tourner, enlever, photos, puis relire ce qui est enregistré
+const { _electron } = require('playwright'), assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
+const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
+(async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-p-')), f = (...n) => path.join(dir, ...n);
+  const faire = async (nom, n, taille) => { const d = await PDFDocument.create(), police = await d.embedFont(StandardFonts.HelveticaBold); for (let i = 1; i <= n; i++) { const p = d.addPage(taille); p.drawRectangle({ x: 40, y: taille[1] - 150, width: taille[0] - 80, height: 80, color: rgb(0.16, 0.35, 0.62) }); p.drawText(`${nom} ${i}`, { x: 60, y: taille[1] - 125, size: 40, font: police, color: rgb(1, 1, 1) }); for (let l = 0; l < 14; l++) p.drawRectangle({ x: 40, y: taille[1] - 200 - l * 26, width: (taille[0] - 80) * (l % 4 === 3 ? 0.6 : 1), height: 9, color: rgb(0.8, 0.82, 0.85) }); } const o = await d.save(); return { name: `${nom}.pdf`, mimeType: 'application/pdf', buffer: Buffer.from(o) }; };
+  const cours = await faire('Cours', 3, [595, 842]), expose = await faire('Exposé', 2, [842, 595]);
+  fs.mkdirSync(f('data')); fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: require('../package.json').version, games: [], perso: { espace: 'travail' } }));
+  const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
+  const page = await app.firstWindow(); page.setDefaultTimeout(8000);
+  const [p] = await Promise.all([app.waitForEvent('window'), page.evaluate(async () => launcher.play((await launcher.state()).games.find((g) => g.inclus === 'pdf').id))]); p.setDefaultTimeout(8000); global.page = p; const erreurs = []; p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && erreurs.push(m.text()));
+  const shot = async (n) => { if (process.env.SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
+  await p.waitForSelector('#vide'); await shot('p0');
+  const mettre = async (sel, files) => { const [c] = await Promise.all([p.waitForEvent('filechooser'), p.click(sel)]); await c.setFiles(files); };
+  const photo = { name: 'photo.png', mimeType: 'image/png', buffer: fs.readFileSync(path.join(__dirname, '../build/icon.png')) };
+  await mettre('#choisir', [cours, expose, photo]); await p.waitForFunction(() => document.querySelectorAll('.page').length === 6 && document.querySelectorAll('.page canvas').length === 5 && document.querySelector('.page img'));
+  assert(await p.evaluate(() => [...document.querySelectorAll('.page canvas')].every((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let bleu = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 90 && d[i + 2] > 120) bleu++; return bleu > 200; }))); // les pages sont vraiment dessinées
+  const noms = () => p.evaluate(() => pages.map((x) => (x.photo ? 'photo' : `${x.nom[0]}${x.n + 1}`) + (x.tour || '')).join(' '));
+  // Déplacer à la souris, tourner, enlever, annuler
+  await p.dragAndDrop('.page >> nth=4', '.page >> nth=0', { targetPosition: { x: 10, y: 80 } }); assert.equal(await noms(), 'E2 C1 C2 C3 E1 photo'); await p.keyboard.press('Escape');
+  await p.click('.page >> nth=1'); await p.click('.page >> nth=2', { modifiers: ['Shift'] }); assert.match(await p.textContent('#combien'), /2 pages choisies/); await shot('p1'); await p.click('#supprimer'); assert.equal(await noms(), 'E2 C3 E1 photo'); await p.keyboard.press('Control+z'); assert.equal(await noms(), 'E2 C1 C2 C3 E1 photo'); await p.click('.page >> nth=1'); await p.click('#supprimer');
+  await p.click('.page >> nth=0'); await p.keyboard.press('r'); assert.equal(await noms(), 'E290 C2 C3 E1 photo'); await p.keyboard.press('Escape'); await p.focus('.page >> nth=1'); await p.keyboard.press('Alt+ArrowRight'); assert.equal(await noms(), 'E290 C3 C2 E1 photo');
+  await p.dblclick('.page >> nth=1'); await p.waitForSelector('#grande[open] canvas'); await p.keyboard.press('Escape'); await p.keyboard.press('Escape');
+  // Le fichier enregistré
+  const garder = async (sel) => { await app.evaluate(({ BrowserWindow }, to) => { BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().startsWith('game://')).webContents.session.once('will-download', (_e, i) => { i.setSavePath(to); globalThis.nomFichier = i.getFilename(); }); }, f('sortie.pdf')); fs.rmSync(f('sortie.pdf'), { force: true }); await p.click(sel); for (let i = 0; i < 60 && !fs.existsSync(f('sortie.pdf')); i++) await p.waitForTimeout(100); await p.waitForTimeout(300); return PDFDocument.load(fs.readFileSync(f('sortie.pdf'))); };
+  const tout = await garder('#enregistrer'); assert.equal(await app.evaluate(() => nomFichier), 'Cours (nouveau).pdf'); assert.deepEqual(tout.getPages().map((q) => [Math.round(q.getWidth()), Math.round(q.getHeight()), q.getRotation().angle]), [[842, 595, 90], [595, 842, 0], [595, 842, 0], [842, 595, 0], [595, 842, 0]]);
+  await p.click('.page >> nth=1'); const un = await garder('#extraire'); assert.equal(un.getPageCount(), 1); assert.equal((await PDFDocument.load(cours.buffer)).getPageCount(), 3);
+  // Un mauvais fichier est expliqué, les autres restent
+  await mettre('#ajouter', [{ name: 'casse.pdf', mimeType: 'application/pdf', buffer: Buffer.from('rien') }, { name: 'iphone.heic', mimeType: 'image/heic', buffer: Buffer.from('rien') }]); await p.waitForSelector('dialog:has-text("casse.pdf")'); assert.match(await p.textContent('#dialog'), /HEIC/); await p.click('text=Compris'); assert.equal(await p.locator('.page').count(), 5);
+  assert.deepEqual(erreurs.filter((e) => !/Invalid PDF|Indexing all PDF objects/.test(e)), []); await app.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log('OK Mon PDF');
+})().catch(async (e) => { console.error(e); if (global.page) console.error(await global.page.evaluate(() => document.body.innerText).catch(() => '')); process.exit(1); });

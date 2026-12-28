@@ -12,10 +12,12 @@ const SUJETS = {
   perso: ['Personnaliser et thèmes', ['src/perso.js', 'src/reglages.js', 'src/index.html', 'src/style.css']],
   projets: ['Projets et tâches', ['src/projets.js', 'src/index.html', 'src/style.css']],
   agenda: ['Agenda et concentration', ['src/agenda.js', 'src/index.html', 'src/style.css']],
+  fabrique: ['Créer un jeu', ['src/fabrique.js', 'src/index.html', 'src/style.css']],
   ia: ['Centre IA', ['src/centre.js', 'src/labo.js', 'src/index.html', 'src/style.css']],
   office: ['Mon Office', ['office/Mon Office.html']],
   studio: ['Mon Studio Pixel', ['apps/studio.html', 'apps/commun.css', 'apps/commun.js']],
   createur: ['Mon Créateur de jeux', ['apps/createur.html', 'apps/commun.css', 'apps/commun.js']],
+  pdf: ['Mon PDF', ['apps/pdf.html', 'apps/commun.css', 'apps/commun.js']],
   cartes: ['Cartes de révision', ['apps/cartes.html', 'apps/commun.css', 'apps/commun.js']],
   autre: ['Une nouveauté, ou je ne sais pas', ['src/index.html', 'src/style.css', 'src/renderer.js', 'src/accueil.js', 'src/reglages.js', 'src/preload.js', 'src/main.js']],
 };

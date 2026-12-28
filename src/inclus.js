@@ -8,6 +8,7 @@ const INCLUS = [
   { key: 'studio', id: 'a11c0000-0000-4000-8000-000000000002', name: 'Mon Studio Pixel', texte: 'Dessine et anime des personnages en pixels.' },
   { key: 'createur', id: 'a11c0000-0000-4000-8000-000000000003', name: 'Mon Créateur de jeux', texte: 'Pose les blocs, teste, et ton jeu arrive dans le launcher.' },
   { key: 'cartes', id: 'a11c0000-0000-4000-8000-000000000004', name: 'Cartes de révision', texte: 'Apprends tes leçons, un peu chaque jour.' },
+  { key: 'pdf', id: 'a11c0000-0000-4000-8000-000000000005', name: 'Mon PDF', texte: 'Réunis des PDF, enlève des pages, transforme tes photos en PDF.' },
 ].map((a) => ({ ...a, fichier: `${a.name}.html`, path: path.join(__dirname, 'inclus', `${a.key}.html`), icone: `icones/${a.key}.png` }));
 const byKey = (key) => INCLUS.find((a) => a.key === key);
 

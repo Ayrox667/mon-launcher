@@ -15,7 +15,7 @@ const P = fs.promises, FORMAT = 1, DOSSIER = 'Launcher commun', MAX = 200e6;
 const BASES = { office: 'mon-office' };
 const TACHE = ['texte', 'fait', 'date', 'cree'];
 const CHAMPS = ['genre', 'vivant', 'nom', 'category', 'image', 'type', 'adresse', 'membres', 'fichiers', 'contenu', 'espace', 'ou', 'notes', ...TACHE];
-const UUID = /^[0-9a-f-]{36}$/, SHA = /^[0-9a-f]{64}$/, CLE = /^([0-9a-f-]{36}|app:(office|studio|createur|cartes)|tache:[0-9a-f-]{36}:[0-9a-f-]{36}|doc:office:[\w.-]{1,80})$/;
+const UUID = /^[0-9a-f-]{36}$/, SHA = /^[0-9a-f]{64}$/, CLE = /^([0-9a-f-]{36}|app:(office|studio|createur|cartes|pdf)|tache:[0-9a-f-]{36}:[0-9a-f-]{36}|doc:office:[\w.-]{1,80})$/;
 const INVALIDE = /[<>:"|?*\\\x00-\x1f]|[. ]$|^\.|^(con|nul|prn|aux|desktop\.ini|thumbs\.db)$/i;
 
 const sha = (b) => createHash('sha256').update(b).digest('hex');

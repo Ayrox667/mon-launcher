@@ -20,7 +20,7 @@ const OPTIONS = {
 const IDEES_LAUNCHER = [['style', 'Zoom sur les jeux', "Quand je passe la souris sur un jeu, son image grossit un peu, avec une ombre."], ['accueil', "L'heure sur l'accueil", "Sur la page d'accueil, affiche l'heure en grand à côté de « Bonjour »."],
   ['perso', 'Un nouveau thème', 'Ajoute un thème prêt « Galaxie » : fond violet très sombre et boutons roses.'], ['studio', 'Plus de couleurs', 'Ajoute 8 couleurs à la palette de Mon Studio Pixel, sans enlever les autres.']];
 
-const PAGES = { stats: () => drawStats(), agenda: () => drawAgenda(), concentration: () => drawConcentration() }; // les autres pages du menu
+const PAGES = { stats: () => drawStats(), agenda: () => drawAgenda(), concentration: () => drawConcentration(), fabrique: () => drawFabrique() }; // les autres pages du menu
 function ouvrirCentre(page) {
   garderNotes();
   ouvert = labo = null;
@@ -95,6 +95,7 @@ function drawCentre() {
   document.body.classList.toggle('en-centre', !!centre);
   $('centre').hidden = !centre || !!PAGES[centre];
   for (const k of Object.keys(PAGES)) $(k).hidden = centre !== k;
+  if (centre !== 'fabrique') fermerFabrique();
   if (!centre) { clearTimeout(suiviMinuteur); return; }
   if (PAGES[centre]) { clearTimeout(suiviMinuteur); return PAGES[centre](); }
   for (const b of document.querySelectorAll('[data-centre]')) b.setAttribute('aria-pressed', b.dataset.centre === centre);
