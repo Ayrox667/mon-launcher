@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Défense spatiale</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "Défense spatiale", "max": 60},
+  {"cle": "vaisseau", "nom": "Ton vaisseau", "type": "image", "val": "🚀", "max": 16},
+  {"cle": "ennemis", "nom": "Les ennemis", "type": "texte", "val": "👾 👽 🛸", "max": 60},
+  {"cle": "boss", "nom": "Le boss", "type": "image", "val": "🐙", "max": 16},
+  {"cle": "vies", "nom": "Vies", "type": "nombre", "val": 3, "min": 1, "max": 9},
+  {"cle": "vitesse", "nom": "Vitesse du vaisseau", "type": "nombre", "val": 7, "min": 3, "max": 14},
+  {"cle": "cadence", "nom": "Vitesse de tir", "type": "nombre", "val": 6, "min": 1, "max": 10},
+  {"cle": "difficulte", "nom": "Difficulté", "type": "nombre", "val": 4, "min": 1, "max": 10},
+  {"cle": "chaque", "nom": "Un boss toutes les", "type": "nombre", "val": 4, "min": 2, "max": 10},
+  {"cle": "fond", "nom": "Couleur de l'espace", "type": "couleur", "val": "#0d1026"},
+  {"cle": "laser", "nom": "Couleur du laser", "type": "couleur", "val": "#7df9ff"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+let x, vies, vague, ennemis, tirs, balles, bonus, attente, protege, arme, pret, temps, etoiles = Array.from({ length: 90 }, () => ({ x: hasard(0, L), y: hasard(0, H), v: hasard(0.4, 2.4) }));
+const formes = R.ennemis.split(/\s+/).filter(Boolean), dur = () => 0.5 + R.difficulte / 8 + vague * 0.06;
+function nouvelleVague() {
+  vague++; temps = 0; if (vague % R.chaque === 0) { const v = Math.round(20 + 8 * vague * dur()); ennemis = [{ x: L / 2, y: -80, cx: L / 2, cy: 110, boss: true, vie: v, max: v, dessin: R.boss }]; return; }
+  const colonnes = Math.min(9, 4 + vague), lignes = Math.min(4, 1 + Math.ceil(vague / 2)); ennemis = []; for (let l = 0; l < lignes; l++) for (let c = 0; c < colonnes; c++) ennemis.push({ x: L / 2, y: -60 - l * 50, cx: L / 2 + (c - (colonnes - 1) / 2) * 80, cy: 80 + l * 62, vie: 1 + Math.floor(vague / 5), dessin: formes[l % formes.length] || '👾' });
+}
+demarrer({
+  aide: 'Flèches pour bouger, espace pour tirer (tu peux rester appuyé). Attrape les bonus.',
+  nouveau() { x = L / 2; vies = R.vies; vague = 0; tirs = []; balles = []; bonus = []; attente = 0; protege = 90; arme = 1; pret = 0; eclats = []; nouvelleVague(); },
+  faire() {
+    protege--; pret--; temps++; x = borne(x + ((T.droite ? 1 : 0) - (T.gauche ? 1 : 0)) * R.vitesse, 30, L - 30);
+    if (T.action && pret <= 0) { pret = 34 - R.cadence * 2.6; for (let i = 0; i < arme; i++) tirs.push({ x: x + (i - (arme - 1) / 2) * 16, y: H - 90, vx: (i - (arme - 1) / 2) * 0.9 }); son(900, 0.07, -500); }
+    for (const t of tirs) { t.y -= 13; t.x += t.vx; for (const e of ennemis) if (e.vie > 0 && Math.abs(e.x - t.x) < (e.boss ? 62 : 26) && Math.abs(e.y - t.y) < (e.boss ? 54 : 24)) { t.y = -99; e.vie--; if (e.vie <= 0) { score += e.boss ? 200 : 10; eclater(e.x, e.y, '#ffb84d', e.boss ? 60 : 14); son(e.boss ? 90 : 200, e.boss ? 0.7 : 0.15, -60, 'sawtooth'); if (e.boss || Math.random() < 0.09) bonus.push({ x: e.x, y: e.y, genre: e.boss ? 'arme' : auHasard(['arme', 'vie', 'bouclier']) }); } break; } }
+    tirs = tirs.filter((t) => t.y > -20); ennemis = ennemis.filter((e) => e.vie > 0);
+    for (const e of ennemis) { const large = e.boss ? 300 : 90, vx = e.cx + Math.sin(temps / 60 * Math.min(2, dur())) * large, vy = e.cy + (e.boss ? Math.sin(temps / 45) * 30 : Math.sin(temps / 40 + e.cx) * 10 + temps * 0.03 * dur()); e.x += (vx - e.x) * 0.05; e.y += (vy - e.y) * 0.05; if (Math.random() < (e.boss ? 0.035 : 0.0018) * dur()) { if (e.boss) for (const a of [-2, 0, 2]) balles.push({ x: e.x, y: e.y + 40, vx: a, vy: 4 }); else balles.push({ x: e.x, y: e.y + 20, vx: 0, vy: 3 + dur() }); } if (e.y > H - 130) { vies = 0; return fin(false, 'Ils sont passés.'); } }
+    balles = balles.filter((b) => { b.x += b.vx; b.y += b.vy; if (Math.hypot(b.x - x, b.y - H + 60) < 24) { if (protege < 0) { vies--; protege = 100; arme = Math.max(1, arme - 1); eclater(x, H - 60, '#ff6b5e', 24); son(130, 0.4, -70, 'sawtooth'); } return false; } return b.y < H + 20; }); if (vies <= 0) return fin(false, `Tu es arrivé à la vague ${vague}.`);
+    bonus = bonus.filter((b) => { b.y += 3; if (Math.hypot(b.x - x, b.y - H + 60) < 40) { if (b.genre === 'arme') arme = Math.min(5, arme + 1); if (b.genre === 'vie') vies = Math.min(9, vies + 1); if (b.genre === 'bouclier') protege = 420; son(500, 0.25, 500); return false; } return b.y < H + 30; });
+    if (!ennemis.length && ++attente > 50) { attente = 0; score += 20; nouvelleVague(); }
+  },
+  dessin() {
+    d.fillStyle = R.fond; d.fillRect(0, 0, L, H); d.fillStyle = '#fff'; for (const e of etoiles) { if (etat === 'joue') { e.y += e.v; if (e.y > H) { e.y = 0; e.x = hasard(0, L); } } d.globalAlpha = e.v / 2.6; d.fillRect(e.x, e.y, e.v, e.v * 2); } d.globalAlpha = 1;
+    d.fillStyle = R.laser; for (const t of tirs) d.fillRect(t.x - 2.5, t.y - 12, 5, 24); d.fillStyle = '#ff7a6b'; for (const b of balles) { d.beginPath(); d.arc(b.x, b.y, 7, 0, 7); d.fill(); } for (const b of bonus) { d.fillStyle = '#ffffff2e'; d.beginPath(); d.arc(b.x, b.y, 24, 0, 7); d.fill(); image({ arme: '🔫', vie: '❤️', bouclier: '🛡️' }[b.genre], b.x, b.y, 28); }
+    for (const e of ennemis) { image(e.dessin, e.x, e.y, e.boss ? 120 : 44); if (e.boss) { d.fillStyle = '#fff3'; d.fillRect(L / 2 - 200, 58, 400, 10); d.fillStyle = '#ff6b5e'; d.fillRect(L / 2 - 200, 58, 400 * e.vie / e.max, 10); } }
+    if (protege > 100 || protege < 0 || protege % 12 < 7) image(R.vaisseau, x, H - 60, 52, R.vaisseau === '🚀' ? -Math.PI / 4 : 0); if (protege > 100) { d.strokeStyle = '#7db4ff'; d.lineWidth = 3; d.beginPath(); d.arc(x, H - 60, 42, 0, 7); d.stroke(); } dessinerEclats(); ecrire(`Vague ${vague}`, 20, 30); ecrire(String(score), L / 2, 30, 26, 'center'); coeurs(vies);
+  },
+});
+</script>
+</body>
+</html>

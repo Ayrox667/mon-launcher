@@ -220,6 +220,7 @@
     <div class="ligne"><button id="co-encore" class="bouton fort">Encore une séance</button><button id="co-stop" class="bouton"></button></div>
     <div id="co-taches"><h3>À faire</h3><div id="co-taches-liste"></div></div>
   </div>
+  <div id="co-sons"><h3>Un son pour te concentrer</h3><div class="ligne"><div id="co-ambiances" class="puces"></div><label id="co-volume-ligne">Volume <input type="range" id="co-volume" min="1" max="100"></label></div></div>
   <div id="co-semaine"></div>
 </div>
 <div id="fabrique" hidden>
@@ -230,9 +231,11 @@
     <div id="f-essai" class="f-barre"><p><b>C'est mieux ?</b><span id="f-essai-texte"></span></p><button id="f-annuler" class="bouton">Annuler</button><button id="f-garder" class="bouton fort">Garder</button></div>
   </div>
   <div id="f-droite">
-    <div id="f-onglets" class="groupe" role="group" aria-label="Assistante"><button data-fvue="demande">Ma demande</button><button data-fvue="claude">Claude</button></div>
+    <div id="f-onglets" class="groupe" role="group" aria-label="Assistante"><button data-fvue="reglages">Réglages</button><button data-fvue="demande">Ma demande</button><button data-fvue="claude">Claude</button></div>
     <p id="f-info" class="error" role="alert"></p>
+    <div id="f-reglages"><h2>Change ton jeu</h2><p class="f-aide">Sans Claude : le jeu change tout de suite, à gauche.</p><div id="f-champs"></div></div>
     <form id="f-form"><div id="f-demande">
+      <div id="f-modeles"><h2>Pars d'un jeu déjà prêt</h2><p class="f-aide">Tu y joues tout de suite, puis tu changes ce que tu veux.</p><div id="f-choix"></div></div>
       <h2 id="f-question"></h2>
       <textarea id="f-texte" rows="4" maxlength="20000" aria-labelledby="f-question"></textarea>
       <div class="ligne"><button id="f-envoyer" class="bouton fort"></button></div>

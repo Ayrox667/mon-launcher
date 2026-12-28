@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La course aux étoiles</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "La course aux étoiles", "max": 60},
+  {"cle": "heros", "nom": "Le héros", "type": "image", "val": "🐱", "max": 16},
+  {"cle": "ennemi", "nom": "Les ennemis", "type": "image", "val": "🦔", "max": 16},
+  {"cle": "piece", "nom": "À ramasser", "type": "image", "val": "⭐", "max": 16},
+  {"cle": "vies", "nom": "Vies", "type": "nombre", "val": 3, "min": 1, "max": 9},
+  {"cle": "vitesse", "nom": "Vitesse du héros", "type": "nombre", "val": 5, "min": 3, "max": 9},
+  {"cle": "saut", "nom": "Hauteur du saut", "type": "nombre", "val": 14, "min": 12, "max": 20},
+  {"cle": "ennemis", "nom": "Vitesse des ennemis", "type": "nombre", "val": 2, "min": 0, "max": 6},
+  {"cle": "ciel", "nom": "Couleur du ciel", "type": "couleur", "val": "#4aa3df"},
+  {"cle": "sol", "nom": "Couleur du sol", "type": "couleur", "val": "#5a3d2b"},
+  {"cle": "herbe", "nom": "Couleur de l'herbe", "type": "couleur", "val": "#58b368"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true},
+  {"cle": "niveaux", "nom": "Les niveaux", "type": "long", "val": "............................................................\n............................................................\n................o.o........................o.o..............\n...............#####.....................#######............\n.........o....................o......o......................\n........###.................####....###..............o......\n.J..............e.........o............e......^.....###...D.\n################...#########...###################...#######\n################...#########...###################...#######\n\n............................................................\n......................o.o.o.................................\n.....................#######..................o.o...........\n...............o.............................#####..........\n..............###....................o......................\n.......o.....................o......###..........o..........\n.J....###..^.......e......e.###....^.....e......###..^....D.\n#################..############..############...############\n#################..############..############...############\n\n............................................................\n.................................o.o.o......................\n................................#######.....................\n..................o........o...................o............\n.................###......###.................###...........\n.........o...^...................^.....e...............o....\n.J......###.###.....e..^......##.##..........^....e...###.D.\n############.######..########..##.#####...##########..######\n############.######..########..##.#####...##########..######", "aide": "Un signe = une case. # le sol, o à ramasser, ^ un piège, e un ennemi, J le départ, D l'arrivée, . du vide. Laisse une ligne vide entre deux niveaux.", "max": 20000}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+const CASE = 40;
+let niveau, carte, heros, ennemis, pieces, arrivee, vies, camera, depart, touche;
+const niveaux = R.niveaux.split(/\n\s*\n/).map((n) => n.split('\n').map((l) => l.trimEnd()).filter(Boolean)).filter((n) => n.length);
+const plein = (cx, cy) => cy >= 0 && carte[cy]?.[cx] === '#';
+function charger() { // lit le plan du niveau
+  const plan = niveaux[niveau]; carte = Array.from({ length: Math.max(0, H / CASE - plan.length) }, () => '').concat(plan); ennemis = []; pieces = []; arrivee = { x: 1e9, y: 0 }; depart = { x: 60, y: 60 };
+  carte.forEach((ligne, cy) => [...ligne].forEach((s, cx) => { const x = cx * CASE + CASE / 2, y = cy * CASE + CASE / 2; if (s === 'J') depart = { x, y }; if (s === 'D') arrivee = { x, y }; if (s === 'o') pieces.push({ x, y }); if (s === 'e') ennemis.push({ x, y, sens: -1 }); }));
+  placer();
+}
+function placer() { heros = { x: depart.x, y: depart.y, vx: 0, vy: 0, sol: 0, sens: 1, protege: 60 }; touche = 0; camera = 0; }
+function mourir() { if (heros.protege > 0 && heros.y < H) return; eclater(heros.x, heros.y, '#ff6b5e'); son(180, 0.3, -90); vies--; if (vies <= 0) return fin(false, `Tu es arrivé au niveau ${niveau + 1}.`); placer(); }
+function bouger(o, dx, dy, r = 15) { // avance sans entrer dans le sol. Rend vrai si ça touche
+  const x = o.x + dx, y = o.y + dy, haut = y - r, bas = y + r + 3, cote = [Math.floor((x - r) / CASE), Math.floor((x + r) / CASE)];
+  for (const cx of cote) for (const cy of [Math.floor(haut / CASE), Math.floor((haut + bas) / 2 / CASE), Math.floor(bas / CASE)]) if (plein(cx, cy)) { if (dy > 0) o.y = cy * CASE - r - 3.01; else if (dy < 0) o.y = (cy + 1) * CASE + r + 0.01; return true; }
+  o.x = x; o.y = y; return false;
+}
+demarrer({
+  aide: 'Flèches pour avancer, espace pour sauter. Saute sur les ennemis, évite les pièges.',
+  nouveau() { niveau = 0; vies = R.vies; eclats = []; charger(); },
+  touche(t) { if (t === 'action' || t === 'haut') touche = 8; }, // on peut appuyer un peu trop tôt
+  faire() {
+    const h = heros; h.protege--; touche--; h.vx = ((T.droite ? 1 : 0) - (T.gauche ? 1 : 0)) * R.vitesse; if (h.vx) h.sens = Math.sign(h.vx);
+    if (h.vx) bouger(h, h.vx, 0); if (h.x < 15) h.x = 15;
+    h.sol--; if (touche > 0 && h.sol > 0) { h.vy = -R.saut; h.sol = 0; touche = 0; son(330, 0.14, 260); }
+    if (h.vy < -5 && !T.action && !T.haut) h.vy = -5; // petit saut si on lâche vite
+    h.vy = Math.min(14, h.vy + 0.7); if (bouger(h, 0, h.vy)) { if (h.vy > 0) h.sol = 7; h.vy = 0; }
+    if (h.y > H + 60) mourir();
+    for (const s of [-10, 10]) if (carte[Math.floor((h.y + 12) / CASE)]?.[Math.floor((h.x + s) / CASE)] === '^' && (h.y + 12) % CASE > 14) { mourir(); break; }
+    for (const e of ennemis) {
+      const devant = Math.floor((e.x + e.sens * 20) / CASE), cy = Math.floor(e.y / CASE); if (plein(devant, cy) || !plein(devant, cy + 1)) e.sens *= -1; else e.x += e.sens * R.ennemis;
+      if (Math.abs(e.x - h.x) < 28 && Math.abs(e.y - h.y) < 30) { if (h.vy > 1 && h.y < e.y - 6) { e.mort = true; h.vy = -9; score += 50; son(240, 0.12, 160); eclater(e.x, e.y, '#ffd23f'); } else mourir(); }
+    } ennemis = ennemis.filter((e) => !e.mort);
+    pieces = pieces.filter((p) => { if (Math.hypot(p.x - h.x, p.y - h.y) > 32) return true; score += 10; son(760, 0.1, 300); eclater(p.x, p.y, '#ffd23f', 6); return false; });
+    if (Math.abs(h.x - arrivee.x) < 26 && Math.abs(h.y - arrivee.y) < 60) { score += 100; niveau++; if (niveau >= niveaux.length) return fin(true, 'Tu as fini tous les niveaux.'); son(520, 0.3, 300); charger(); }
+    camera += (borne(h.x - L / 2, 0, Math.max(0, Math.max(...carte.map((l) => l.length)) * CASE - L)) - camera) * 0.12;
+  },
+  dessin() {
+    d.fillStyle = R.ciel; d.fillRect(0, 0, L, H); d.fillStyle = '#ffffff22'; for (let i = 0; i < 9; i++) { const x = ((i * 260 - camera * 0.3) % 2340 + 2340) % 2340 - 200; d.beginPath(); d.arc(x, H + 40, 190 + (i * 37) % 80, 0, 7); d.fill(); }
+    d.save(); d.translate(-Math.round(camera), 0);
+    const c0 = Math.floor(camera / CASE); carte.forEach((l, cy) => { for (let cx = c0; cx < c0 + 26; cx++) { const x = cx * CASE, y = cy * CASE; if (l[cx] === '#') { d.fillStyle = R.sol; d.fillRect(x, y, CASE + 1, CASE + 1); if (carte[cy - 1]?.[cx] !== '#') { d.fillStyle = R.herbe; d.fillRect(x, y, CASE + 1, 10); } } if (l[cx] === '^') { d.fillStyle = '#e9edf0'; for (let i = 0; i < 3; i++) { d.beginPath(); d.moveTo(x + i * 13 + 1, y + CASE); d.lineTo(x + i * 13 + 7, y + 14); d.lineTo(x + i * 13 + 13, y + CASE); d.fill(); } } } });
+    for (const p of pieces) image(R.piece, p.x, p.y + Math.sin(performance.now() / 250 + p.x) * 3, 26); image('🏁', arrivee.x, arrivee.y - 4, 44); for (const e of ennemis) image(R.ennemi, e.x, e.y + 4, 34, 0, e.sens > 0);
+    if (heros.protege < 0 || heros.protege % 10 < 6) image(R.heros, heros.x, heros.y, 38, 0, heros.sens > 0); dessinerEclats(); d.restore();
+    ecrire(`Niveau ${Math.min(niveau + 1, niveaux.length)}`, 20, 30); ecrire(String(score), L / 2, 30, 26, 'center'); coeurs(vies);
+  },
+});
+</script>
+</body>
+</html>

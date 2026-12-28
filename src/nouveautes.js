@@ -1,5 +1,13 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.39.0', 'La plus grosse mise à jour', [
+    ['Créer un jeu sans Claude', 'Choisis un des six modèles prêts à jouer : plateforme, course, espace, survie, quiz ou clicker. Change les couleurs, les dessins et la difficulté dans Réglages.'],
+    ['Mon PDF', 'Écris sur les pages, surligne, coche des cases, dessine et signe. Double-clique sur une page pour commencer.'],
+    ['Échecs', 'Dans Mini-jeux : trois niveaux contre l\'ordinateur, ou à deux.'],
+    ['Solitaire', 'Dans Mini-jeux : avec une ou trois cartes, et Ctrl+Z pour annuler.'],
+    ['Cartes de révision', 'Passe un examen noté sur 20, révise dans l\'autre sens et écoute les mots.'],
+    ['Concentration', 'Ajoute un son pendant ta séance : pluie, vagues, vent, feu de camp ou bruit doux.'],
+  ]],
   ['0.38.0', 'Mon Montage', [
     ['Une nouvelle appli', 'Retouche tes photos : recadre, écris dessus, ajoute des flèches, change les couleurs.'],
     ['Tes captures', 'Dans les captures d\'un jeu, clique sur Retoucher : elle s\'ouvre dans Mon Montage.'],

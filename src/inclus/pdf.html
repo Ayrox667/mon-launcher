@@ -54,7 +54,9 @@ main { position: relative; min-height: 0; overflow-y: auto; padding: 24px; scrol
 .page .vue { height: 190px; display: grid; place-items: center; } .page canvas, .page img { display: block; background: #fff; border-radius: 3px; box-shadow: 0 2px 8px #0006; transition: transform .15s; } .page .attend { width: 110px; height: 156px; border-radius: 3px; background: #2b323a; }
 .page b { font-weight: 600; } .page small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
 .page.avant::before, .page.apres::after { content: ''; position: absolute; top: 0; bottom: 0; width: 4px; border-radius: 4px; background: #8ab4f8; } .page.avant::before { left: -9px; } .page.apres::after { right: -9px; } .page.bouge { opacity: .4; }
-#grande { width: min(900px, calc(100vw - 40px)); padding: 16px; } #grande canvas, #grande img { display: block; max-width: 100%; max-height: calc(100vh - 130px); margin: 0 auto 14px; background: #fff; }
+#feuille { position: fixed; inset: 0; z-index: 4; display: grid; grid-template: 60px minmax(0, 1fr) / 84px minmax(0, 1fr) 236px; background: #0b0d10; } #feuille header { grid-column: 1 / -1; } #feuille header b { margin-right: auto; } #cadre { position: relative; overflow: auto; display: grid; padding: 24px; } #cadre > div { position: relative; margin: auto; } #cadre canvas { position: absolute; left: 50%; top: 50%; background: none; } #cadre canvas:first-child { background: #fff; } #dessus { touch-action: none; outline: none; }
+#pinceaux { display: flex; flex-direction: column; gap: 4px; padding: 10px 7px; background: var(--panel); overflow-y: auto; } #pinceaux button { flex: none; height: 54px; padding: 0; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 12px; background: none; } #pinceaux button:hover { background: var(--raise); } #pinceaux button.on { background: var(--main); } #pinceaux svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#cote { padding: 18px 14px; background: var(--panel); display: flex; flex-direction: column; gap: 14px; overflow-y: auto; } #cote > * { flex: none; } #cote textarea { width: 100%; height: 110px; } #cote p { color: var(--muted); font-size: 14px; } .teintes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .teintes button { height: 30px; padding: 0; border: 1px solid #fff3; } .teintes .on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--main); } #cote input[type=range] { width: 100%; } #signer { display: block; width: 100%; aspect-ratio: 5 / 2; border-radius: 10px; background: #fff; touch-action: none; cursor: crosshair; }
 @media (max-width: 1050px) { #annuler { display: none; } } @media (prefers-reduced-motion: reduce) { .page canvas, .page img { transition: none; } }
 </style>
 </head>
@@ -62,15 +64,15 @@ main { position: relative; min-height: 0; overflow-y: auto; padding: 24px; scrol
 <header>
   <h1>Mon PDF</h1><span id="combien" aria-live="polite"></span>
   <div id="outils" hidden>
-    <span id="actions"><button id="tourner" title="Tourner les pages choisies (R)">Tourner</button><button id="supprimer" title="Enlever les pages choisies (Suppr)">Enlever</button><button id="extraire">Enregistrer la sélection</button></span>
+    <button id="annoter" title="Écrire, surligner, signer (double-clic sur une page)">Écrire dessus</button><span id="actions"><button id="tourner" title="Tourner les pages choisies (R)">Tourner</button><button id="supprimer" title="Enlever les pages choisies (Suppr)">Enlever</button><button id="extraire">Enregistrer la sélection</button></span>
     <button id="annuler" class="flat" title="Annuler (Ctrl+Z)">Annuler</button><button id="ajouter">Ajouter</button><button id="enregistrer" class="main">Enregistrer le PDF</button>
   </div>
 </header>
 <main>
-  <div id="vide"><h2>Dépose tes PDF et tes photos ici</h2><p>Réunis plusieurs fichiers, change l'ordre des pages, enlève celles que tu ne veux pas. Tout reste sur ton ordinateur et tes fichiers d'origine ne changent pas.</p><button id="choisir" class="main">Choisir des fichiers</button></div>
+  <div id="vide"><h2>Dépose tes PDF et tes photos ici</h2><p>Réunis plusieurs fichiers, change l'ordre des pages, écris dessus, surligne et signe. Tout reste sur ton ordinateur et tes fichiers d'origine ne changent pas.</p><button id="choisir" class="main">Choisir des fichiers</button></div>
   <div id="pages" role="listbox" aria-multiselectable="true" aria-label="Pages" hidden></div>
 </main>
-<dialog id="dialog"></dialog><dialog id="grande"></dialog><div id="toast" role="status" hidden></div>
+<dialog id="dialog"></dialog><div id="feuille" hidden><header><b id="f-nom"></b><button id="f-avant" aria-label="Page précédente">←</button><button id="f-apres" aria-label="Page suivante">→</button><button id="f-loupe">Agrandir</button><button id="f-annuler" title="Annuler (Ctrl+Z)">Annuler</button><button id="f-fin" class="main">Terminer</button></header><div id="pinceaux" role="toolbar" aria-label="Outils"></div><div id="cadre"><div><canvas id="papier"></canvas><canvas id="dessus" tabindex="0" aria-label="Page"></canvas></div></div><aside id="cote" aria-label="Réglages"></aside></div><div id="toast" role="status" hidden></div>
 <script src="/__outils__/pdf-lib.min.js"></script>
 <script>
 const $ = (id) => document.getElementById(id);
@@ -160,7 +162,7 @@ let pdfjs;
 const lecteur = () => (pdfjs ??= import('/__outils__/pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = '/__outils__/pdf.worker.min.mjs'; return m; }));
 
 function changer(suite) { passe.push(pages); if (passe.length > 50) passe.shift(); pages = suite; choisies = new Set([...choisies].filter((id) => pages.some((p) => p.id === id))); dessiner(); }
-function annuler() { if (!passe.length) return; pages = passe.pop(); choisies.clear(); dessiner(); }
+function annuler() { if (!passe.length) return; pages = passe.pop(); choisies.clear(); dessiner(); if (ici) { pris = -1; if (pages.some((p) => p.id === ici)) montrerNotes(); else fermerFeuille(); } }
 
 // Ouvrir
 async function lirePdf(f) {
@@ -194,10 +196,12 @@ function choisir() { const i = el('input', { type: 'file', multiple: true, accep
 
 // Afficher
 async function peindre(p, w, h) { // la page entière dans une case de w sur h
+  if (p.photo && p.notes?.length) { const k = Math.min(w / p.photo.w, h / p.photo.h), c = canvasOf(Math.round(p.photo.w * k * 2), Math.round(p.photo.h * k * 2)), x = c.getContext('2d'); x.drawImage(await loadImage(p.photo.url), 0, 0, c.width, c.height); c.style.width = `${c.width / 2}px`; c.style.height = `${c.height / 2}px`; noter(x, p.notes, k * 2); return c; }
   if (p.photo) { const k = Math.min(w / p.photo.w, h / p.photo.h); return el('img', { src: p.photo.url, width: Math.round(p.photo.w * k), height: Math.round(p.photo.h * k), draggable: false, alt: '' }); }
   const page = await p.src.doc.getPage(p.n + 1), un = page.getViewport({ scale: 1 }), k = Math.min(w / un.width, h / un.height), net = Math.min(2, devicePixelRatio || 1), viewport = page.getViewport({ scale: k * net }), c = canvasOf(Math.ceil(viewport.width), Math.ceil(viewport.height));
   c.style.width = `${c.width / net}px`; c.style.height = `${c.height / net}px`;
   await page.render({ canvas: c, viewport }).promise;
+  if (p.notes?.length) noter(c.getContext('2d'), p.notes, k * net);
   return c;
 }
 const tourner = (v, p) => { v.style.transform = `rotate(${p.tour}deg)`; };
@@ -213,15 +217,15 @@ function carte(p) {
       else if (choisies.has(p.id)) choisies.delete(p.id); else choisies.add(p.id);
       dernier = p.id; dessiner();
     };
-    c.ondblclick = () => grande(p.id);
+    c.ondblclick = () => ouvrirFeuille(p.id);
     c.ondragstart = (e) => { if (!choisies.has(p.id)) { choisies = new Set([p.id]); dessiner(); } tirees = [...choisies]; e.dataTransfer.setData('text/plain', ''); e.dataTransfer.effectAllowed = 'move'; for (const id of tirees) vues.get(id)?.classList.add('bouge'); };
     c.ondragend = () => { tirees = null; for (const v of vues.values()) v.classList.remove('bouge', 'avant', 'apres'); };
     const cote = (e) => (e.clientX > c.getBoundingClientRect().left + c.offsetWidth / 2);
     c.ondragover = (e) => { if (!tirees) return; e.preventDefault(); c.classList.toggle('apres', cote(e)); c.classList.toggle('avant', !cote(e)); };
     c.ondragleave = () => c.classList.remove('avant', 'apres');
     c.ondrop = (e) => { if (!tirees) return; e.preventDefault(); e.stopPropagation(); placer(tirees, p.id, cote(e)); };
-    vues.set(p.id, c); oeil.observe(c);
-  }
+    vues.set(p.id, c); oeil.observe(c); c.notes = p.notes;
+  } else if (c.notes !== p.notes) { c.notes = p.notes; oeil.unobserve(c); oeil.observe(c); }
   return c;
 }
 function placer(ids, cible, apres) {
@@ -240,11 +244,93 @@ function dessiner() {
   }));
   if (focus) vues.get(focus)?.focus();
 }
-async function grande(id) {
-  const p = pages.find((x) => x.id === id), d = $('grande'); if (!p) return;
-  const v = await peindre(p, 860, innerHeight - 140);
-  tourner(v, p); d.replaceChildren(v, el('div', { className: 'row end' }, el('button', { textContent: 'Fermer', onclick: () => d.close() }))); if (!d.open) d.showModal();
+/* ---------- Écrire sur une page. Les notes sont en points de la page, avant qu'elle soit tournée ---------- */
+const POLICE = 'Arial, "Helvetica Neue", sans-serif', ENCRES = ['#14181c', '#1f4fbf', '#d0342c', '#1f8a4c'], FLUOS = ['#ffe14a', '#8df08a', '#7fd6ff', '#ff9fc7'], regle = canvasOf(1, 1).getContext('2d');
+const PINCEAUX = [['choisir', 'Choisir', 'v', 'M5 3l13 8-6 1.500L9 18z'], ['texte', 'Texte', 't', 'M5 6V4h14v2M12 4v16M9 20h6'], ['fluo', 'Surligner', 's', 'M4 20h16M7 16l-1-4 8-8 5 5-8 8zM12 6l5 5'], ['crayon', 'Dessiner', 'd', 'M4 20l1-4L16.500 4.500l3 3L8 19zM14 7l3 3'], ['coche', 'Cocher', 'c', 'M4 13l5 5L20 6'], ['croix', 'Croix', 'x', 'M6 6l12 12M18 6L6 18'], ['signature', 'Signer', 'g', 'M3 17c4-12 8-12 6-3-1 5 3 3 5-1 1 4 3 4 7 1M3 21h18'], ['blanc', 'Effacer', 'e', 'M9 19l-5-5 9-9 7 7-7 7zM9 19h11']];
+let ici = null, pinceau = 'choisir', pris = -1, trace = null, mesure = null, zoom = 1, encre = ENCRES[1], fluo = FLUOS[0], gros = 14;
+const pageIci = () => pages.find((p) => p.id === ici), notes = () => pageIci()?.notes || [], unite = () => Math.max(mesure.w, mesure.h) / 842;
+const garderNotes = (n) => changer(pages.map((p) => (p.id === ici ? { ...p, notes: n } : p)));
+function etendue(o) { // centre, largeur, hauteur
+  if (o.t === 'texte') { regle.font = `${o.gras ? 700 : 400} ${o.s}px ${POLICE}`; const l = o.txt.split('\n'); return { x: o.x, y: o.y, w: Math.max(o.s * 0.5, ...l.map((v) => regle.measureText(v).width)), h: l.length * o.s * 1.25 }; }
+  if (o.t === 'trait') { const a = o.p.filter((_, i) => !(i % 2)), b = o.p.filter((_, i) => i % 2), [l, r, h, k] = [Math.min(...a), Math.max(...a), Math.min(...b), Math.max(...b)]; return { x: (l + r) / 2, y: (h + k) / 2, w: r - l + o.e, h: k - h + o.e }; } return o;
 }
+function noter(x, list, k) { // dessine les notes ; k : pixels par point
+  x.save(); x.setTransform(k, 0, 0, k, 0, 0); x.lineCap = x.lineJoin = 'round';
+  for (const o of list) {
+    x.save();
+    if (o.t === 'trait') { x.globalAlpha = o.fluo ? 0.42 : 1; x.strokeStyle = o.c; x.lineWidth = o.e; if (o.fluo) x.lineCap = 'butt'; x.beginPath(); x.moveTo(o.p[0], o.p[1]); if (o.p.length < 6) x.lineTo(o.p.at(-2) + 0.01, o.p.at(-1)); else { for (let i = 2; i < o.p.length - 2; i += 2) x.quadraticCurveTo(o.p[i], o.p[i + 1], (o.p[i] + o.p[i + 2]) / 2, (o.p[i + 1] + o.p[i + 3]) / 2); x.lineTo(o.p.at(-2), o.p.at(-1)); } x.stroke(); }
+    else if (o.t === 'blanc') { x.fillStyle = '#fff'; x.fillRect(o.x - o.w / 2, o.y - o.h / 2, o.w, o.h); }
+    else { x.translate(o.x, o.y); x.rotate((o.r || 0) * Math.PI / 180); if (o.t === 'texte') { x.font = `${o.gras ? 700 : 400} ${o.s}px ${POLICE}`; x.textBaseline = 'middle'; x.fillStyle = o.c; const e = etendue(o); o.txt.split('\n').forEach((l, i) => x.fillText(l, -e.w / 2, -e.h / 2 + o.s * (0.66 + i * 1.25))); } else { x.strokeStyle = o.c; x.lineWidth = o.w * 0.014; for (const p of o.traits) { x.beginPath(); for (let i = 0; i < p.length; i += 2) x.lineTo((p[i] - 0.5) * o.w, (p[i + 1] - 0.5) * o.h); if (p.length === 2) x.lineTo((p[0] - 0.5) * o.w + 0.1, (p[1] - 0.5) * o.h); x.stroke(); } } }
+    x.restore();
+  } x.restore();
+}
+async function ouvrirFeuille(id) {
+  const p = pages.find((x) => x.id === id); if (!p) return; ici = id; pris = -1; trace = null; $('feuille').hidden = false; const n = pages.indexOf(p); $('f-nom').textContent = `Page ${n + 1} sur ${pages.length}`; $('f-avant').disabled = !n; $('f-apres').disabled = n === pages.length - 1;
+  if (p.photo) mesure = { w: p.photo.w, h: p.photo.h }; else { const v = (await p.src.doc.getPage(p.n + 1)).getViewport({ scale: 1 }); mesure = { w: v.width, h: v.height }; } if (ici !== id) return; await papier(); prendre(pinceau === 'signature' ? 'choisir' : pinceau);
+}
+let numero = 0;
+async function papier() { // la page, à la taille de la fenêtre
+  const p = pageIci(), n = ++numero, debout = p.tour % 180 === 0, r = $('cadre').getBoundingClientRect(), [W, H] = debout ? [mesure.w, mesure.h] : [mesure.h, mesure.w], k = Math.min((r.width - 60) / W, (r.height - 60) / H) * zoom, net = Math.min(2, devicePixelRatio || 1), c = await peindre({ ...p, notes: null }, mesure.w * k, mesure.h * k); if (n !== numero || !ici) return;
+  mesure.k = k; const b = $('papier'), d = $('dessus'); b.width = d.width = Math.round(mesure.w * k * net); b.height = d.height = Math.round(mesure.h * k * net); b.getContext('2d').drawImage(c.tagName === 'IMG' ? await loadImage(p.photo.url) : c, 0, 0, b.width, b.height);
+  for (const v of [b, d]) v.style.cssText = `width:${mesure.w * k}px;height:${mesure.h * k}px;transform:translate(-50%,-50%) rotate(${p.tour}deg)`; b.parentElement.style.cssText = `width:${W * k}px;height:${H * k}px`; montrerNotes();
+}
+function montrerNotes() {
+  const d = $('dessus'), x = d.getContext('2d'), k = d.width / mesure.w, list = notes(); x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, d.width, d.height); noter(x, trace?.neuf ? [...list, trace.neuf] : trace?.list || list, k); $('f-annuler').disabled = !passe.length;
+  const o = (trace?.list || list)[pris]; if (!o) return; const e = etendue(o); x.save(); x.scale(k, k); x.translate(e.x, e.y); x.rotate((o.r || 0) * Math.PI / 180); const m = 4 / mesure.k; x.strokeStyle = '#3d8bfd'; x.lineWidth = 1.5 / mesure.k; x.strokeRect(-e.w / 2 - m, -e.h / 2 - m, e.w + m * 2, e.h + m * 2); if (o.t !== 'trait') { x.fillStyle = '#3d8bfd'; x.beginPath(); x.arc(e.w / 2 + m, e.h / 2 + m, 6 / mesure.k, 0, 7); x.fill(); } x.restore();
+}
+function fermerFeuille() { ici = null; trace = null; zoom = 1; numero++; $('feuille').hidden = true; dessiner(); }
+function monde(e) { // de la souris vers la page, même tournée
+  const r = $('dessus').getBoundingClientRect(), a = -pageIci().tour * Math.PI / 180, x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; return [(x * Math.cos(a) - y * Math.sin(a)) / mesure.k + mesure.w / 2, (x * Math.sin(a) + y * Math.cos(a)) / mesure.k + mesure.h / 2];
+}
+const local = (o, x, y) => { const a = -(o.r || 0) * Math.PI / 180, e = etendue(o); return [(x - e.x) * Math.cos(a) - (y - e.y) * Math.sin(a), (x - e.x) * Math.sin(a) + (y - e.y) * Math.cos(a), e]; };
+const dessus = $('dessus'); dessus.onmousedown = (e) => e.preventDefault();
+const poser = (o) => { garderNotes([...notes(), o]); pris = notes().length - 1; pinceau = 'choisir'; boutons(); cote(); montrerNotes(); };
+dessus.onpointerdown = (e) => {
+  if (e.button || trace) return; e.preventDefault(); dessus.focus(); const [x, y] = monde(e), u = unite(), r = (360 - pageIci().tour) % 360; dessus.setPointerCapture(e.pointerId);
+  if (pinceau === 'texte') { poser({ t: 'texte', x, y, txt: 'Ton texte', s: Math.round(gros * u), c: encre, r }); const t = $('cote').querySelector('textarea'); t.focus(); t.select(); return; }
+  if (pinceau === 'coche' || pinceau === 'croix') { garderNotes([...notes(), { t: 'texte', x, y, txt: pinceau === 'coche' ? '✓' : '✕', s: Math.round(20 * u), c: encre, r, gras: true }]); return montrerNotes(); }
+  if (pinceau === 'signature') { const sig = signature(); if (!sig) return; const w = 150 * u; return poser({ t: 'signe', x, y, w, h: w / sig.ratio, traits: sig.traits, c: encre, r }); }
+  if (pinceau === 'crayon') trace = { neuf: { t: 'trait', p: [x, y], c: encre, e: 2 * u } }; else if (pinceau === 'fluo') trace = { neuf: { t: 'trait', p: [x, y, x + 0.1, y], c: fluo, e: 13 * u, fluo: true }, droit: true }; else if (pinceau === 'blanc') trace = { neuf: { t: 'blanc', x, y, w: 0, h: 0 }, x, y };
+  else {
+    const o = notes()[pris]; if (o && o.t !== 'trait') { const [a, b, v] = local(o, x, y); if (Math.hypot(a - v.w / 2 - 4 / mesure.k, b - v.h / 2 - 4 / mesure.k) < 12 / mesure.k) { trace = { taille: o, de: v, x, y, list: notes() }; return; } }
+    pris = notes().findLastIndex((n) => { const [a, b, v] = local(n, x, y), m = 5 / mesure.k; if (Math.abs(a) > v.w / 2 + m || Math.abs(b) > v.h / 2 + m) return false; if (n.t !== 'trait' || n.fluo) return true; for (let i = 0; i < n.p.length; i += 2) if (Math.hypot(n.p[i] - x, n.p[i + 1] - y) < n.e + m * 2) return true; return false; }); if (pris >= 0) trace = { bouge: notes()[pris], x, y, list: notes() }; cote();
+  } montrerNotes();
+};
+dessus.onpointermove = (e) => {
+  const g = trace; if (!g) return; const [x, y] = monde(e), n = g.neuf; g.fait = true;
+  if (g.droit) { const de = pageIci().tour % 180 ? [n.p[0], y] : [x, n.p[1]]; n.p = [n.p[0], n.p[1], ...de]; } else if (n?.t === 'trait') { if (Math.hypot(x - n.p.at(-2), y - n.p.at(-1)) > 1 / mesure.k) n.p.push(x, y); } else if (n) { n.x = (x + g.x) / 2; n.y = (y + g.y) / 2; n.w = Math.abs(x - g.x); n.h = Math.abs(y - g.y); }
+  else if (g.bouge) { const dx = x - g.x, dy = y - g.y, o = g.bouge; g.list = notes().map((v, i) => (i !== pris ? v : o.t === 'trait' ? { ...o, p: o.p.map((q, j) => q + (j % 2 ? dy : dx)) } : { ...o, x: o.x + dx, y: o.y + dy })); }
+  else if (g.taille) { const o = g.taille, [a, b] = local(o, x, y), k = Math.max(0.15, (a / g.de.w + 0.5 + b / g.de.h + 0.5) / 2), w = g.de.w * k, h = g.de.h * k, c = (o.r || 0) * Math.PI / 180, [dx, dy] = o.t === 'blanc' ? [(Math.max(4, a + g.de.w / 2) - g.de.w) / 2, (Math.max(4, b + g.de.h / 2) - g.de.h) / 2] : [(w - g.de.w) / 2, (h - g.de.h) / 2], pos = { x: o.x + dx * Math.cos(c) - dy * Math.sin(c), y: o.y + dx * Math.sin(c) + dy * Math.cos(c) }; g.list = notes().map((v, i) => (i !== pris ? v : { ...o, ...pos, ...(o.t === 'texte' ? { s: o.s * k } : o.t === 'blanc' ? { w: g.de.w + dx * 2, h: g.de.h + dy * 2 } : { w, h }) })); }
+  montrerNotes();
+};
+dessus.onpointerup = dessus.onpointercancel = () => { const g = trace; if (!g) return; trace = null; const n = g.neuf; if (n) { if (n.t === 'blanc' ? n.w * mesure.k > 5 && n.h * mesure.k > 5 : !g.droit || Math.hypot(n.p[2] - n.p[0], n.p[3] - n.p[1]) * mesure.k > 4) garderNotes([...notes(), n]); } else if (g.fait) garderNotes(g.list); montrerNotes(); };
+dessus.ondblclick = () => { const t = $('cote').querySelector('textarea'); if (t) { t.focus(); t.select(); } };
+$('pinceaux').append(...PINCEAUX.map(([k, n, t, d]) => { const b = el('button', { title: `${n} (${t.toUpperCase()})`, onclick: () => (k === 'signature' ? signer() : prendre(k)) }, n); b.dataset.p = k; b.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`); return b; }));
+const boutons = () => { for (const b of $('pinceaux').children) { b.classList.toggle('on', b.dataset.p === pinceau); b.setAttribute('aria-pressed', b.dataset.p === pinceau); } dessus.style.cursor = pinceau === 'choisir' ? 'default' : pinceau === 'texte' ? 'text' : 'crosshair'; };
+function prendre(k) { pinceau = k; pris = -1; boutons(); cote(); montrerNotes(); }
+let suite = null; // un changement continu (texte, taille) ne fait qu'une étape à annuler
+function modifier(v) { const o = notes()[pris]; if (!o) return; const n = notes().map((q, i) => (i === pris ? { ...o, ...v } : q)); if (suite === `${ici} ${pris}`) { pages = pages.map((p) => (p.id === ici ? { ...p, notes: n } : p)); } else { garderNotes(n); suite = `${ici} ${pris}`; } montrerNotes(); }
+function cote() {
+  suite = null; const o = notes()[pris], c = $('cote'), teintes = (list, v, fn) => { const d = el('div', { className: 'teintes' }, ...list.map((h) => { const b = el('button', { ariaLabel: h, title: h, className: h === v ? 'on' : '', onclick: () => { for (const q of d.children) q.classList.toggle('on', q === b); fn(h); } }); b.style.background = h; return b; })); return d; };
+  const jeter = el('button', { textContent: 'Supprimer', onclick: enleverNote });
+  if (o?.t === 'texte') { const t = el('textarea', { value: o.txt, maxLength: 3000, ariaLabel: 'Texte' }), n = el('input', { type: 'range', min: 6, max: 72, value: Math.round(o.s / unite()), ariaLabel: 'Taille' }); t.oninput = () => modifier({ txt: t.value }); n.oninput = () => { if (!o.gras) gros = Number(n.value); modifier({ s: n.value * unite() }); }; return c.replaceChildren(el('b', { textContent: 'Texte' }), t, el('label', { className: 'stack' }, 'Taille', n), teintes(ENCRES, o.c, (h) => { encre = h; modifier({ c: h }); }), jeter); }
+  if (o) return c.replaceChildren(el('b', { textContent: { trait: o.fluo ? 'Surligné' : 'Dessin', signe: 'Signature', blanc: 'Zone effacée' }[o.t] }), ...(o.t === 'blanc' ? [] : [teintes(o.fluo ? FLUOS : ENCRES, o.c, (h) => { if (o.fluo) fluo = h; else encre = h; modifier({ c: h }); })]), jeter);
+  const aide = { choisir: 'Clique sur ce que tu as ajouté pour le déplacer, le changer ou le supprimer.', texte: "Clique où tu veux écrire.", fluo: 'Fais glisser sur une ligne de texte.', crayon: 'Dessine sur la page.', coche: 'Clique dans une case pour la cocher.', croix: 'Clique où tu veux mettre une croix.', blanc: "Entoure ce que tu veux cacher sous du blanc. Attention : dans un PDF, le texte caché dessous peut encore être copié.", signature: 'Clique où tu veux mettre ta signature.' }[pinceau];
+  c.replaceChildren(el('p', { textContent: aide }), ...(pinceau === 'fluo' ? [teintes(FLUOS, fluo, (h) => { fluo = h; })] : ['texte', 'crayon', 'coche', 'croix', 'signature'].includes(pinceau) ? [teintes(ENCRES, encre, (h) => { encre = h; })] : []), ...(pinceau === 'signature' ? [el('button', { textContent: 'Changer ma signature', onclick: () => signer(true) })] : []));
+}
+function enleverNote() { if (pris < 0) return; const n = notes().filter((_, i) => i !== pris); pris = -1; garderNotes(n); cote(); montrerNotes(); }
+// Ta signature : dessinée une fois, gardée sur l'ordinateur
+const signature = () => { try { const v = JSON.parse(localStorage.getItem('signature')); return v?.traits?.length && v.ratio > 0 ? v : null; } catch { return null; } };
+function signer(neuve) {
+  if (signature() && !neuve) return prendre('signature'); const c = canvasOf(1000, 400), x = c.getContext('2d'); c.id = 'signer'; let traits = [], t = null; x.lineWidth = 7; x.lineCap = x.lineJoin = 'round'; x.strokeStyle = '#14181c'; const ou = (e) => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * 1000, (e.clientY - r.top) / r.height * 400]; };
+  c.onpointerdown = (e) => { c.setPointerCapture(e.pointerId); t = ou(e); traits.push(t); }; c.onpointermove = (e) => { if (!t) return; const [a, b] = ou(e); x.beginPath(); x.moveTo(t.at(-2), t.at(-1)); x.lineTo(a, b); x.stroke(); t.push(a, b); }; c.onpointerup = () => { t = null; };
+  dialogue('Ta signature', el('div', { className: 'stack' }, el('p', { className: 'muted', textContent: "Dessine-la avec la souris ou le pavé tactile. Elle reste sur ton ordinateur." }), c, el('div', { className: 'row end' }, el('button', { textContent: 'Annuler', onclick: fermer }), el('button', { textContent: 'Recommencer', onclick: () => { traits = []; x.clearRect(0, 0, 1000, 400); } }), el('button', { className: 'main', id: 'signe-ok', textContent: 'Garder', onclick: () => {
+    const tous = traits.flat(), a = tous.filter((_, i) => !(i % 2)), b = tous.filter((_, i) => i % 2); if (tous.length < 8) return toast('Dessine ta signature dans le cadre blanc.'); const [l, h] = [Math.min(...a), Math.min(...b)], w = Math.max(20, Math.max(...a) - l), v = Math.max(20, Math.max(...b) - h);
+    localStorage.setItem('signature', JSON.stringify({ ratio: w / v, traits: traits.map((q) => q.map((n, i) => (i % 2 ? (n - h) / v : (n - l) / w))) })); fermer(); prendre('signature'); } }))));
+}
+const voisine = (d) => { const p = pages[pages.findIndex((x) => x.id === ici) + d]; if (p) ouvrirFeuille(p.id); };
+$('annoter').onclick = () => ouvrirFeuille(pages.find((p) => choisies.has(p.id))?.id || pages[0].id); $('f-avant').onclick = () => voisine(-1); $('f-apres').onclick = () => voisine(1); $('f-fin').onclick = fermerFeuille; $('f-annuler').onclick = () => { annuler(); cote(); }; $('f-loupe').onclick = () => { zoom = zoom > 1 ? 1 : 2; $('f-loupe').textContent = zoom > 1 ? 'Page entière' : 'Agrandir'; papier(); };
+new ResizeObserver(() => { if (ici && mesure?.k) papier(); }).observe($('cadre'));
 
 // Enregistrer : une copie, les fichiers d'origine ne bougent pas
 async function fabriquer(list) {
@@ -253,10 +339,17 @@ async function fabriquer(list) {
     const siennes = list.filter((p) => p.src === src), faites = await out.copyPages(src.lib, siennes.map((p) => p.n));
     siennes.forEach((p, i) => copies.set(p.id, faites[i]));
   }
+  const calque = async (p, w, h) => { // les notes, en image transparente et nette
+    const k = Math.min(3, 5000 / Math.max(w, h)) * (p.photo ? Math.min(1, 1684 / Math.max(w, h)) : 1), c = canvasOf(Math.round(w * k), Math.round(h * k)); noter(c.getContext('2d'), p.notes, k); return out.embedPng(new Uint8Array(await imageBlob(c).arrayBuffer()));
+  };
   for (const p of list) {
+    if (p.src && p.notes?.length) {
+      const v = (await p.src.doc.getPage(p.n + 1)).getViewport({ scale: 1 }), im = await calque(p, v.width, v.height), q = copies.get(p.id), [x0, y0] = v.convertToPdfPoint(0, v.height), [x1, y1] = v.convertToPdfPoint(v.width, v.height), [x2, y2] = v.convertToPdfPoint(0, 0), L = PDFLib;
+      q.pushOperators(L.pushGraphicsState(), L.concatTransformationMatrix(x1 - x0, y1 - y0, x2 - x0, y2 - y0, x0, y0), L.drawObject(q.node.newXObject('Notes', im.ref)), L.popGraphicsState());
+    }
     if (p.src) { const q = out.addPage(copies.get(p.id)); q.setRotation(PDFLib.degrees((q.getRotation().angle + p.tour) % 360)); continue; }
     const image = await out.embedJpg(p.photo.octets), couche = p.photo.w > p.photo.h, [W, H] = couche ? [A4[1], A4[0]] : A4, k = Math.min((W - 40) / p.photo.w, (H - 40) / p.photo.h), w = p.photo.w * k, h = p.photo.h * k, q = out.addPage([W, H]);
-    q.drawImage(image, { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h }); if (p.tour) q.setRotation(PDFLib.degrees(p.tour));
+    q.drawImage(image, { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h }); if (p.notes?.length) q.drawImage(await calque(p, p.photo.w, p.photo.h), { x: (W - w) / 2, y: (H - h) / 2, width: w, height: h }); if (p.tour) q.setRotation(PDFLib.degrees(p.tour));
   }
   return out.save();
 }
@@ -276,11 +369,15 @@ addEventListener('drop', (e) => { e.preventDefault(); document.body.classList.re
 addEventListener('paste', (e) => ouvrir([...e.clipboardData.files]));
 addEventListener('keydown', (e) => {
   if (document.querySelector('dialog[open]')) return;
-  const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey, ici = document.activeElement?.dataset?.id;
+  if (ici) {
+    if (e.target.matches('textarea, input')) { if (e.key === 'Escape') dessus.focus(); return; } const t = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && t === 'z') $('f-annuler').click(); else if (e.ctrlKey || e.metaKey || e.altKey) return; else if (t === 'escape') { if (pinceau !== 'choisir' || pris >= 0) prendre('choisir'); else fermerFeuille(); } else if (t === 'delete' || t === 'backspace') enleverNote(); else if (t === 'pagedown' || t === 'arrowright') voisine(1); else if (t === 'pageup' || t === 'arrowleft') voisine(-1); else { const p = PINCEAUX.find((v) => v[2] === t); if (!p) return; if (p[0] === 'signature') signer(); else prendre(p[0]); } return e.preventDefault();
+  }
+  const k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey, la = document.activeElement?.dataset?.id;
   if (cmd && k === 'z') annuler(); else if (cmd && k === 'a') { choisies = new Set(pages.map((p) => p.id)); dessiner(); } else if (cmd && k === 's') { if (pages.length) enregistrer(pages, ' (nouveau)'); } else if (cmd && k === 'o') choisir();
   else if (k === 'delete' || k === 'backspace') enlever(); else if (k === 'r' && !cmd && choisies.size) pivoter(); else if (k === 'escape') { choisies.clear(); dessiner(); }
-  else if (ici && k === ' ') vues.get(ici).click(); else if (ici && k === 'enter') grande(ici);
-  else if (ici && (k === 'arrowleft' || k === 'arrowright')) { const i = pages.findIndex((p) => p.id === ici), j = i + (k === 'arrowright' ? 1 : -1); if (!pages[j]) return; if (e.altKey) placer([ici], pages[j].id, j > i); else vues.get(pages[j].id).focus(); }
+  else if (la && k === ' ') vues.get(la).click(); else if (la && k === 'enter') ouvrirFeuille(la);
+  else if (la && (k === 'arrowleft' || k === 'arrowright')) { const i = pages.findIndex((p) => p.id === la), j = i + (k === 'arrowright' ? 1 : -1); if (!pages[j]) return; if (e.altKey) placer([la], pages[j].id, j > i); else vues.get(pages[j].id).focus(); }
   else return;
   e.preventDefault();
 });

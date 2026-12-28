@@ -3,7 +3,7 @@ const { chromium, _electron } = require('playwright'), assert = require('assert'
 const errors = [], photo = (p, n) => (process.env.SHOTS ? p.waitForTimeout(250).then(() => p.screenshot({ path: `${process.env.SHOTS}/${n}.png` })) : null);
 async function mini() {
   const b = await chromium.launch(), p = await (await b.newContext({ viewport: { width: 1200, height: 740 } })).newPage(); p.setDefaultTimeout(6000); p.on('pageerror', (e) => errors.push(e.stack)); p.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-  await p.goto('file://' + encodeURI(path.join(__dirname, '../src/inclus/minijeux.html'))); await p.waitForSelector('.jeu'); assert.equal(await p.locator('.jeu').count(), 9); await photo(p, 'm0');
+  await p.goto('file://' + encodeURI(path.join(__dirname, '../src/inclus/minijeux.html'))); await p.waitForSelector('.jeu'); assert.equal(await p.locator('.jeu').count(), 11); await photo(p, 'm0');
   const jeu = async (id) => { if (await p.isVisible('#edit')) await p.click('#back'); await p.click(`[data-jeu="${id}"]`); }, record = () => p.textContent('#record');
   // 2048 : les fusions, une seule fois par coup, et la fin
   await jeu('2048'); const pose = (g) => p.evaluate((x) => x.forEach((v, i) => { partie.g[i] = v; }), g); await pose([2, 2, 2, 2, 0, 0, 0, 0, 4, 4, 8, 0, 0, 0, 0, 0]); await p.keyboard.press('ArrowLeft'); let g = await p.evaluate(() => [...partie.g]); assert.deepEqual([g[0], g[1], g[8], g[9]], [4, 4, 8, 8]); assert.equal(await p.textContent('#score'), '16'); await photo(p, 'm1');

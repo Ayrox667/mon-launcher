@@ -153,9 +153,40 @@ function tic() {
   $('co-barre').style.width = `${Math.min(100, ((Date.now() - c.debut) / (c.fin - c.debut)) * 100)}%`;
 }
 setInterval(tic, 500);
+// Sons d'ambiance, fabriqués par l'ordinateur : rien à télécharger. Ils s'arrêtent à la pause
+const AMBIANCES = { Pluie: [[5200, 900, 0.32, 0], [900, 200, 0.2, 0.05]], Vagues: [[700, 60, 0.9, 0.11]], Vent: [[420, 90, 0.95, 0.07], [900, 300, 0.12, 0.17]], 'Feu de camp': [[260, 40, 0.75, 0.3]], 'Bruit doux': [[500, 20, 0.7, 0]] }; // [grave max, aigu min, force, mouvement]
+let essaiSon = false; // écouté sur la page, sans séance
+let ambiance = null; // { nom, ctx, sortie }
+function jouerAmbiance(nom) {
+  if (ambiance?.nom === nom) return;
+  if (ambiance) { const { ctx, sortie, t } = ambiance; clearInterval(t); sortie.gain.setTargetAtTime(0, ctx.currentTime, 0.2); setTimeout(() => ctx.close(), 900); ambiance = null; }
+  if (!nom) return;
+  const ctx = new AudioContext(), n = ctx.sampleRate * 6, bruit = ctx.createBuffer(2, n, ctx.sampleRate), sortie = ctx.createGain();
+  for (let c = 0; c < 2; c++) { const d = bruit.getChannelData(c); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
+  sortie.gain.value = 0; sortie.connect(ctx.destination); ambiance = { nom, ctx, sortie };
+  for (const [haut, bas, force, vitesse] of AMBIANCES[nom]) {
+    const s = ctx.createBufferSource(), a = ctx.createBiquadFilter(), b = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = bruit; s.loop = true; a.type = 'lowpass'; a.frequency.value = haut; b.type = 'highpass'; b.frequency.value = bas; g.gain.value = vitesse ? force * 0.55 : force;
+    if (vitesse) { const o = ctx.createOscillator(), k = ctx.createGain(); o.frequency.value = vitesse; k.gain.value = force * 0.4; o.connect(k).connect(g.gain); o.start(); }
+    s.connect(a).connect(b).connect(g).connect(sortie); s.start();
+  }
+  if (nom === 'Feu de camp') ambiance.t = setInterval(() => { if (Math.random() < 0.55) { const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(), t = ctx.currentTime; s.buffer = bruit; f.type = 'bandpass'; f.frequency.value = 1200 + Math.random() * 3000; g.gain.setValueAtTime(0.3 + Math.random() * 0.8, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05); s.connect(f).connect(g).connect(sortie); s.start(t, Math.random() * 5, 0.06); } }, 130);
+  reglerVolume();
+}
+const volumeSon = () => Number(localStorage.getItem('volume')) || 40;
+const reglerVolume = () => { if (ambiance) ambiance.sortie.gain.setTargetAtTime((volumeSon() / 100) ** 2, ambiance.ctx.currentTime, 0.15); };
+function drawAmbiance() { // pendant une séance, ou juste après l'avoir choisi sur cette page
+  if (centre !== 'concentration') essaiSon = false;
+  const nom = localStorage.getItem('ambiance') || '', joue = nom in AMBIANCES && (auTravail() || (essaiSon && !current.concentration));
+  jouerAmbiance(joue ? nom : null);
+  $('co-ambiances').replaceChildren(...['Aucun', ...Object.keys(AMBIANCES)].map((x) => { const b = puce(x, () => { localStorage.setItem('ambiance', x === 'Aucun' ? '' : x); essaiSon = true; drawAmbiance(); }); b.setAttribute('aria-pressed', x === (nom || 'Aucun')); return b; }));
+  $('co-volume-ligne').hidden = !nom;
+}
+$('co-volume').value = volumeSon();
+$('co-volume').oninput = () => { localStorage.setItem('volume', $('co-volume').value); reglerVolume(); };
 function drawMini() { // toujours visible dans le menu de gauche
   const c = current.concentration;
   $('co-mini').hidden = !c;
+  drawAmbiance();
   if (!c) return;
   $('co-mini-nom').textContent = c.etape === 'pause' ? 'Pause' : 'Concentration';
   tic();
@@ -185,6 +216,7 @@ for (const b of document.querySelectorAll('[data-minutes]')) b.onclick = () => {
 $('co-projet').onchange = drawConcentration;
 async function concentrer(projet, minutes, tout) {
   tab = 'accueil';
+  essaiSon = false;
   const r = await launcher.concentrer(projet, minutes);
   if (!r.error && tout) await launcher.play(projet);
 }

@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pleine vitesse</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "Pleine vitesse", "max": 60},
+  {"cle": "voiture", "nom": "Ta voiture", "type": "image", "val": "🏎️", "max": 16},
+  {"cle": "autres", "nom": "Les obstacles", "type": "texte", "val": "🚗 🚕 🚚 🚜", "max": 60},
+  {"cle": "piece", "nom": "À ramasser", "type": "image", "val": "🪙", "max": 16},
+  {"cle": "voies", "nom": "Nombre de voies", "type": "nombre", "val": 4, "min": 3, "max": 6},
+  {"cle": "vitesse", "nom": "Vitesse au départ", "type": "nombre", "val": 6, "min": 3, "max": 12},
+  {"cle": "trafic", "nom": "Voitures sur la route", "type": "nombre", "val": 5, "min": 1, "max": 10},
+  {"cle": "vies", "nom": "Vies", "type": "nombre", "val": 3, "min": 1, "max": 9},
+  {"cle": "route", "nom": "Couleur de la route", "type": "couleur", "val": "#3a4048"},
+  {"cle": "bord", "nom": "Couleur de l'herbe", "type": "couleur", "val": "#3f8f4f"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+let x, vies, autres, pieces, vitesse, avance, protege, attente, turbo;
+const large = 600 / R.voies, gauche = (L - 600) / 2, voie = (n) => gauche + large * (n + 0.5), modeles = R.autres.split(/\s+/).filter(Boolean);
+function ajouter() { // une ou plusieurs voitures, mais toujours au moins une voie libre
+  const libres = Array.from({ length: R.voies }, (_, i) => i).sort(() => Math.random() - 0.5), n = 1 + Math.floor(Math.random() * Math.min(R.voies - 1, 1 + avance / 8000 + R.trafic / 5));
+  for (let i = 0; i < Math.min(n, R.voies - 1); i++) autres.push({ x: voie(libres[i]), y: -60, dessin: auHasard(modeles.length ? modeles : ['🚗']) });
+  const l = libres.at(-1); if (Math.random() < 0.7) for (let i = 0; i < 3; i++) pieces.push({ x: voie(l), y: -60 - i * 55 }); else if (Math.random() < 0.15) pieces.push({ x: voie(l), y: -60, turbo: true });
+}
+demarrer({
+  aide: 'Flèches gauche et droite pour tourner, haut pour accélérer, bas pour freiner.',
+  nouveau() { x = L / 2; vies = R.vies; autres = []; pieces = []; avance = 0; protege = 60; attente = 0; turbo = 0; eclats = []; vitesse = R.vitesse; },
+  faire() {
+    protege--; turbo--; const base = R.vitesse + Math.min(R.vitesse, avance / 9000); vitesse += (base * (turbo > 0 ? 1.7 : T.haut ? 1.35 : T.bas ? 0.6 : 1) - vitesse) * 0.06; avance += vitesse;
+    x = borne(x + ((T.droite ? 1 : 0) - (T.gauche ? 1 : 0)) * (5 + vitesse * 0.35), gauche + 26, gauche + 574); attente -= vitesse; if (attente < 0) { ajouter(); attente = 620 - R.trafic * 34; }
+    for (const a of autres) { a.y += vitesse * 0.72; if (!a.vu && Math.abs(a.x - x) < 46 && Math.abs(a.y - H + 110) < 62) { a.vu = true; if (turbo > 0) { eclater(a.x, a.y, '#ffd23f'); a.y = 9999; score += 20; son(160, 0.2, -60); } else if (protege < 0) { vies--; protege = 90; vitesse *= 0.4; eclater(x, H - 130, '#ff6b5e', 24); son(120, 0.4, -60, 'sawtooth'); if (vies <= 0) return fin(false, `Tu as roulé ${Math.round(avance / 50)} mètres.`); } } }
+    pieces = pieces.filter((p) => { p.y += vitesse; if (Math.abs(p.x - x) < 44 && Math.abs(p.y - H + 110) < 48) { if (p.turbo) { turbo = 180; son(300, 0.4, 600); } else { score += 10; son(820, 0.08, 200); } return false; } return p.y < H + 60; }); autres = autres.filter((a) => a.y < H + 80); if (Math.floor(avance / 500) > Math.floor((avance - vitesse) / 500)) score++;
+  },
+  dessin() {
+    d.fillStyle = R.bord; d.fillRect(0, 0, L, H); d.fillStyle = '#0001'; for (let y = (avance % 120) - 120; y < H; y += 120) d.fillRect(0, y, L, 60);
+    d.fillStyle = R.route; d.fillRect(gauche, 0, 600, H); d.fillStyle = '#fff'; d.fillRect(gauche - 6, 0, 6, H); d.fillRect(gauche + 600, 0, 6, H); d.fillStyle = '#ffffff99'; for (let i = 1; i < R.voies; i++) for (let y = (avance % 90) - 90; y < H; y += 90) d.fillRect(gauche + large * i - 3, y, 6, 46);
+    for (let i = 0; i < 8; i++) image('🌳', i % 2 ? gauche + 680 : gauche - 80, ((i * 170 + avance) % 1360) - 100, 64);
+    for (const p of pieces) image(p.turbo ? '⚡' : R.piece, p.x, p.y, 34); for (const a of autres) image(a.dessin, a.x, a.y, 66, Math.PI / 2); if (turbo > 0) { d.fillStyle = '#ffd23f55'; d.beginPath(); d.arc(x, H - 110, 56, 0, 7); d.fill(); }
+    if (protege < 0 || protege % 12 < 7) image(R.voiture, x, H - 110, 70, Math.PI / 2); dessinerEclats(); ecrire(`${Math.round(vitesse * 14)} km/h`, 20, 30); ecrire(`${Math.round(avance / 50)} m`, 20, 62, 18); ecrire(String(score), L / 2, 30, 26, 'center'); coeurs(vies);
+  },
+});
+</script>
+</body>
+</html>

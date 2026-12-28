@@ -126,6 +126,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   garderNotes();
   ouvert = labo = centre = null;
   tab = b.dataset.tab;
+  dejaClique = true;
   $('search').value = '';
   propose = null;
   render();
@@ -201,7 +202,9 @@ player.onerror = () => {
   render();
 };
 
+let dejaClique = false; // clic avant la fin du chargement : la page choisie s'affiche juste après
 function render(s = current) {
+  if (!s.config) return;
   current = s;
   if (s.error) problem = { id: s.errorId, error: s.error };
   if (!s.games.some((g) => g.id === selected && (dansEspace(g) || $('search').value.trim() || g.id === ouvert))) selected = (visible(s)[0] || s.games.find(dansEspace))?.id ?? null; // la première vignette

@@ -22,15 +22,15 @@
 
 **Pour travailler**
 - Agenda, tâches, projets, emploi du temps, moyennes et pense-bêtes
-- Minuteur de concentration, qui met les jeux en pause
+- Minuteur de concentration, qui met les jeux en pause, avec des sons (pluie, vagues, vent...)
 - Synchronise tes projets entre deux ordinateurs avec Google Drive
 
 **Applis incluses**
 - **Mon Office** : textes, tableaux et diaporamas
 - **Mon Tableau** : un grand tableau blanc pour tes idées
 - **Mon Montage** : retouche tes photos et tes captures, crée des miniatures
-- **Mini-jeux** : 2048, Serpent, Démineur, Casse-briques, Mémoire, Blocs, Puissance 4, Sudoku et Mot mystère
-- **Mon PDF** : réunir des PDF, transformer des photos en PDF
+- **Mini-jeux** : Échecs, Solitaire, 2048, Serpent, Démineur, Casse-briques, Mémoire, Blocs, Puissance 4, Sudoku et Mot mystère
+- **Mon PDF** : réunir des PDF, écrire dessus, surligner, signer, transformer des photos en PDF
 - **Cartes de révision**, **Mon Studio Pixel** et **Mon Créateur de jeux**
 
 | | |

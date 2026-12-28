@@ -9,6 +9,7 @@ const webgame = require('./webgame'), vues = require('./vues');
 const { page, openWebGame, senderOf, vider, fenetre, devant } = webgame;
 const { byKey, integrer } = require('./inclus');
 const { atelier } = require('./atelier');
+const modeles = require('./modeles');
 const { sources, scan } = require('./apps');
 const ai = require('./ai');
 const { rappel } = require('./rappel');
@@ -1049,6 +1050,28 @@ ipcMain.handle('fabriqueVoir', guard((id) => {
   if (concentration?.etape === 'travail') return { error: 'Concentration en cours : tes jeux reviennent à la pause.' };
   delete game.erreur;
   return { url: webgame.preparer(game) };
+}));
+// Partir d'un modèle, puis changer ses réglages : pas besoin de Claude
+ipcMain.handle('fabriqueModeles', () => modeles.MODELES);
+ipcMain.handle('fabriqueModele', guard((id) => {
+  const m = modeles.modele(id);
+  if (!m) return { error: 'Modèle introuvable.' };
+  const file = path.join(newFolder('Mes jeux', modeles.lire(m.html)[0].val), 'index.html');
+  fs.writeFileSync(file, m.html);
+  const g = insert({ name: path.basename(path.dirname(file)), path: file, type: 'web', category: 'jeux' });
+  save();
+  push();
+  return { id: g.id };
+}));
+ipcMain.handle('fabriqueReglages', guard((id) => { const g = jeuHtml(id); return { list: g && fs.existsSync(g.path) ? modeles.lire(fs.readFileSync(g.path, 'utf8')) : null }; }));
+ipcMain.handle('fabriqueRegler', guard((id, valeurs) => {
+  const g = jeuHtml(id);
+  if (!g || !fs.existsSync(g.path)) return { error: 'Le fichier de ce jeu a disparu.' };
+  if (running.has(id)) return { error: 'Ferme le jeu avant de changer ses réglages.' };
+  const page = modeles.regler(fs.readFileSync(g.path, 'utf8'), Object(valeurs));
+  if (!page) return { error: "Les réglages de ce jeu ne peuvent plus être lus. Demande le changement à Claude." };
+  fs.writeFileSync(g.path, page);
+  return { list: modeles.lire(page) };
 }));
 ipcMain.handle('fabriqueDemande', guard(async (id, request, { questions, corriger, dehors } = {}) => {
   const game = jeuHtml(id), files = id === 'new' ? [] : codeDe(id);

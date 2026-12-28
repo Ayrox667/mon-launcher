@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La nuit des monstres</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "La nuit des monstres", "max": 60},
+  {"cle": "heros", "nom": "Le héros", "type": "image", "val": "🧙", "max": 16},
+  {"cle": "ennemis", "nom": "Les monstres", "type": "texte", "val": "🧟 👻 🦇 🕷️", "max": 60},
+  {"cle": "arme", "nom": "Ce que tu lances", "type": "image", "val": "🔥", "max": 16},
+  {"cle": "vie", "nom": "Points de vie", "type": "nombre", "val": 100, "min": 20, "max": 300},
+  {"cle": "vitesse", "nom": "Vitesse du héros", "type": "nombre", "val": 4, "min": 2, "max": 8},
+  {"cle": "nombre", "nom": "Nombre de monstres", "type": "nombre", "val": 5, "min": 1, "max": 10},
+  {"cle": "minutes", "nom": "Minutes à tenir", "type": "nombre", "val": 5, "min": 1, "max": 20},
+  {"cle": "sol", "nom": "Couleur du sol", "type": "couleur", "val": "#2f3b2f"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+let h, monstres, tirs, gemmes, temps, niveau, xp, vie, vieMax, force, cadence, nombre, portee, pret, orbe, touche;
+const formes = R.ennemis.split(/\s+/).filter(Boolean);
+const CHOIX = [['💥', 'Plus de dégâts', () => { force *= 1.35; }], ['⏩', 'Tirs plus rapides', () => { cadence *= 0.82; }], ['✳️', 'Un tir de plus', () => { nombre++; }], ['❤️', 'Vie au maximum', () => { vieMax += 25; vie = vieMax; }], ['👟', 'Plus rapide', () => { h.v *= 1.12; }], ['🧲', 'Ramasse de plus loin', () => { portee *= 1.5; }], ['🌀', 'Une boule qui tourne', () => { orbe++; }]];
+function monstre() { const a = hasard(0, 7), min = temps / 3600, rang = Math.min(formes.length - 1, Math.floor(hasard(0, 1 + min))), gros = Math.random() < 0.02 + min * 0.01; monstres.push({ x: h.x + Math.cos(a) * 600, y: h.y + Math.sin(a) * 600, v: hasard(0.9, 1.5) + rang * 0.35 + min * 0.08, vie: (10 + rang * 8 + min * 9) * (gros ? 8 : 1), dessin: formes[Math.max(0, rang)] || '👾', gros, coup: 0 }); }
+function monter() { // choisir une amélioration
+  niveau++; xp = 0; etat = 'choix'; son(440, 0.3, 440); montrer(`Niveau ${niveau}`, 'Choisis une amélioration.'); const b = document.createElement('div'); b.className = 'choix';
+  for (const [dessin, nom, faire] of [...CHOIX].sort(() => Math.random() - 0.5).slice(0, 3)) { const c = document.createElement('button'), g = document.createElement('b'); g.textContent = dessin; c.append(g, nom); c.onclick = () => { faire(); reprendre(); }; b.append(c); } cadre.append(b); b.firstChild.focus();
+}
+const blesser = (m, n) => { m.vie -= n; m.coup = 6; if (m.vie <= 0 && !m.mort) { m.mort = true; score += m.gros ? 10 : 1; gemmes.push({ x: m.x, y: m.y, n: m.gros ? 8 : 1 }); eclater(m.x, m.y, '#b6e3a1', 6); } };
+demarrer({
+  aide: 'Bouge avec les flèches : tu tires tout seul. Ramasse les gemmes pour devenir plus fort.',
+  nouveau() { h = { x: 0, y: 0, v: R.vitesse, sens: 1 }; monstres = []; tirs = []; gemmes = []; temps = 0; niveau = 1; xp = 0; vie = vieMax = R.vie; force = 10; cadence = 42; nombre = 1; portee = 70; pret = 0; orbe = 0; touche = 0; eclats = []; },
+  faire() {
+    temps++; pret--; touche--; const dx = (T.droite ? 1 : 0) - (T.gauche ? 1 : 0), dy = (T.bas ? 1 : 0) - (T.haut ? 1 : 0), n = Math.hypot(dx, dy) || 1; h.x += dx / n * h.v; h.y += dy / n * h.v; if (dx) h.sens = dx;
+    if (temps >= R.minutes * 3600) return fin(true, 'Le soleil se lève, tu as survécu.'); if (monstres.length < 260 && temps % Math.max(5, Math.round(70 - R.nombre * 5 - temps / 400)) === 0) monstre();
+    if (pret <= 0 && monstres.length) { pret = cadence; const cibles = [...monstres].sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)).slice(0, nombre); for (let i = 0; i < nombre; i++) { const c = cibles[i % cibles.length], a = Math.atan2(c.y - h.y, c.x - h.x) + (i >= cibles.length ? hasard(-0.4, 0.4) : 0); if (Math.hypot(c.x - h.x, c.y - h.y) < 560) tirs.push({ x: h.x, y: h.y, vx: Math.cos(a) * 9, vy: Math.sin(a) * 9, t: 70 }); } if (tirs.length) son(620, 0.05, -200, 'triangle'); }
+    for (const t of tirs) { t.x += t.vx; t.y += t.vy; t.t--; for (const m of monstres) if (!m.mort && Math.hypot(m.x - t.x, m.y - t.y) < (m.gros ? 44 : 24)) { blesser(m, force); t.t = 0; break; } } tirs = tirs.filter((t) => t.t > 0);
+    for (let i = 0; i < orbe; i++) { const a = temps / 22 + i * 6.283 / orbe, ox = h.x + Math.cos(a) * 95, oy = h.y + Math.sin(a) * 95; for (const m of monstres) if (Math.hypot(m.x - ox, m.y - oy) < 32) blesser(m, force * 0.12); }
+    for (const m of monstres) { const a = Math.atan2(h.y - m.y, h.x - m.x); m.x += Math.cos(a) * m.v; m.y += Math.sin(a) * m.v; m.coup--; for (const o of monstres.slice(0, 40)) if (o !== m) { const e = Math.hypot(m.x - o.x, m.y - o.y); if (e < 26 && e > 0) { m.x += (m.x - o.x) / e * 0.6; m.y += (m.y - o.y) / e * 0.6; } } if (touche < 0 && Math.hypot(m.x - h.x, m.y - h.y) < (m.gros ? 46 : 28)) { vie -= m.gros ? 20 : 8; touche = 24; son(150, 0.15, -50, 'sawtooth'); eclater(h.x, h.y, '#ff6b5e', 8); } }
+    monstres = monstres.filter((m) => !m.mort && Math.hypot(m.x - h.x, m.y - h.y) < 1100); if (vie <= 0) { vie = 0; return fin(false, `Tu as tenu ${Math.floor(temps / 3600)} min ${Math.floor(temps / 60) % 60} s.`); }
+    gemmes = gemmes.filter((g) => { const e = Math.hypot(g.x - h.x, g.y - h.y); if (e < portee) { g.x += (h.x - g.x) * 0.2; g.y += (h.y - g.y) * 0.2; } if (e < 24) { xp += g.n; son(900, 0.05, 200, 'triangle'); return false; } return true; }); if (xp >= 4 + niveau * 2) monter();
+  },
+  dessin() {
+    d.fillStyle = R.sol; d.fillRect(0, 0, L, H); d.save(); d.translate(L / 2 - h.x, H / 2 - h.y); d.fillStyle = '#ffffff0a'; for (let i = Math.floor((h.x - L / 2) / 80); i <= (h.x + L / 2) / 80; i++) for (let j = Math.floor((h.y - H / 2) / 80); j <= (h.y + H / 2) / 80; j++) if ((i + j) % 2) d.fillRect(i * 80, j * 80, 80, 80);
+    d.fillStyle = '#5ee0c1'; for (const g of gemmes) { const r = g.n > 1 ? 10 : 6; d.beginPath(); d.moveTo(g.x, g.y - r); d.lineTo(g.x + r * 0.7, g.y); d.lineTo(g.x, g.y + r); d.lineTo(g.x - r * 0.7, g.y); d.fill(); }
+    for (const m of monstres) { if (m.coup > 0) d.globalAlpha = 0.5; image(m.dessin, m.x, m.y, m.gros ? 78 : 40, 0, m.x < h.x); d.globalAlpha = 1; } for (const t of tirs) image(R.arme, t.x, t.y, 24); for (let i = 0; i < orbe; i++) { const a = temps / 22 + i * 6.283 / orbe; image('🔵', h.x + Math.cos(a) * 95, h.y + Math.sin(a) * 95, 26); }
+    if (touche < 0 || touche % 8 < 5) image(R.heros, h.x, h.y, 46, 0, h.sens > 0); dessinerEclats(); d.restore();
+    d.fillStyle = '#0006'; d.fillRect(0, 0, L, 8); d.fillStyle = '#5ee0c1'; d.fillRect(0, 0, L * Math.min(1, xp / (4 + niveau * 2)), 8); d.fillStyle = '#0006'; d.fillRect(L - 224, 22, 204, 18); d.fillStyle = '#ff6b5e'; d.fillRect(L - 222, 24, 200 * vie / vieMax, 14);
+    const r = Math.max(0, R.minutes * 60 - Math.floor(temps / 60)); ecrire(`Niveau ${niveau}`, 20, 34); ecrire(`${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`, L / 2, 34, 28, 'center'); ecrire(`${score} monstres`, 20, 64, 17);
+  },
+});
+</script>
+</body>
+</html>

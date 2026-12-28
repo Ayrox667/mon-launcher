@@ -13,7 +13,7 @@ function ouvrirFabrique(id) {
   ouvrirCentre('fabrique');
 }
 function choisirJeu(id) {
-  if (id !== fabId) { quitterClaude(); fabVue = 'demande'; $('f-texte').value = ''; }
+  if (id !== fabId) { quitterClaude(); fabVue = 'demande'; fabReg = null; $('f-texte').value = ''; }
   fabId = id;
   fabMontre = '';
   fabRecu = 0;
@@ -29,6 +29,7 @@ async function montrerVue(g) {
   $('f-ecran').replaceChildren();
   const r = g && !g.running ? await launcher.fabriqueVoir(g.id) : await launcher.fabriqueVoir(g?.id || 'new');
   if (fabMontre !== cle || !enFabrique()) return;
+  if (g) lireReglages(g.id);
   if (r.error) return dire(r.error);
   if (!r.url) return;
   const vue = document.createElement('webview');
@@ -106,10 +107,16 @@ function drawFabrique() {
   $('f-essai-texte').textContent = `Version ${n + 1} : ${g?.versions?.at(-1)?.demande || 'nouveau changement'}`;
   // L'assistante
   for (const b of document.querySelectorAll('[data-fvue]')) b.setAttribute('aria-pressed', b.dataset.fvue === fabVue);
-  $('f-onglets').hidden = dehors();
+  const regle = !!g && fabReg?.id === fabId && !!fabReg.list;
+  if (fabVue === 'reglages' && !regle && fabReg) fabVue = 'demande';
+  $('f-onglets').hidden = dehors() && !regle;
+  document.querySelector('[data-fvue=reglages]').hidden = !regle;
+  document.querySelector('[data-fvue=claude]').hidden = dehors();
+  $('f-reglages').hidden = fabVue !== 'reglages' || !regle;
+  $('f-modeles').hidden = !!g;
   $('f-demande').hidden = fabVue !== 'demande';
   $('f-chat').hidden = fabVue !== 'claude';
-  $('f-question').textContent = g ? 'Que veux-tu changer ?' : 'Quel jeu veux-tu créer ?';
+  $('f-question').textContent = g ? 'Que veux-tu changer ?' : 'Ou crée le tien avec Claude';
   $('f-texte').placeholder = g ? 'Les ennemis vont trop vite. Ajoute aussi trois vies.' : 'Un chat qui saute de toit en toit et attrape des poissons';
   $('f-neuf').hidden = !!g;
   $('f-plus').hidden = !g;
@@ -130,6 +137,7 @@ function fermerFabrique() { // en quittant la page : plus de son, et plus de mé
 }
 
 async function demander(options = {}) {
+  await envoyerReglages();
   dire();
   const r = await launcher.fabriqueDemande(fabId, options.corriger ? '' : idee(), { ...options, dehors: dehors() });
   if (r.error) return dire(r.error);
@@ -160,7 +168,7 @@ $('f-form').onsubmit = (e) => { e.preventDefault(); demander(); };
 $('f-questions').onclick = () => demander({ questions: true });
 $('f-reparer').onclick = () => demander({ corriger: true });
 $('f-relancer').onclick = () => { fabMontre = ''; render(); };
-$('f-jouer').onclick = async () => { $('f-ecran').replaceChildren(); const r = await launcher.play(fabId); if (r?.error) { dire(r.error); fabMontre = ''; render(); } };
+$('f-jouer').onclick = async () => { await envoyerReglages(); $('f-ecran').replaceChildren(); const r = await launcher.play(fabId); if (r?.error) { dire(r.error); fabMontre = ''; render(); } };
 $('f-versions').onclick = () => ouvrirLabo(fabId);
 $('f-garder').onclick = () => launcher.aiGarder(fabId);
 $('f-annuler').onclick = () => launcher.aiUndo(fabId);
@@ -168,6 +176,61 @@ $('f-copie').onclick = $('f-copie2').onclick = async () => recuFabrique(await la
 $('f-choisir').onclick = async () => { const r = await launcher.fabriqueChoisir(fabId); if (r.error || r.id) recuFabrique(r); };
 $('f-dehors').onclick = () => { localStorage.setItem('claudeDehors', dehors() ? '0' : '1'); fabVue = 'demande'; quitterClaude(); dire(); render(); };
 for (const b of document.querySelectorAll('[data-fvue]')) b.onclick = () => { fabVue = b.dataset.fvue; render(); if (fabVue === 'claude' && !vueClaude) ouvrirClaude(fabJeu()?.discussion?.url); };
+
+// Les modèles déjà prêts, et les réglages d'un jeu
+let fabReg = null, envoi = null; // fabReg : { id, list }, list vaut null si le jeu n'a pas de réglages
+const EMOJIS = { heros: '🐱 🐶 🦊 🐸 🐵 🦖 🤖 👻 🧙 🥷 🦸 🧑‍🚀', ennemi: '🦔 🐍 🦀 👾 🧟 🐝 🦂 🐲', piece: '⭐ 🪙 💎 🍓 🍕 🐟 🍀 🎵', voiture: '🏎️ 🚗 🚙 🛻 🚓 🚑 🏍️', vaisseau: '🚀 🛸 ✈️ 🦅 🐝 🐉', boss: '🐙 🐲 👹 🤖 🦈 🎃', arme: '🔥 ❄️ ⚡ 🗡️ 🍌 💣 🎵', objet: '🍪 🍕 💎 🐮 🎮 🧁 ⚽' };
+addEventListener('load', async () => { const list = await launcher.fabriqueModeles(); $('f-choix').replaceChildren(...list.map((m) => {
+  const b = noeud('button', { type: 'button', onclick: async () => {
+    b.disabled = true;
+    const r = await launcher.fabriqueModele(m.id);
+    b.disabled = false;
+    if (r.error) return dire(r.error);
+    choisirJeu(r.id);
+    fabVue = 'reglages';
+    render(await launcher.state());
+  } }, noeud('i', { textContent: m.dessin }), noeud('b', { textContent: m.nom }), noeud('span', { textContent: m.texte }));
+  b.dataset.modele = m.id;
+  return b;
+})); });
+async function lireReglages(id) {
+  const r = await launcher.fabriqueReglages(id);
+  if (id !== fabId) return;
+  const list = r.list || null, pareil = fabReg?.id === id && JSON.stringify(fabReg.list) === JSON.stringify(list);
+  fabReg = { id, list };
+  if (!pareil && list) $('f-champs').replaceChildren(...list.map((x) => champReglage(id, x)));
+  if (!pareil) drawFabrique();
+}
+function champReglage(id, r) {
+  const regler = (val, attente = 500) => { // un petit délai : le jeu ne recommence pas à chaque lettre
+    if (envoi && envoi.id !== id) envoyerReglages();
+    envoi ??= { id, valeurs: {} };
+    envoi.valeurs[r.cle] = val;
+    clearTimeout(envoi.t);
+    envoi.t = setTimeout(envoyerReglages, attente);
+  };
+  if (r.type === 'oui') { const i = noeud('input', { type: 'checkbox', checked: r.val, onchange: () => regler(i.checked, 0) }); return noeud('label', { className: 'f-champ f-oui' }, i, r.nom); }
+  if (r.type === 'couleur') { const i = noeud('input', { type: 'color', value: r.val, oninput: () => regler(i.value) }); return noeud('label', { className: 'f-champ f-oui' }, i, r.nom); }
+  if (r.type === 'nombre') { const n = noeud('output', { textContent: r.val }), i = noeud('input', { type: 'range', min: r.min, max: r.max, value: r.val, oninput: () => { n.textContent = i.value; regler(Number(i.value)); } }); return noeud('label', { className: 'f-champ f-nombre' }, r.nom, n, i); }
+  const i = noeud(r.type === 'long' ? 'textarea' : 'input', { value: r.val, maxLength: r.max || 200, spellcheck: false, oninput: () => { if (i.value.trim()) regler(i.value, 900); } });
+  if (r.type === 'long') { i.rows = 9; i.wrap = 'off'; }
+  const label = noeud('label', { className: 'f-champ' }, r.nom, ...(r.aide ? [noeud('small', { textContent: r.aide })] : []), i);
+  if (!EMOJIS[r.cle]) return label;
+  return noeud('div', { className: 'f-champ' }, label, noeud('div', { className: 'f-dessins' }, ...EMOJIS[r.cle].split(' ').map((x) => noeud('button', { type: 'button', textContent: x, onclick: () => { i.value = x; regler(x, 0); } }))));
+}
+async function envoyerReglages() {
+  if (!envoi) return;
+  const { id, valeurs, t } = envoi;
+  clearTimeout(t);
+  envoi = null;
+  const r = await launcher.fabriqueRegler(id, valeurs);
+  if (id !== fabId) return;
+  if (r.error) return dire(r.error);
+  dire();
+  fabReg = { id, list: r.list };
+  $('f-ecran').firstElementChild?.reload();
+}
+addEventListener('beforeunload', envoyerReglages);
 
 // Un fichier de Claude vient d'arriver
 async function recuFabrique(r) {

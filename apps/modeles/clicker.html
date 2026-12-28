@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Empire des cookies</title>
+<style>
+/*commun.css*/
+main { height: 100vh; display: grid; grid-template-columns: 1fr 360px; } section { display: grid; place-content: center; justify-items: center; gap: 12px; } #total { font-size: clamp(26px, 4vw, 44px); } #seconde { color: #fffb; }
+#objet { margin: 14px; font-size: min(24vw, 210px); line-height: 1.1; background: none; transition: scale .08s; } #objet:hover { scale: 1.05; } #objet:active { scale: .94; } #puissance { padding: 12px 20px; background: #fff; color: #222; } button:disabled { opacity: .45; cursor: default; }
+#boutique { overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; background: #0003; } #boutique button { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 12px 14px; text-align: left; background: var(--carte); } #boutique button:hover:enabled { filter: brightness(1.2); } #boutique [hidden] { display: none; } #boutique i { font: 34px system-ui; } #boutique span::after { content: attr(data-prix); display: block; font-size: 14px; font-weight: 400; opacity: .75; } #boutique b { font-size: 26px; opacity: .8; }
+body > i { position: fixed; z-index: 4; pointer-events: none; font: 700 26px system-ui; animation: monte .8s forwards; } @keyframes monte { to { translate: 0 -90px; opacity: 0; } }
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "Empire des cookies", "max": 60},
+  {"cle": "objet", "nom": "Ce que tu cliques", "type": "image", "val": "🍪", "max": 16},
+  {"cle": "nom", "nom": "Son nom", "type": "texte", "val": "cookies", "max": 30},
+  {"cle": "clic", "nom": "Gagné à chaque clic", "type": "nombre", "val": 1, "min": 1, "max": 100},
+  {"cle": "prix", "nom": "Prix qui montent (en %)", "type": "nombre", "val": 15, "min": 5, "max": 50},
+  {"cle": "fond", "nom": "Couleur du fond", "type": "couleur", "val": "#33241c"},
+  {"cle": "carte", "nom": "Couleur des cartes", "type": "couleur", "val": "#4d382c"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true},
+  {"cle": "ameliorations", "nom": "La boutique", "type": "long", "val": "Un doigt ; 👆 ; 15 ; 0.2\nUn four ; 🔥 ; 100 ; 1\nUne cuisinière ; 👩‍🍳 ; 700 ; 6\nUne boulangerie ; 🏪 ; 5000 ; 35\nUne usine ; 🏭 ; 40000 ; 220\nUn robot ; 🤖 ; 300000 ; 1300\nUne planète sucrée ; 🪐 ; 3000000 ; 9000", "aide": "Une amélioration par ligne : nom ; dessin ; prix ; gagné par seconde.", "max": 20000}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+document.body.style.background = R.fond; document.documentElement.style.setProperty('--carte', R.carte);
+const page = document.createElement('main'); document.body.prepend(page); page.innerHTML = '<section><b id="total"></b><span id="seconde"></span><button id="objet" aria-label="Cliquer"></button><button id="puissance"></button></section><aside id="boutique"></aside>';
+const $ = (id) => document.getElementById(id), LISTE = R.ameliorations.split('\n').map((l) => l.split(';').map((m) => m.trim())).filter((l) => l.length >= 4 && Number(l[2]) > 0).map(([nom, dessin, prix, gain]) => ({ nom, dessin, prix: Number(prix), gain: Number(gain) || 0 }));
+const garde = `partie ${location.pathname}`; let p, tour = 0; // la partie est gardée toute seule
+const vide = () => ({ total: 0, gagne: 0, clic: 0, a: {} }), nombre = (n) => { if (n < 1000) return n < 10 && n % 1 ? n.toFixed(1).replace('.', ',') : String(Math.floor(n)); const u = ['', ' k', ' M', ' Md', ' B', ' Bd', ' T'], i = Math.min(u.length - 1, Math.floor(Math.log10(n) / 3)); return (n / 1000 ** i).toFixed(1).replace('.', ',') + u[i]; };
+const cout = (a) => Math.ceil(a.prix * (1 + R.prix / 100) ** (p.a[a.nom] || 0)), parSeconde = () => LISTE.reduce((t, a) => t + a.gain * (p.a[a.nom] || 0), 0), parClic = () => R.clic * 2 ** p.clic + parSeconde() * 0.02, coutClic = () => 100 * 8 ** p.clic;
+const gagner = (n) => { p.total += n; p.gagne += n; };
+$('objet').textContent = R.objet; $('objet').onclick = (e) => { gagner(parClic()); son(hasard(420, 520), 0.05, 80, 'triangle'); const n = document.createElement('i'); n.textContent = `+${nombre(parClic())}`; n.style.left = `${e.clientX || innerWidth / 3}px`; n.style.top = `${e.clientY || innerHeight / 2}px`; document.body.append(n); setTimeout(() => n.remove(), 800); dessiner(); };
+$('puissance').onclick = () => { if (p.total < coutClic()) return; p.total -= coutClic(); p.clic++; son(500, 0.2, 300); dessiner(); garder(); };
+$('boutique').append(...LISTE.map((a) => { const b = document.createElement('button'), i = document.createElement('i'), t = document.createElement('span'), n = document.createElement('b'); i.textContent = a.dessin; b.append(i, t, n); b.onclick = () => { if (p.total < cout(a)) return; p.total -= cout(a); p.a[a.nom] = (p.a[a.nom] || 0) + 1; son(400, 0.15, 200); dessiner(); garder(); }; a.b = b; return b; }));
+function dessiner() {
+  $('total').textContent = `${nombre(p.total)} ${R.nom}`; $('seconde').textContent = `${nombre(parSeconde())} par seconde, ${nombre(parClic())} par clic`; $('puissance').textContent = `Clic deux fois plus fort : ${nombre(coutClic())}`; $('puissance').disabled = p.total < coutClic();
+  for (const a of LISTE) { const [, t, n] = a.b.children; t.textContent = a.nom; t.dataset.prix = `${nombre(cout(a))}, donne ${nombre(a.gain)} par seconde`; n.textContent = p.a[a.nom] || ''; a.b.disabled = p.total < cout(a); a.b.hidden = p.gagne < a.prix * 0.3 && !p.a[a.nom]; }
+}
+const garder = () => { if (p) localStorage.setItem(garde, JSON.stringify(p)); };
+demarrer({
+  aide: 'Clique, achète des améliorations, et ça continue tout seul. Ta partie est gardée.',
+  nouveau() { let v; try { v = JSON.parse(localStorage.getItem(garde)); } catch { /* nouvelle partie */ } p = { ...vide(), ...(etat === 'joue' && !p && v) }; dessiner(); },
+  faire() { gagner(parSeconde() / 60); score = Math.floor(p.gagne); if (++tour % 6 === 0) dessiner(); if (tour % 300 === 0) garder(); },
+});
+addEventListener('pagehide', garder);
+</script>
+</body>
+</html>

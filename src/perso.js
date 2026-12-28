@@ -239,4 +239,4 @@ $('sy-ouvrir').onclick = () => launcher.synchroOuvrir();
 $('sy-arreter').onclick = () => launcher.synchroArreter();
 
 // Premier affichage, une fois tous les scripts chargés
-launcher.state().then((s) => { tab = s.config.accueil; render(s); launcher.ready(); });
+launcher.state().then((s) => { if (!dejaClique) tab = s.config.accueil; render(s); launcher.ready(); });
