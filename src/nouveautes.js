@@ -1,5 +1,12 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.37.0', 'Mon Office garde tout', [
+    ['Versions', 'Tu as effacé quelque chose par erreur ? Clique sur Versions, en haut, et remets ton document d\'avant.'],
+    ['Taper plus vite', '# puis espace fait un titre, - fait une liste, -> fait une flèche. La liste est dans Plus.'],
+    ['Objectif de mots', 'Clique sur le nombre de mots, en bas : statistiques, temps à l\'oral et ton objectif.'],
+    ['Formules', 'Une aide où tu cherches et cliques, et de nouvelles formules comme SOMME.SI.ENS.'],
+    ['Présenter', 'L allume un pointeur rouge, B met l\'écran en noir.'],
+  ]],
   ['0.36.0', 'La recherche rapide fait tout', [
     ['Un raccourci', 'Ctrl + K dans le launcher, ou Cmd + K sur Mac. Le raccourci qui marche partout est dans Réglages, Comportement.'],
     ['Calculs', 'Écris 15% de 80 ou 12 x 7,5 : la réponse s\'affiche. Entrée la copie.'],

@@ -63,6 +63,8 @@ header :focus-visible { outline-color: var(--amber); }
 #page img { max-width: 100%; }
 #page table { table-layout: fixed; border-collapse: collapse; width: 100%; margin: 0 0 10pt; } #page td { border: 1px solid #888; padding: 4pt 6pt; vertical-align: top; min-width: 20px; }
 #page td p, #page td div { margin: 0; }
+button.foot { border-width: 1px 0 0; text-align: left; } button.foot:hover { text-decoration: underline; } #vlist { list-style: none; margin: 0; padding: 0; max-height: 320px; overflow: auto; } #vlist li { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-bottom: 1px solid var(--line); } #vlist li span { flex: 1; min-width: 0; } #vlist small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #vlist button { border: 1px solid #9aa6ae; border-radius: 6px; background: none; padding: 6px 12px; } .mesures { display: grid; grid-template-columns: 1fr auto; gap: 7px 20px; margin: 0; } .mesures { font-variant-ligatures: none; font-feature-settings: "calt" 0; } .mesures dd { margin: 0; font-weight: 600; text-align: right; } #flist { display: grid; gap: 2px; max-height: 340px; overflow: auto; } #flist button { border: 0; border-radius: 6px; background: none; padding: 8px 10px; text-align: left; } #flist button:hover { background: var(--soft); } #flist code { display: block; font: 600 14px ui-monospace, Consolas, monospace; } #flist span { color: var(--muted); font-size: 14px; }
+#show.pointe { cursor: none; } #laser { position: fixed; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ff2d1f; box-shadow: 0 0 14px 6px #ff2d1f80; pointer-events: none; z-index: 2; } .noir { position: fixed; inset: 0; background: #000; z-index: 3; }
 .foot { padding: 5px 16px; font-size: 13px; color: var(--muted); background: var(--carte); border-top: 1px solid var(--line); min-height: 30px; }
 
 #sheet { flex: 1; min-height: 0; display: flex; flex-direction: column; }
@@ -131,6 +133,7 @@ dialog { width: 460px; max-width: calc(100vw - 40px); padding: 24px; border: 1px
   <button id="back">Mes documents</button>
   <input id="title" aria-label="Nom du document" spellcheck="false" maxlength="80">
   <span id="saved" role="status"></span>
+  <button id="versions">Versions</button>
   <button id="present">Présenter</button>
   <button id="print">Imprimer ou PDF</button>
   <button id="csv">CSV</button>
@@ -166,7 +169,7 @@ dialog { width: 460px; max-width: calc(100vw - 40px); padding: 24px; border: 1px
     <select id="tablemenu" aria-label="Tableau"><option value="">Tableau</option><option value="new">Insérer un tableau</option><option value="row">Ajouter une ligne</option><option value="col">Ajouter une colonne</option><option value="norow">Supprimer la ligne</option><option value="nocol">Supprimer la colonne</option><option value="none">Supprimer le tableau</option></select>
     <button id="pagebreak">Saut de page</button>
     <select id="insmenu" aria-label="Insérer"><option value="">Insérer</option><option value="case">Case à cocher</option><option value="date">Date du jour</option><option value="sommaire">Sommaire</option><option value="trait">Trait de séparation</option><option value="signe">Caractère spécial</option></select>
-    <select id="plusmenu" aria-label="Plus de mise en forme"><option value="">Plus</option><option value="superscript">Exposant (m²)</option><option value="subscript">Indice (H₂O)</option><option value="avance">Avancer le paragraphe</option><option value="recule">Reculer le paragraphe</option><option value="efface">Effacer la mise en forme</option></select><i class="sep"></i>
+    <select id="plusmenu" aria-label="Plus de mise en forme"><option value="">Plus</option><option value="superscript">Exposant (m²)</option><option value="subscript">Indice (H₂O)</option><option value="avance">Avancer le paragraphe</option><option value="recule">Reculer le paragraphe</option><option value="efface">Effacer la mise en forme</option><option value="frappe">Raccourcis de frappe</option></select><i class="sep"></i>
     <button id="miseenpage">Mise en page</button><button id="find">Rechercher</button><button id="lire" title="Lit la sélection, ou tout le document">Lire à voix haute</button>
     <select id="zoom" aria-label="Zoom"><option value="0.75">75 %</option><option value="1" selected>100 %</option><option value="1.25">125 %</option><option value="1.5">150 %</option></select>
   </div>
@@ -174,7 +177,7 @@ dialog { width: 460px; max-width: calc(100vw - 40px); padding: 24px; border: 1px
   <form class="bar" id="linkbar" hidden><input id="lurl" placeholder="https://exemple.fr" aria-label="Adresse du lien" size="40"><button>Mettre le lien</button><button type="button" id="unlink">Enlever le lien</button><button type="button" data-close="linkbar">Fermer</button></form>
   <div class="bar" id="imgbar" hidden><span>Taille de l'image</span><button data-img="25">Petite</button><button data-img="50">Moyenne</button><button data-img="75">Grande</button><button data-img="100">Toute la largeur</button><button data-img="0">Supprimer</button></div>
   <div id="desk"><div id="page" contenteditable="true" spellcheck="true" role="textbox" aria-multiline="true" aria-label="Texte du document"></div></div>
-  <div class="foot" id="count"></div>
+  <button class="foot" id="count" title="Statistiques et objectif de mots"></button>
 </section>
 
 <section id="sheet" hidden>
@@ -204,7 +207,7 @@ dialog { width: 460px; max-width: calc(100vw - 40px); padding: 24px; border: 1px
     <select id="theme" aria-label="Thème"><option value="">Thème</option><option value="0">Clair</option><option value="1">Nuit</option><option value="2">Forêt</option><option value="3">Sable</option><option value="4">Prune</option></select><label>Fond <input type="color" id="sbg" value="#ffffff"></label><select id="trans" aria-label="Transition"><option value="">Sans transition</option><option value="fade">Fondu</option><option value="push">Glisser</option><option value="up">Monter</option></select><button data-d="nums">Numéros</button><i class="sep"></i>
     <span id="elbar"><button data-d="smaller">A-</button><button data-d="bigger">A+</button><button data-d="bold" title="Gras"><b>G</b></button><button data-d="ital" title="Italique"><em>I</em></button><button data-d="soul" title="Souligné"><u>S</u></button><button data-d="puces">Puces</button><select id="sfont" aria-label="Police"><option>Arial</option><option>Georgia</option><option>Times New Roman</option><option>Verdana</option><option>Trebuchet MS</option><option>Comic Sans MS</option><option>Impact</option></select><label>Couleur <input type="color" id="scolor"></label><select id="salign" aria-label="Alignement"><option value="left">Gauche</option><option value="center">Centre</option><option value="right">Droite</option></select><button data-d="anim" title="Arrive au clic pendant la présentation">Au clic</button><button data-d="tourne">Tourner</button><button data-d="double" title="Ctrl+D">Copier</button><button data-d="front">Devant</button><button data-d="behind">Derrière</button><button data-d="delel">Supprimer</button></span>
   </div>
-  <div class="stagebox"><div id="thumbs"></div><div id="stage"></div><textarea id="notes" rows="2" placeholder="Tes notes pour cette diapo. Pendant la présentation, appuie sur N pour les voir." aria-label="Notes"></textarea></div>
+  <div class="stagebox"><div id="thumbs"></div><div id="stage"></div><textarea id="notes" rows="2" placeholder="Tes notes pour cette diapo. Pendant la présentation : N pour les voir, L pour un pointeur rouge, B pour un écran noir." aria-label="Notes"></textarea></div>
 </section>
 <div id="show" tabindex="0" hidden></div>
 <div id="printout"></div>
@@ -246,6 +249,7 @@ async function flush() {
   if (!doc) return;
   doc.date = Date.now();
   if (doc.kind === 'texte') doc.data.html = cleanHtml();
+  await garderVersion();
   try { await store('readwrite', (s) => s.put(doc)); $('saved').textContent = 'Enregistré'; }
   catch { $('saved').textContent = 'Non enregistré'; toast("Impossible d'enregistrer ici. Exporte ton document pour ne pas le perdre."); }
 }
@@ -253,6 +257,37 @@ function changed() { $('saved').textContent = 'Enregistrement…'; clearTimeout(
 addEventListener('pagehide', () => { if (timer) flush(); });
 // Appelé par le launcher juste avant de fermer la fenêtre : rien n'est perdu
 window.terminer = async () => { if ($('saved').textContent === 'Enregistrement…') { await flush(); await store('readonly', (s) => s.count()); } };
+
+/* ---------- Versions : ton travail d'avant, gardé à part ---------- */
+let baseVersions, depart = null, derniereVersion = 0; // depart : le document tel qu'il était à l'ouverture
+function versions(mode, fn) {
+  baseVersions ??= new Promise((ok, no) => { const r = indexedDB.open('mon-office-versions', 1); r.onupgradeneeded = () => r.result.createObjectStore('v', { keyPath: 'cle' }); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+  return baseVersions.then((d) => new Promise((ok, no) => { const tx = d.transaction('v', mode), r = fn(tx.objectStore('v')); tx.oncomplete = () => ok(r?.result); tx.onerror = tx.onabort = () => no(tx.error); }));
+}
+const versionsDe = (id) => versions('readonly', (s) => s.getAll(IDBKeyRange.bound(`${id}|`, `${id}|~`)));
+async function ajouterVersion(json, date) { // 20 au plus par document, et 30 Mo : les plus vieilles partent
+  const id = doc.id, list = await versionsDe(id); if (list.at(-1)?.json === json) return;
+  await versions('readwrite', (s) => s.put({ cle: `${id}|${String(date).padStart(15, '0')}`, date, json }));
+  const tout = await versionsDe(id); let place = 30e6, n = 0; for (const v of tout.reverse()) { place -= v.json.length; if (++n > 20 || (place < 0 && n > 1)) await versions('readwrite', (s) => s.delete(v.cle)); }
+}
+async function garderVersion() { // au premier changement, puis toutes les dix minutes de travail
+  if (!doc || Date.now() - derniereVersion < 600000) return; const json = JSON.stringify(doc.data);
+  if (depart && depart.json === json) return; derniereVersion = Date.now();
+  try { if (depart) { const d = depart; depart = null; await ajouterVersion(d.json, d.date); } else await ajouterVersion(json, Date.now()); } catch { /* les versions sont un plus : le document, lui, s'enregistre */ }
+}
+function apercu(json) {
+  const d = JSON.parse(json); if (d.html !== undefined) return new DOMParser().parseFromString(d.html.replace(/<\/(p|h\d|li|div)>/g, ' $&'), 'text/html').body.textContent.replace(/\s+/g, ' ').trim().slice(0, 120) || 'Page vide';
+  if (d.sheets) { const n = d.sheets.reduce((t, x) => t + Object.values(x.cells).filter((c) => c.v).length, 0); return `${n} case${n > 1 ? 's' : ''} remplie${n > 1 ? 's' : ''}`; }
+  return `${d.slides.length} diapo${d.slides.length > 1 ? 's' : ''} : ${d.slides.flatMap((x) => x.els).find((o) => o.text)?.text || 'sans texte'}`.slice(0, 120);
+}
+$('versions').onclick = async () => {
+  commitCell(); await flush(); const moi = doc; let list = []; try { list = (await versionsDe(doc.id)).reverse(); } catch { return toast('Les versions ne peuvent pas être gardées ici.'); } if (doc !== moi) return;
+  const maintenant = JSON.stringify(doc.data); list = list.filter((v) => v.json !== maintenant);
+  dialogue('Versions', null, el('small', { textContent: "Ton document est gardé tout seul pendant que tu travailles. Si tu remets une ancienne version, celle d'aujourd'hui reste dans la liste." }), list.length ? el('ul', { id: 'vlist' }, ...list.map((v) => el('li', {}, el('span', {}, new Date(v.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' }), el('small', { textContent: apercu(v.json) })), el('button', { type: 'button', textContent: 'Remettre', onclick: async () => {
+    $('dlg').close(); try { await ajouterVersion(maintenant, Date.now()); } catch { return toast("La version d'aujourd'hui n'a pas pu être gardée : rien n'a changé."); }
+    doc.data = JSON.parse(v.json); openDoc(doc); depart = null; derniereVersion = Date.now(); changed(); toast(`Version du ${new Date(v.date).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })} remise.`);
+  } })))) : el('p', { textContent: 'Pas encore de version. La première arrive quand tu changes un document déjà ouvert avant.' }));
+};
 
 /* ---------- Accueil ---------- */
 async function home() {
@@ -269,7 +304,7 @@ async function home() {
     const del = el('button', { className: 'del', textContent: 'Supprimer' });
     del.onclick = async () => {
       if (!confirm(`Supprimer « ${d.name} » ? C'est définitif.`)) return;
-      await store('readwrite', (s) => s.delete(d.id)); home();
+      await store('readwrite', (s) => s.delete(d.id)); versions('readwrite', (s) => s.delete(IDBKeyRange.bound(`${d.id}|`, `${d.id}|~`))).catch(() => {}); home();
     };
     const copy = el('button', { className: 'copy', textContent: 'Copier' });
     copy.onclick = async () => { await store('readwrite', (s) => s.put({ ...d, id: crypto.randomUUID(), name: `${d.name} (copie)`, date: Date.now() })); home(); };
@@ -293,10 +328,10 @@ function openDoc(d) {
   $('text').hidden = d.kind !== 'texte'; $('sheet').hidden = d.kind !== 'tableur'; $('slides').hidden = d.kind !== 'diapo';
   $('present').hidden = d.kind !== 'diapo'; $('csv').hidden = d.kind !== 'tableur';
   $('export').textContent = { texte: 'Exporter en Word', tableur: 'Exporter en Excel', diapo: 'Exporter en PowerPoint' }[d.kind];
-  undos = []; redos = [];
+  undos = []; redos = []; depart = { json: JSON.stringify(d.data), date: d.date }; derniereVersion = 0;
   ({ texte: startText, tableur: startSheet, diapo: startSlides })[d.kind]();
 }
-const create = (kind, name, data) => { openDoc({ id: crypto.randomUUID(), kind, name, date: Date.now(), data }); changed(); };
+const create = (kind, name, data) => { openDoc({ id: crypto.randomUUID(), kind, name, date: Date.now(), data }); depart = null; derniereVersion = Date.now(); changed(); };
 document.querySelectorAll('[data-new]').forEach((b) => { b.onclick = () => create(b.dataset.new, `Nouveau ${KINDS[b.dataset.new].toLowerCase()}`, EMPTY[b.dataset.new]()); });
 $('back').onclick = home;
 $('title').oninput = () => { doc.name = $('title').value.trim() || 'Sans nom'; document.title = doc.name; changed(); };
@@ -377,7 +412,7 @@ function startText() {
 }
 function countWords() {
   const t = $('page').innerText, n = (t.match(/[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu) || []).length;
-  $('count').textContent = `${n} mot${n > 1 ? 's' : ''}, ${t.replace(/\n/g, '').length} caractères`;
+  const but = doc.data.objectif; $('count').textContent = `${n} mot${n > 1 ? 's' : ''}${but ? ` sur ${but}${n >= but ? ', objectif atteint' : ''}` : ''}, ${t.replace(/\n/g, '').length} caractères`; return n;
 }
 // Le navigateur ne connaît que 7 tailles : la 7e sert de repère, remplacée par la vraie taille.
 let nextSize = 11;
@@ -492,7 +527,7 @@ async function shrink(file) { // une photo de téléphone est bien trop grande p
 
 /* ---------- Tableur : formules ---------- */
 const FR_EN = { SOMME: 'SUM', MOYENNE: 'AVERAGE', MIN: 'MIN', MAX: 'MAX', NB: 'COUNT', NBVAL: 'COUNTA', SI: 'IF', ARRONDI: 'ROUND', ET: 'AND', OU: 'OR', NON: 'NOT',
-  ABS: 'ABS', RACINE: 'SQRT', ENT: 'INT', MOD: 'MOD', 'NB.SI': 'COUNTIF', 'SOMME.SI': 'SUMIF', CONCATENER: 'CONCATENATE', AUJOURDHUI: 'TODAY', RECHERCHEV: 'VLOOKUP', SIERREUR: 'IFERROR', MEDIANE: 'MEDIAN', PRODUIT: 'PRODUCT', NBCAR: 'LEN', MAJUSCULE: 'UPPER', MINUSCULE: 'LOWER', GAUCHE: 'LEFT', DROITE: 'RIGHT', ANNEE: 'YEAR', MOIS: 'MONTH', JOUR: 'DAY', PUISSANCE: 'POWER', 'MOYENNE.SI': 'AVERAGEIF', SOMMEPROD: 'SUMPRODUCT', 'ARRONDI.SUP': 'ROUNDUP', 'ARRONDI.INF': 'ROUNDDOWN', ECARTYPE: 'STDEV', 'GRANDE.VALEUR': 'LARGE', 'PETITE.VALEUR': 'SMALL', RANG: 'RANK', STXT: 'MID', SUPPRESPACE: 'TRIM', JOURSEM: 'WEEKDAY', INDEX: 'INDEX', EQUIV: 'MATCH', VRAI: 'TRUE', FAUX: 'FALSE' };
+  ABS: 'ABS', RACINE: 'SQRT', ENT: 'INT', MOD: 'MOD', 'NB.SI': 'COUNTIF', 'SOMME.SI': 'SUMIF', CONCATENER: 'CONCATENATE', AUJOURDHUI: 'TODAY', RECHERCHEV: 'VLOOKUP', SIERREUR: 'IFERROR', MEDIANE: 'MEDIAN', PRODUIT: 'PRODUCT', NBCAR: 'LEN', MAJUSCULE: 'UPPER', MINUSCULE: 'LOWER', GAUCHE: 'LEFT', DROITE: 'RIGHT', ANNEE: 'YEAR', MOIS: 'MONTH', JOUR: 'DAY', PUISSANCE: 'POWER', 'MOYENNE.SI': 'AVERAGEIF', SOMMEPROD: 'SUMPRODUCT', 'ARRONDI.SUP': 'ROUNDUP', 'ARRONDI.INF': 'ROUNDDOWN', ECARTYPE: 'STDEV', 'GRANDE.VALEUR': 'LARGE', 'PETITE.VALEUR': 'SMALL', RANG: 'RANK', 'NB.SI.ENS': 'COUNTIFS', 'SOMME.SI.ENS': 'SUMIFS', 'NB.VIDE': 'COUNTBLANK', CHERCHE: 'SEARCH', SUBSTITUE: 'SUBSTITUTE', DATE: 'DATE', 'ALEA.ENTRE.BORNES': 'RANDBETWEEN', STXT: 'MID', SUPPRESPACE: 'TRIM', JOURSEM: 'WEEKDAY', INDEX: 'INDEX', EQUIV: 'MATCH', VRAI: 'TRUE', FAUX: 'FALSE' };
 const EN_FR = Object.fromEntries(Object.entries(FR_EN).map(([a, b]) => [b, a]));
 const colName = (i) => { let s = ''; for (i++; i > 0; i = Math.floor((i - 1) / 26)) s = String.fromCharCode(65 + (i - 1) % 26) + s; return s; };
 const colIndex = (s) => [...s].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
@@ -621,6 +656,15 @@ function call(name, a) {
     case 'MOD': { const x = num(one(0)), y = num(one(1)); if (!y) throw new Err('#DIV/0!'); return x - y * Math.floor(x / y); }
     case 'NB.SI': return [a[0]].flat().filter(test(one(1))).length;
     case 'SOMME.SI': { const t = test(one(1)), from = [a[0]].flat(), sum = a[2] === undefined ? from : [a[2]].flat(); return from.reduce((s, v, k) => s + (t(v) && typeof sum[k] === 'number' ? sum[k] : 0), 0); }
+    case 'NB.SI.ENS': case 'SOMME.SI.ENS': { // plusieurs conditions à la fois
+      const d = name === 'SOMME.SI.ENS' ? 1 : 0, paires = []; for (let k = d; k < a.length; k += 2) paires.push([[a[k]].flat(), test(one(k + 1))]);
+      const base = d ? [a[0]].flat() : paires[0]?.[0]; if (!paires.length || paires.some(([l]) => l.length !== base.length)) throw new Err('#VALEUR!');
+      return base.reduce((t, v, k) => t + (paires.every(([l, ok]) => ok(l[k])) ? (d ? (typeof v === 'number' ? v : 0) : 1) : 0), 0); }
+    case 'NB.VIDE': return a.flat().filter((v) => v === '').length;
+    case 'CHERCHE': { const n = str(one(1)).toLowerCase().indexOf(str(one(0)).toLowerCase(), Math.max(0, (a.length > 2 ? num(one(2)) : 1) - 1)); if (n < 0) throw new Err('#VALEUR!'); return n + 1; }
+    case 'SUBSTITUE': { const cherche = str(one(1)); return cherche ? str(one(0)).split(cherche).join(str(one(2))) : str(one(0)); }
+    case 'DATE': return serial(num(one(0)), num(one(1)), num(one(2)));
+    case 'ALEA.ENTRE.BORNES': { const x = Math.ceil(num(one(0))), y = Math.floor(num(one(1))); if (y < x) throw new Err('#VALEUR!'); return x + Math.floor(Math.random() * (y - x + 1)); }
     case 'CONCATENER': return a.flat().map(str).join('');
     case 'AUJOURDHUI': { const d = new Date(); return serial(d.getFullYear(), d.getMonth() + 1, d.getDate()); }
     case 'SIERREUR': { const v = Array.isArray(a[0]) ? a[0][0] : a[0]; return isErr(v) ? one(1) : v; }
@@ -822,7 +866,7 @@ function auto(name) { // formule sur la sélection, ou sur les nombres juste au-
 }
 const sheetDo = { undo: () => travel(undos, redos), redo: () => travel(redos, undos), bold: () => styleSel({ b: sh().cells[key(cur)]?.b ? 0 : 1 }), italic: () => styleSel({ i: sh().cells[key(cur)]?.i ? 0 : 1 }), border: () => styleSel({ bd: sh().cells[key(cur)]?.bd ? 0 : 1 }), fill: () => recopierSel(), rules: () => couleursAuto(), filter: () => choisirFiltre(),
   freeze: () => { mutate(() => { if (sh().fige) delete sh().fige; else sh().fige = 1; }); startSheet(true); }, nobg: () => styleSel({ bg: '', co: '' }), sum: () => auto('SOMME'), avg: () => auto('MOYENNE'),
-  help: () => alert('Une formule commence par = \n\n=A1+B1    additionner deux cases\n=SOMME(A1:A10)    tout additionner\n=MOYENNE(A1:A10)    faire la moyenne\n=MIN(A1:A10)  =MAX(A1:A10)\n=SI(A1>=10;"Réussi";"Raté")\n=NB.SI(A1:A10;">5")    compter\n=SOMME.SI(A1:A10;"Jeux";B1:B10)\n=ARRONDI(A1;2)  =AUJOURDHUI()\n=RECHERCHEV("Pong";A1:C10;2;FAUX)    chercher dans un tableau\n=SOMMEPROD(A1:A5;B1:B5)/SOMME(B1:B5)    moyenne avec coefficients\n=MOYENNE.SI(A1:A10;"Maths";B1:B10)  =RANG(A1;A1:A10)\n=\'Feuille 2\'!A1    lire une autre feuille\n\nPour recopier une formule ou continuer une suite : tire le petit carré bleu au coin de la case.') };
+  help: () => aideFormules() };
 $('sbar').onclick = (e) => { const s = e.target.closest('button')?.dataset.s; if (s) { commitCell(); sheetDo[s](); } };
 $('cellco').onchange = () => styleSel({ co: $('cellco').value });
 $('cellbg').onchange = () => styleSel({ bg: $('cellbg').value });
@@ -1095,17 +1139,20 @@ let vus = 0, voirNotes = false, debutShow = 0, elClip = null;
 const clics = () => slide().els.filter((o) => o.anim).length;
 function drawShow(sens = 0) { // sens : 1 en avançant vers une autre diapo, pour la transition
   const s = drawSlide(slide(), false, vus), k = Math.min(innerWidth / 1280, innerHeight / 720), vieux = $('show').querySelector('.slide'), t = sens && vieux && !matchMedia('(prefers-reduced-motion: reduce)').matches && doc.data.trans;
-  s.style.cssText += `;transform:scale(${k});left:${(innerWidth - 1280 * k) / 2}px;top:${(innerHeight - 720 * k) / 2}px`; $('show').replaceChildren(...(t ? [vieux] : []), s);
+  s.style.cssText += `;transform:scale(${k});left:${(innerWidth - 1280 * k) / 2}px;top:${(innerHeight - 720 * k) / 2}px`; $('show').replaceChildren(...(t ? [vieux] : []), s, ...($('show').classList.contains('pointe') ? [laser] : []));
   if (t) s.animate(t === 'fade' ? { opacity: [0, 1] } : { translate: [t === 'up' ? '0 100vh' : '100vw 0', '0 0'] }, { duration: 450, easing: 'ease-out' }).finished.then(() => vieux.remove()).catch(() => {});
   if (!sens && vus) s.querySelector('.arrive')?.animate({ opacity: [0, 1] }, 300);
   if (voirNotes) { const m = Math.floor((Date.now() - debutShow) / 60000), sec = Math.floor((Date.now() - debutShow) / 1000) % 60; $('show').append(el('div', { className: 'vuenotes' }, el('b', { textContent: `Diapo ${si + 1} sur ${doc.data.slides.length}, ${m}:${String(sec).padStart(2, '0')}` }), slide().notes || 'Pas de notes pour cette diapo.')); }
 }
 $('present').onclick = async () => { vus = 0; voirNotes = false; debutShow = Date.now(); $('show').hidden = false; $('show').replaceChildren(); drawShow(); $('show').focus(); try { await $('show').requestFullscreen(); if ($('show').hidden) document.exitFullscreen(); } catch { /* sans plein écran, ça marche quand même */ } };
-function endShow() { if ($('show').hidden) return; $('show').hidden = true; if (document.fullscreenElement) document.exitFullscreen(); drawAll(); }
+function endShow() { if ($('show').hidden) return; pointeur(false); $('show').hidden = true; if (document.fullscreenElement) document.exitFullscreen(); drawAll(); }
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) endShow(); });
 const step = (d) => { if (d > 0 && vus < clics()) { vus++; return drawShow(); } const n = si + d; if (n >= doc.data.slides.length) return endShow(); if (n < 0) return; si = n; sel = -1; vus = d > 0 ? 0 : clics(); drawShow(d > 0 ? 1 : 0); };
+// L : un point rouge suit la souris ; B : écran noir
+const laser = el('i', { id: 'laser' }), pointeur = (on) => { $('show').classList.toggle('pointe', on); if (on) $('show').append(laser); else laser.remove(); };
+$('show').onmousemove = (e) => { laser.style.left = `${e.clientX}px`; laser.style.top = `${e.clientY}px`; };
 $('show').onclick = () => step(1);
-$('show').onkeydown = (e) => { if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) step(-1); else if (e.key.toLowerCase() === 'n') { voirNotes = !voirNotes; drawShow(); } else if (e.key === 'Escape') endShow(); };
+$('show').onkeydown = (e) => { if (['ArrowRight', 'ArrowDown', ' ', 'PageDown', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); } else if (['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key)) step(-1); else if (e.key.toLowerCase() === 'n') { voirNotes = !voirNotes; drawShow(); } else if (e.key.toLowerCase() === 'l') pointeur(!$('show').classList.contains('pointe')); else if (e.key.toLowerCase() === 'b') { const n = $('show').querySelector('.noir'); if (n) n.remove(); else $('show').append(el('div', { className: 'noir' })); } else if (e.key === 'Escape') endShow(); };
 
 /* ---------- Fichiers .zip (docx, xlsx et pptx en sont) ---------- */
 const CRC = Uint32Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n; });
@@ -1415,6 +1462,7 @@ function blocsChoisis() {
 }
 menu('lhmenu', (v) => { const l = blocsChoisis(); if (!l.length) return toast("Clique d'abord dans un paragraphe."); for (const b of l) b.style.lineHeight = v === '1.5' ? '' : v; backToText(); changed(); });
 menu('plusmenu', (v) => {
+  if (v === 'frappe') return aideFrappe();
   if (v === 'efface') { exec('removeFormat'); for (const b of blocsChoisis()) b.removeAttribute('style'); return changed(); }
   if (v === 'superscript' || v === 'subscript') return exec(v);
   for (const b of blocsChoisis()) { const m = Math.max(0, Math.min(320, (parseFloat(b.style.marginLeft) || 0) + (v === 'avance' ? 40 : -40))); b.style.marginLeft = m ? `${m}px` : ''; }
@@ -1426,6 +1474,26 @@ function sommaire() {
   const haut = Math.min(...titres.map((h) => +h.tagName[1])), s = el('div', { className: 'sommaire', contentEditable: 'false' }, el('p', { textContent: 'Sommaire' }), ...titres.map((h) => { const p = el('p', { textContent: h.textContent.trim() }); p.style.marginLeft = `${(h.tagName[1] - haut) * 24}px`; return p; })), vieux = $('page').querySelector('.sommaire');
   if (vieux) { vieux.replaceWith(s); changed(); toast('Sommaire mis à jour.'); } else apres(s);
 }
+// Statistiques et objectif de mots
+$('count').onclick = () => {
+  const t = $('page').innerText.trim(), mots = countWords(), phrases = (t.match(/[^.!?…\n]*[\p{L}\p{N}][^.!?…\n]*[.!?…]*/gu) || []).length, duree = (n) => { const m = Math.max(1, Math.round(n)); return m > 59 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`; };
+  const lignes = [['Mots', mots], ['Caractères', t.replace(/\n/g, '').length], ['Caractères sans les espaces', t.replace(/\s/g, '').length], ['Phrases', phrases], ['Paragraphes', t.split(/\n+/).filter((x) => x.trim()).length], ['Temps pour le lire', mots ? duree(mots / 220) : '0 min'], ["Temps à l'oral", mots ? duree(mots / 140) : '0 min']];
+  dialogue('Statistiques', () => { const n = Math.floor(Number($('but').value)); if (n > 0) doc.data.objectif = Math.min(n, 1e6); else delete doc.data.objectif; countWords(); changed(); }, el('dl', { className: 'mesures' }, ...lignes.flatMap(([n, v]) => [el('dt', { textContent: n }), el('dd', { textContent: typeof v === 'number' ? fmt(v) : v })])), el('label', {}, 'Mon objectif de mots', el('input', { type: 'number', id: 'but', min: 0, max: 1000000, value: doc.data.objectif || '', placeholder: '500' })));
+};
+
+// Raccourcis de frappe : « # » puis espace fait un titre, « -> » fait une flèche. Ctrl+Z annule
+const FRAPPE = [['# puis espace', 'Titre 1'], ['## puis espace', 'Titre 2'], ['### puis espace', 'Titre 3'], ['- puis espace', 'Liste à puces'], ['1. puis espace', 'Liste numérotée'], ['[] puis espace', 'Case à cocher ☐'], ['->', '→'], ['=>', '⇒'], ['(c)', '©'], ['...', '…'], ['1/2 puis espace', '½'], ['m^2 puis espace', 'm²']];
+const aideFrappe = () => dialogue('Raccourcis de frappe', null, el('small', { textContent: 'Tape à gauche, tu obtiens ce qui est à droite. Ctrl+Z, ou Cmd+Z, annule.' }), el('dl', { className: 'mesures' }, ...FRAPPE.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })])));
+$('page').addEventListener('beforeinput', (e) => {
+  const s = getSelection(); if (e.inputType !== 'insertText' || !e.data || e.isComposing || !s.isCollapsed || s.anchorNode?.nodeType !== 3) return;
+  const n = s.anchorNode, avant = n.data.slice(0, s.anchorOffset).replace(/\u00a0/g, ' '), bloc = n.parentElement.closest('p, h1, h2, h3, li, td, div'), effacer = (k) => { const g = document.createRange(); g.setStart(n, s.anchorOffset - k); g.setEnd(n, s.anchorOffset); s.removeAllRanges(); s.addRange(g); };
+  if (e.data === ' ' && bloc?.tagName === 'P' && bloc.parentElement === $('page')) {
+    const g = document.createRange(); g.selectNodeContents(bloc); g.setEnd(n, s.anchorOffset); const debut = g.toString(), cmd = { '#': ['formatBlock', 'h1'], '##': ['formatBlock', 'h2'], '###': ['formatBlock', 'h3'], '-': ['insertUnorderedList'], '*': ['insertUnorderedList'], '1.': ['insertOrderedList'] }[debut];
+    if (cmd) { e.preventDefault(); effacer(debut.length); document.execCommand('delete'); document.execCommand(...(cmd[1] ? [cmd[0], false, cmd[1]] : [cmd[0]])); return; }
+  }
+  const tape = avant + e.data, R = [[/->$/, '→'], [/=>$/, '⇒'], [/\(c\)$/i, '©'], [/\.\.\.$/, '…'], [/(?:^| )\[\] $/, '☐ ', 3], [/(?:^| )1\/2 $/, '½ ', 4], [/(?:^| )1\/4 $/, '¼ ', 4], [/(?:^| )3\/4 $/, '¾ ', 4], [/\bm\^2 $/, '² ', 3], [/\b[cdk]m\^2 $/, '² ', 3], [/m\^3 $/, '³ ', 3]].find(([x]) => x.test(tape)); if (!R) return;
+  const long = R[2] || R[0].exec(tape)[0].length; e.preventDefault(); effacer(long - 1); document.execCommand('insertText', false, R[1]);
+});
 const SIGNES = [...'«»“”…–—·•°×÷±≈≠≤≥√∞π²³½¼¾∑∆ΩαβγθλµÀÇÉÈÊŒœæñ¿¡€£$©®™←→↑↓✓✗★☆♥♪☀'];
 menu('insmenu', (v) => {
   if (v === 'trait') return apres(el('hr')); if (v === 'sommaire') return sommaire();
@@ -1454,6 +1522,16 @@ $('lire').onclick = () => {
   taire(); const moi = parle, phrases = texte.match(/[^.!?\n]+[.!?]*/g).map((x) => x.trim()).filter(Boolean), voix = speechSynthesis.getVoices().find((v) => /^fr/i.test(v.lang)); $('lire').textContent = 'Arrêter la lecture'; $('lire').classList.add('on');
   const suite = () => { if (moi !== parle) return; const t = phrases.shift(); if (!t) return taire(); const u = new SpeechSynthesisUtterance(t); u.lang = 'fr-FR'; if (voix) u.voice = voix; u.onend = suite; u.onerror = () => { if (moi !== parle) return; taire(); toast("Aucune voix n'est installée sur cet ordinateur."); }; speechSynthesis.speak(u); }; suite();
 };
+
+/* ---------- Tableur : aide des formules ---------- */
+const FORMULES = [['SOMME(A1:A10)', 'Additionner'], ['MOYENNE(A1:A10)', 'Faire la moyenne'], ['MIN(A1:A10)', 'Le plus petit'], ['MAX(A1:A10)', 'Le plus grand'], ['MEDIANE(A1:A10)', 'La valeur du milieu'], ['SOMMEPROD(A1:A5;B1:B5)/SOMME(B1:B5)', 'Moyenne avec des coefficients'], ['ARRONDI(A1;2)', 'Arrondir à 2 chiffres après la virgule'], ['SI(A1>=10;"Réussi";"Raté")', 'Choisir selon une condition'], ['SIERREUR(A1/B1;0)', "Mettre autre chose en cas d'erreur"],
+  ['NB(A1:A10)', 'Compter les nombres'], ['NBVAL(A1:A10)', 'Compter les cases remplies'], ['NB.VIDE(A1:A10)', 'Compter les cases vides'], ['NB.SI(A1:A10;">5")', 'Compter avec une condition'], ['NB.SI.ENS(A1:A10;"Jeux";B1:B10;">5")', 'Compter avec plusieurs conditions'], ['SOMME.SI(A1:A10;"Jeux";B1:B10)', 'Additionner avec une condition'], ['SOMME.SI.ENS(C1:C10;A1:A10;"Jeux";B1:B10;">5")', 'Additionner avec plusieurs conditions'], ['MOYENNE.SI(A1:A10;"Maths";B1:B10)', 'Moyenne avec une condition'], ['RANG(A1;A1:A10)', 'La place dans un classement'],
+  ['RECHERCHEV("Pong";A1:C10;2;FAUX)', 'Chercher une ligne et lire une colonne'], ['INDEX(A1:C10;2;3)', 'Lire la case à telle ligne et telle colonne'], ['EQUIV("Pong";A1:A10;0)', 'Trouver à quelle ligne se trouve une valeur'], ['AUJOURDHUI()', 'La date du jour'], ['DATE(2030;5;15)', 'Fabriquer une date'], ['JOURSEM(A1;2)', 'Le jour de la semaine, lundi vaut 1'], ['ANNEE(A1)', "L'année d'une date"], ['CONCATENER(A1;" ";B1)', 'Coller des textes'], ['MAJUSCULE(A1)', 'Mettre en majuscules'], ['GAUCHE(A1;3)', 'Les premières lettres'], ['CHERCHE("a";A1)', 'À quelle place se trouve un texte'], ['SUBSTITUE(A1;"chat";"chien")', 'Remplacer un texte'], ['RACINE(A1)', 'Racine carrée'], ['PUISSANCE(A1;2)', 'Puissance'], ['ALEA.ENTRE.BORNES(1;6)', 'Un nombre au hasard'], ["'Feuille 2'!A1", 'Lire une autre feuille']];
+function aideFormules() {
+  commitCell(); const q = el('input', { type: 'search', placeholder: 'Chercher : moyenne, compter...', ariaLabel: 'Chercher une formule' }), list = el('div', { id: 'flist' }), sans = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const montre = () => { const trouve = FORMULES.filter((f) => sans(f.join(' ')).includes(sans(q.value.trim()))); list.replaceChildren(...(trouve.length ? trouve.map(([f, d]) => el('button', { type: 'button', onclick: () => { $('dlg').close(); $('grid').focus(); startEdit(`=${f}`); } }, el('code', { textContent: `=${f}` }), el('span', { textContent: d }))) : [el('p', { textContent: 'Aucune formule trouvée.' })])); };
+  q.oninput = montre; montre(); dialogue('Formules', null, el('small', { textContent: "Clique sur une formule pour la mettre dans la case choisie, puis change les cases. Pour la recopier, tire le petit carré bleu." }), q, list); q.focus();
+}
 
 /* ---------- Tableur : recopier, filtrer, couleurs automatiques ---------- */
 const SUITES = [['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'], ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']];
