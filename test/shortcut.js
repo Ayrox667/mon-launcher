@@ -14,7 +14,7 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   fs.writeFileSync(f('Outil.sh'), `#!/bin/sh\necho x >> "${dir}/lance"\nsleep 1\n`, { mode: 0o755 });
   const args = (...more) => ['--no-sandbox', `--user-data-dir=${dir}/data`, root, ...more];
   const start = (...more) => _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: args(...more) });
-  let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000); await page.waitForFunction(() => current.config);
+  let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000); await page.waitForFunction(() => typeof current !== 'undefined' && current.config);
   const text = (id, t) => page.waitForFunction(([i, v]) => document.getElementById(i).textContent.includes(v), [id, t], { timeout: 8000 });
   await page.click('[data-tab=tout]'); await text('play', 'Ouvrir');
   for (const n of ["L'été.html", 'Outil.sh']) {

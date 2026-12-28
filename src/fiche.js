@@ -48,6 +48,9 @@ function drawFiche() {
   drawPhotos(g.id);
   if (focus) document.querySelector(focus)?.focus();
 }
+let photosFiche = null;
 function drawPhotos(id) {
+  if (photosFiche === fichePhotos.noms) return; // rien de neuf : un clic en cours n'est pas perdu
+  photosFiche = fichePhotos.noms;
   $('j-photos').replaceChildren(...fichePhotos.noms.map((nom) => { const img = noeud('img', { src: `media://vignette/${id}/${encodeURIComponent(nom)}`, alt: `Capture du ${nom.replace(/\.\w+$/, '')}` }); return noeud('button', { onclick: () => openGalerie(id, nom) }, img); }));
 }
