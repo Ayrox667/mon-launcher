@@ -1,0 +1,24 @@
+name: Essai du retour
+on: { push: { branches: [essai-retour] } }
+jobs:
+  retour:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - shell: pwsh
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release download v0.40.0 -p '*Windows.zip' -D recu
+          Expand-Archive (Get-Item recu/*.zip) installateur
+          Start-Process (Get-Item installateur/*.exe) -ArgumentList '/S' -Wait
+          npm install --no-save --ignore-scripts playwright
+          $exe = "$env:LOCALAPPDATA/Programs/game-launcher/Launcher.exe"
+          node build/essai.js $exe retour
+          foreach ($i in 1..45) { Start-Sleep 2; $v = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion; if ($v -and -not $v.StartsWith('0.40.0')) { break } }
+          Write-Output "Version installée : $v"
+          Start-Sleep 8
+          Get-Process | Where-Object { $_.Name -like '*auncher*' } | Format-Table Id, Name, Path | Out-String
+          Get-ChildItem "$env:APPDATA" -Directory | Select-Object Name | Out-String
