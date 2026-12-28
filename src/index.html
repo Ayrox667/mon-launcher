@@ -16,6 +16,8 @@
     <button data-tab="tout" title="Bibliothèque"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h5.5V9H3zM11.5 3.5H17V9h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z"/></svg><span>Bibliothèque</span></button>
     <button data-tab="projets" title="Projets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5l1.6 2H17v9H3z"/></svg><span>Projets</span></button>
     <button id="agenda-ouvrir" title="Agenda"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14V17H3zM3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Agenda</span></button>
+    <button id="cours-ouvrir" title="Cours et moyennes"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5 10 4l7.5 3.5L10 11zM5.5 9v4.5c2.5 2 6.500 2 9 0V9M17.500 7.500v5"/></svg><span>Cours</span></button>
+    <button id="memos-ouvrir" title="Pense-bêtes"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.500 3.500h13v8.500L12 16.500H3.500zM16.500 12H12v4.500M6.500 7.500h7M6.500 10.500h3.500"/></svg><span>Pense-bêtes</span></button>
     <button id="co-ouvrir" title="Concentration"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM10 8v3.2l2 1.6M8 2h4"/></svg><span>Concentration</span></button>
     <button id="fabrique-ouvrir" title="Créer un jeu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6.5h8a4 4 0 0 1 3.9 5l-.6 2.6a2 2 0 0 1-3.6.7L12.5 13h-5l-1.2 1.8a2 2 0 0 1-3.6-.7L2.1 11.5A4 4 0 0 1 6 6.5zM7 8.5v3M5.5 10h3M13 10h.01"/></svg><span>Créer un jeu</span></button>
     <button id="ai-home" title="Centre IA"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span>Centre IA</span></button>
@@ -185,6 +187,24 @@
     <div id="ag-sans"><h3>Sans date</h3><div id="ag-sans-liste"></div></div>
   </div>
 </div>
+<div id="cours" hidden>
+  <div class="ligne"><div class="groupe" role="group" aria-label="Page"><button data-cours="temps">Emploi du temps</button><button data-cours="moyennes">Moyennes</button></div><span id="q-info" class="error" role="alert"></span></div>
+  <div id="q-temps">
+    <div class="ligne"><button id="q-nouveau" class="bouton">Ajouter un cours</button><span id="q-ab">Cette semaine est la <span class="groupe" role="group" aria-label="Semaine"><button data-ab="A">A</button><button data-ab="B">B</button></span></span><span id="q-vide">Clique dans la grille pour poser ton premier cours.</span></div>
+    <div id="q-grille"></div>
+  </div>
+  <div id="q-moyennes">
+    <p id="q-haut">Moyenne générale <strong id="q-generale"></strong></p>
+    <div id="q-liste"></div>
+    <form id="q-matiere" class="q-ajout"><input id="qm-nom" list="q-matieres" maxlength="40" placeholder="Nouvelle matière" aria-label="Nouvelle matière"><input id="qm-coef" class="court" maxlength="5" placeholder="coef 1" aria-label="Coefficient"><button class="bouton">Ajouter</button></form>
+    <button id="q-reprendre" class="link"></button>
+  </div>
+  <datalist id="q-matieres"></datalist>
+</div>
+<div id="memos" hidden>
+  <div class="ligne"><button id="m-nouveau" class="bouton fort">Nouveau pense-bête</button><span id="m-vide">Une idée, un numéro de page, un truc à ne pas oublier : note-le ici.</span></div>
+  <div id="m-liste"></div>
+</div>
 <div id="concentration" hidden>
   <form id="co-choix">
     <label>Sur quoi tu travailles ? <select id="co-projet"></select></label>
@@ -334,6 +354,8 @@
       <h4>Sur la page d'accueil</h4>
       <label class="coche"><span>Le dernier jeu en grand<small>Avec le bouton « Choisis pour moi ».</small></span><input type="checkbox" data-coche="bandeau"></label>
       <label class="coche"><span>Tes tâches<small>Celles de tous tes projets.</small></span><input type="checkbox" data-coche="aTaches"></label>
+      <label class="coche"><span>Tes prochains cours</span><input type="checkbox" data-coche="aCours"></label>
+      <label class="coche"><span>Tes pense-bêtes</span><input type="checkbox" data-coche="aMemos"></label>
       <label class="coche"><span>Les jeux à faire</span><input type="checkbox" data-coche="aJeux"></label>
       <label class="coche"><span>Ta semaine</span><input type="checkbox" data-coche="aSemaine"></label>
       <label class="coche"><span>Tes dernières captures</span><input type="checkbox" data-coche="aCaptures"></label>
@@ -401,6 +423,18 @@
     <p id="perso-info" role="status"></p>
   </div>
 </dialog>
+<dialog id="q-dialog" aria-labelledby="qc-titre">
+  <h3 id="qc-titre"></h3>
+  <form>
+    <label>Matière <input id="qc-matiere" list="q-matieres" maxlength="40"></label>
+    <div class="q-deux"><label>Jour <select id="qc-jour"><option value="1">Lundi</option><option value="2">Mardi</option><option value="3">Mercredi</option><option value="4">Jeudi</option><option value="5">Vendredi</option><option value="6">Samedi</option><option value="7">Dimanche</option></select></label><label>Salle <input id="qc-salle" maxlength="40"></label></div>
+    <div class="q-deux"><label>Début <input id="qc-debut" type="time"></label><label>Fin <input id="qc-fin" type="time"></label></div>
+    <label>Quand <select id="qc-semaine"><option value="">Toutes les semaines</option><option value="A">Semaine A seulement</option><option value="B">Semaine B seulement</option></select></label>
+    <p id="qc-erreur" class="error" role="alert"></p>
+    <button class="primary">Enregistrer</button>
+    <div class="ligne"><button type="button" id="qc-fermer" class="link">Annuler</button><button type="button" id="qc-enlever" class="link">Enlever ce cours</button></div>
+  </form>
+</dialog>
 <dialog id="neuf" aria-labelledby="neuf-titre">
   <h3 id="neuf-titre">Quoi de neuf</h3>
   <div id="neuf-liste"></div>
@@ -436,6 +470,7 @@
 <script src="nouveautes.js"></script>
 <script src="agenda.js"></script>
 <script src="accueil.js"></script>
+<script src="cours.js"></script>
 <script src="perso.js"></script>
 </body>
 </html>

@@ -1,5 +1,11 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.30.0', 'Tout pour les cours', [
+    ['Emploi du temps', 'Dans Cours, clique dans la grille pour poser tes cours. Il gère les semaines A et B.'],
+    ['Moyennes', 'Note tes résultats : ta moyenne se calcule, et tu vois la note qu\'il te faut au prochain contrôle.'],
+    ['Pense-bêtes', 'Des petites notes de couleur, enregistrées toutes seules.'],
+    ['Tâches qui reviennent', 'Écris « Arroser les plantes tous les lundis » : quand tu la coches, la suivante arrive.'],
+  ]],
   ['0.29.1', 'Créer un jeu, réparé', [
     ['Le jeu arrive toujours', 'Clique sur Télécharger ou sur Copier dans la réponse de Claude : ton jeu apparaît à gauche.'],
     ['Si ça coince', 'Le launcher te dit pourquoi, et prépare le message à envoyer à Claude.'],

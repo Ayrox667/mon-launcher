@@ -13,7 +13,7 @@ const { INCLUS } = require('./inclus');
 
 const P = fs.promises, FORMAT = 1, DOSSIER = 'Launcher commun', MAX = 200e6;
 const BASES = { office: 'mon-office' };
-const TACHE = ['texte', 'fait', 'date', 'cree'];
+const TACHE = ['texte', 'fait', 'date', 'cree', 'repete', 'suite', 'jourMois'];
 const CHAMPS = ['genre', 'vivant', 'nom', 'category', 'image', 'type', 'adresse', 'membres', 'fichiers', 'contenu', 'espace', 'ou', 'notes', ...TACHE];
 const UUID = /^[0-9a-f-]{36}$/, SHA = /^[0-9a-f]{64}$/, CLE = /^([0-9a-f-]{36}|app:(office|studio|createur|cartes|pdf)|tache:[0-9a-f-]{36}:[0-9a-f-]{36}|doc:office:[\w.-]{1,80})$/;
 const INVALIDE = /[<>:"|?*\\\x00-\x1f]|[. ]$|^\.|^(con|nul|prn|aux|desktop\.ini|thumbs\.db)$/i;
@@ -475,6 +475,10 @@ function synchro(ctx) {
     if (!vit(r)) p.taches = p.taches.filter((x) => x !== t);
     else {
       const date = val(r, 'date'), neuve = { id, texte: String(val(r, 'texte') ?? '').slice(0, 200), fait: val(r, 'fait') === true, date: /^\d{4}-\d\d-\d\d$/.test(date) ? date : null, cree: Number(val(r, 'cree')) || 0 };
+      if (t) for (const f of ['repete', 'suite', 'jourMois']) delete t[f];
+      if (['jour', 'ecole', 'semaine', 'mois'].includes(val(r, 'repete'))) neuve.repete = val(r, 'repete');
+      if (UUID.test(val(r, 'suite') || '')) neuve.suite = val(r, 'suite');
+      if (Number.isInteger(val(r, 'jourMois'))) neuve.jourMois = val(r, 'jourMois');
       if (t) Object.assign(t, neuve); else p.taches.push(neuve);
     }
     e.reg[k] = r;

@@ -104,7 +104,7 @@ function drawTabs(s) {
     b.hidden = k === 'projets' ? s.config.espace !== 'travail' && !count(k) : !s.games.length;
   }
   $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && !PAGES[centre]));
-  for (const [b, k] of [['stats-ouvrir', 'stats'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['fabrique-ouvrir', 'fabrique']]) $(b).setAttribute('aria-pressed', centre === k);
+  for (const [b, k] of [['stats-ouvrir', 'stats'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['cours-ouvrir', 'cours'], ['memos-ouvrir', 'memos'], ['fabrique-ouvrir', 'fabrique']]) $(b).setAttribute('aria-pressed', centre === k);
   $('stats-ouvrir').hidden = !s.games.length;
   $('tabs').hidden = tab === 'projets';
   const focused = document.activeElement?.closest('#tabs button')?.dataset.tab;
@@ -131,7 +131,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   $('games').scrollTop = 0;
 };
 function drawEntete(s, surAccueil) {
-  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
     : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
   $('titre').textContent = titre;
   $('sous-titre').textContent = texte;

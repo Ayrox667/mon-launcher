@@ -52,6 +52,7 @@ function ligneTache(t) {
   box.dataset.tache = t.id;
   box.onchange = () => launcher.projetTache(ouvert, { id: t.id, fait: box.checked });
   texte.textContent = t.texte;
+  if (REPETITIONS[t.repete]) { const s = document.createElement('small'); s.textContent = ` ${REPETITIONS[t.repete]}`; texte.append(s); }
   label.append(box, texte);
   if (t.date) { date.textContent = quandTache(t.date); if (!t.fait && t.date <= auJour()) date.className = 'presse'; }
   x.textContent = 'Enlever';
@@ -110,7 +111,8 @@ $('p-tout').onclick = $('tout').onclick = async () => {
 $('p-form').onsubmit = (e) => {
   e.preventDefault();
   if (!$('p-tache').value.trim()) return;
-  launcher.projetTache(ouvert, { texte: $('p-tache').value, date: $('p-date').value });
+  const t = lireRepete($('p-tache').value);
+  launcher.projetTache(ouvert, { texte: t.texte || $('p-tache').value, date: $('p-date').value || t.date, repete: t.repete });
   $('p-tache').value = $('p-date').value = '';
   $('p-tache').focus();
 };

@@ -102,7 +102,7 @@ function ligneAccueil({ p, t }) {
   box.type = 'checkbox';
   box.setAttribute('aria-label', `Tâche faite : ${t.texte}`);
   box.onchange = () => launcher.projetTache(p.id, { id: t.id, fait: box.checked });
-  projet.textContent = p.name;
+  projet.textContent = [p.name, REPETITIONS[t.repete]].filter(Boolean).join(', ');
   b.append(t.texte, projet);
   b.title = 'Ouvrir le projet';
   b.onclick = () => ouvrirProjet(p.id);
@@ -195,6 +195,7 @@ function drawAccueil(s, row) {
   if (afaire.length) parties.push(partie('Jeux à faire', vignettes(afaire.slice(0, 5), row), autres(afaire.length - 5)));
   const n = s.games.filter((g) => g.type === 'audio' && g.found).length;
   const musique = jeux && c.aMusique && n && !nowPlaying ? partie('Ta musique', bouton(c.hasard ? 'Lancer au hasard' : 'Lancer ma musique', lancerMusique), `${n} morceau${n > 1 ? 'x' : ''}`, 'carte-a') : null;
+  if (!jeux) parties.push(...rangee(c.aCours ? carteCours() : null, c.aMemos ? carteMemos() : null));
   parties.push(...rangee(cote === semaine ? null : semaine, jeux && c.aCaptures ? carteCaptures(s) : null, musique));
   const choisir = bouton('Choisir ce que je vois ici', () => { page = 'accueil'; openPerso(); }, 'link a-choisir');
   choisir.classList.remove('bouton');

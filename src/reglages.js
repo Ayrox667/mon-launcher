@@ -10,7 +10,7 @@ const REGLAGES = {
   forme: ['large', ['large', 'carree', 'affiche']],
   tri: ['ajout', ['ajout', 'nom', 'recent', 'joue']],
   accueil: ['accueil', ['accueil', 'tout', 'favoris', 'recents']],
-  aTaches: [true], aJeux: [true], aSemaine: [true], aCaptures: [true], aMusique: [true], // ce que montre l'accueil ; bandeau = le dernier jeu en grand
+  aTaches: [true], aJeux: [true], aSemaine: [true], aCours: [true], aMemos: [true], aCaptures: [true], aMusique: [true], // ce que montre l'accueil ; bandeau = le dernier jeu en grand
   favorisHaut: [true], noms: [true], genres: [true], bandeau: [true],
   animations: [true], reduire: [true], rappels: [true],
   hasard: [false], boucle: [false], // lecteur de musique

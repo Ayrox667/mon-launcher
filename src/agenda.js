@@ -26,6 +26,23 @@ function lireDate(brut, now = new Date()) {
   return { texte: `${texte.slice(0, m.index)} ${texte.slice(m.index + tout.length)}`.replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim(), date: cleJour(r) };
 }
 
+// « Sortir le chien tous les jours » -> la tâche, sa première date, et chaque combien elle revient
+const REPETITIONS = { jour: 'chaque jour', ecole: 'du lundi au vendredi', semaine: 'chaque semaine', mois: 'chaque mois' };
+const CHAQUE = new RegExp(`(?:^|\\s)(?:tou(?:s|tes) les|chaque) (?:(jours? d'ecole)|(jours?|matins?|soirs?)|(semaines?)|(mois)|(${SEMAINE.join('|')})s?)(?=$|[\\s.,!])`);
+function lireRepete(brut, now = new Date()) {
+  const texte = brut.normalize('NFC').replace(/’/g, "'"), m = CHAQUE.exec(plain(texte));
+  if (!m) return { texte: brut.trim(), date: null, repete: null };
+  const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  if (m[5]) d.setDate(d.getDate() + ((SEMAINE.indexOf(m[5]) - d.getDay() + 7) % 7));
+  if (m[1]) while ([0, 6].includes(d.getDay())) d.setDate(d.getDate() + 1);
+  const moment = /^(matin|soir)/.exec(m[2] || '');
+  return { texte: `${texte.slice(0, m.index)}${moment ? ` le ${moment[0]}` : ''} ${texte.slice(m.index + m[0].length)}`.replace(/\s+/g, ' ').replace(/ ([.,])/g, '$1').trim(), date: cleJour(d), repete: m[1] ? 'ecole' : m[2] ? 'jour' : m[4] ? 'mois' : 'semaine' };
+}
+function lireTache(brut, now) {
+  const r = lireRepete(brut, now), d = lireDate(r.texte, now);
+  return { texte: d.texte, date: d.date || r.date, repete: r.repete };
+}
+
 // Un même petit formulaire, gardé d'un affichage à l'autre pour ne pas perdre ce qu'on écrit
 const projetsVus = () => current.games.filter((g) => g.type === 'projet').sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 const nomTaches = 'Mes tâches';
@@ -40,13 +57,13 @@ function formulaireTache(jourChoisi) {
   ok.className = 'bouton';
   bas.append(quand, choix, ok);
   form.append(input, bas);
-  const lire = () => { const r = lireDate(input.value); return { texte: r.texte, date: r.date || jourChoisi?.() || null }; };
+  const lire = () => { const r = lireTache(input.value), choisi = jourChoisi?.(); return { texte: r.texte, repete: r.repete, date: r.repete ? r.date : r.date || choisi || null }; };
   form.maj = () => {
     const list = projetsVus(), garde = choix.value || localStorage.getItem('projetRapide') || '', perso = list.find((p) => p.name === nomTaches);
     choix.replaceChildren(...(perso ? [] : [new Option(nomTaches, '')]), ...list.map((p) => new Option(p.name, p.id)));
     choix.value = list.some((p) => p.id === garde) ? garde : perso?.id || '';
-    const { date } = lire();
-    quand.textContent = date ? jourEntier(date) : 'Sans date';
+    const { date, repete } = lire();
+    quand.textContent = date ? `${jourEntier(date)}${repete ? `, puis ${REPETITIONS[repete]}` : ''}` : 'Sans date';
     quand.className = date ? 'date' : '';
     form.classList.toggle('ecrit', !!input.value.trim());
   };
@@ -84,7 +101,18 @@ function ligneAgenda({ p, t }) { // comme sur l'accueil, avec sa date à changer
   date.title = 'Changer la date';
   date.setAttribute('aria-label', `Date de la tâche : ${t.texte}`);
   date.onchange = () => launcher.projetTache(p.id, { id: t.id, date: date.value });
-  div.querySelector('time').replaceWith(date);
+  const rep = document.createElement('select');
+  rep.append(new Option('Une seule fois', ''), ...Object.entries(REPETITIONS).map(([k, nom]) => new Option(majuscule(nom), k)));
+  rep.value = t.repete || '';
+  rep.disabled = t.fait;
+  rep.title = 'Répéter';
+  rep.setAttribute('aria-label', `Répéter la tâche : ${t.texte}`);
+  rep.onchange = () => launcher.projetTache(p.id, { id: t.id, repete: rep.value });
+  const quand = document.createElement('span');
+  quand.className = 'a-quand';
+  quand.append(date, rep);
+  div.querySelector('time').replaceWith(quand);
+  div.querySelector('small').textContent = p.name;
   return div;
 }
 function drawAgenda() {

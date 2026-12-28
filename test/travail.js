@@ -48,6 +48,9 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   const plan = x.taches.find((t) => t.date).id; await tache(a, { id: plan, fait: true }); await tache(a, { texte: 'Sur Mac' }); await tache(b, { texte: 'Sur Windows' }); await tache(b, { id: x.taches.find((t) => !t.date).id, enlever: true }); await notes(a, 'Notes du Mac'); await notes(b, 'Notes de Windows');
   for (const o of [a, b, a, b]) await o.sync();
   for (const o of [a, b]) { const j = await o.jeu(E); assert.deepEqual(j.taches.map((t) => [t.texte, t.fait]).sort(), [['Faire le plan', true], ['Sur Mac', false], ['Sur Windows', false]]); assert(j.notes.includes('Notes du Mac') && j.notes.includes('Notes de Windows'), j.notes); assert.equal(j.notes.split('Notes du Mac').length, 2); } assert.equal((await a.jeu(E)).notes, (await b.jeu(E)).notes);
+  // Une tâche qui revient, cochée sur les deux : une seule suivante partout
+  const lire = async (o) => (await o.jeu(E)).taches.filter((t) => t.texte === 'Lire'); await tache(a, { texte: 'Lire', repete: 'semaine' }); for (const o of [a, b]) await o.sync(); const l = (await lire(b))[0]; assert.equal(l.repete, 'semaine'); for (const o of [a, b]) await tache(o, { id: l.id, fait: true }); for (const o of [a, b, a, b]) await o.sync();
+  for (const o of [a, b]) { const t = await lire(o); assert.equal(t.length, 2); assert(t.some((v) => !v.fait && v.date > l.date && v.repete === 'semaine')); } await tache(a, { id: (await lire(a)).find((t) => !t.fait).id, enlever: true }); await tache(a, { id: l.id, enlever: true }); for (const o of [a, b]) await o.sync(); assert.equal((await lire(b)).length, 0);
   // Sauvegarde et remise : le projet et les documents sont dedans
   const s = await a.page.evaluate(async () => (await launcher.sauveListe())[0].nom); assert.equal((await a.page.evaluate((v) => launcher.sauveLire(v), s)).elements, 13);
   // Supprimer un projet demande confirmation, et part partout ; ses documents restent

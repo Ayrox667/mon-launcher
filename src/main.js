@@ -12,6 +12,7 @@ const { atelier } = require('./atelier');
 const { sources, scan } = require('./apps');
 const ai = require('./ai');
 const { rappel } = require('./rappel');
+const quotidien = require('./quotidien');
 const chantier = require('./chantier');
 const { mediaExtensions, mediaType, saveImage, serve } = require('./media');
 const { checkUpdate, telecharger } = require('./update');
@@ -44,6 +45,7 @@ let consoleMode = false; // affichage en grand, à la manette
 let autoDate = null; // dernière sauvegarde automatique
 let dossierSauvegardes = null; // choisi par l'utilisateur
 let atelierLauncher = {}; // dossier du launcher et dernier changement, pour le modifier avec l'IA
+let monQuotidien = quotidien.nettoyer(); // cours, moyennes et pense-bêtes
 let rappelVu = null; // rappels déjà montrés aujourd'hui
 let avant = null; // version utilisée la dernière fois
 let ready = false; // interface affichée
@@ -67,12 +69,13 @@ function load() {
   dossierSauvegardes = saved.dossierSauvegardes || null;
   atelierLauncher = saved.atelierLauncher || {};
   rappelVu = saved.rappelVu || null;
+  monQuotidien = quotidien.nettoyer(saved.quotidien);
   if (!saved.games && saved.gamePath) add(saved.gamePath); // réglages de la première version
 }
 function save() {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   const tmp = `${settingsFile()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher, rappelVu }, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher, rappelVu, quotidien: monQuotidien }, null, 2));
   fs.renameSync(tmp, settingsFile());
   partage.bouge();
 }
@@ -191,19 +194,24 @@ ipcMain.handle('projetEnlever', (_e, id, membre) => {
 });
 const dateOk = (d) => (/^\d{4}-\d\d-\d\d$/.test(d) ? d : null);
 function ajouterTache(p, t) {
-  if (String(t.texte).trim()) p.taches.push({ id: randomUUID(), texte: String(t.texte).trim().slice(0, 200), fait: false, date: dateOk(t.date), cree: Date.now() });
+  if (String(t.texte).trim()) p.taches.push({ id: randomUUID(), texte: String(t.texte).trim().slice(0, 200), fait: false, date: dateOk(t.date) || (quotidien.REPETE.includes(t.repete) ? jour() : null), cree: Date.now(), ...(quotidien.REPETE.includes(t.repete) && { repete: t.repete }) });
 }
 ipcMain.handle('projetTache', (_e, id, t) => {
   const p = projet(id), old = p?.taches.find((x) => x.id === t.id);
   if (!p) return {};
   if (t.enlever) p.taches = p.taches.filter((x) => x !== old);
   else if (old) {
-    if ('fait' in t) old.fait = !!t.fait;
-    if ('date' in t) old.date = dateOk(t.date);
+    if ('fait' in t) quotidien.cocher(p, old, !!t.fait);
+    if ('date' in t) { old.date = dateOk(t.date); delete old.jourMois; }
+    if ('repete' in t) {
+      delete old.jourMois;
+      if (quotidien.REPETE.includes(t.repete)) { old.repete = t.repete; old.date ||= jour(); } else delete old.repete;
+    }
   }
   else ajouterTache(p, t);
   return change();
 });
+ipcMain.handle('quotidien', (_e, quoi, x) => { const r = quotidien.changer(monQuotidien, quoi, x || {}); if (!r.error) change(); return r; });
 // Sans projet choisi, la tâche va dans « Mes tâches »
 ipcMain.handle('tacheRapide', (_e, id, t) => {
   if (!String(t?.texte || '').trim()) return { error: 'Écris ta tâche.' };
@@ -305,7 +313,7 @@ const state = () => ({
   config: configVue(),
   touches: rapide.TOUCHES, toucheOk, touchesPhoto: capture.TOUCHES, photoOk, sauvee, autoDate, dossierSauvegardes: sauveDir(),
   version: app.getVersion(), mac: process.platform === 'darwin',
-  concentration, masques: Object.keys(masques).length, synchro: partage.etat(),
+  concentration, quotidien: monQuotidien, masques: Object.keys(masques).length, synchro: partage.etat(),
   attente: attente && { id: attente.id, refus: attente.refus, numero: attente.numero, trouve: attente.fichiers?.map((f) => path.basename(f)) },
   games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: g.type !== 'site' && !estDocument(g) && ai.modifiable(g.path), label: g.inclus ? 'Incluse' : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
 });
@@ -652,7 +660,7 @@ ipcMain.on('rapidePlay', (_e, id) => { rapide.fermer(); asked = String(id); open
 
 // Sauvegarde complète
 let aRestaurer = null; // fichier vérifié
-const copie = (dest) => sauvegarde.creer(dest, { userData: app.getPath('userData'), documents: app.getPath('documents'), version: app.getVersion(), games, perso, masques, ai });
+const copie = (dest) => sauvegarde.creer(dest, { userData: app.getPath('userData'), documents: app.getPath('documents'), version: app.getVersion(), games, perso, masques, quotidien: monQuotidien, ai });
 // Tout est rangé au même endroit, avec un nom qui dit la date, la version et l'ordinateur
 const PLATEFORME = { win32: 'Windows', darwin: 'Mac' }[process.platform] || 'Linux';
 const AUTO = /^Sauvegarde auto \d{4}-\d\d-\d\d - Launcher [\d.]+ (Windows|Mac|Linux)\.zip$/;

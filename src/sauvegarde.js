@@ -50,7 +50,7 @@ async function readStorage(dir) { // relu si l'appli web était encore en train 
   }
 }
 
-async function creer(dest, { userData, documents, version, games, perso, masques, ai }) {
+async function creer(dest, { userData, documents, version, games, perso, masques, quotidien, ai }) {
   const zip = createZip(dest);
   try {
     const list = [];
@@ -79,7 +79,7 @@ async function creer(dest, { userData, documents, version, games, perso, masques
       if (!fs.existsSync(path.join(partitions, id))) continue;
       for (const [f, data] of await readStorage(path.join(partitions, id))) await zip.add(`documents/${id}/${slash(f)}`, data);
     }
-    await zip.add('sauvegarde.json', Buffer.from(JSON.stringify({ format: 1, version, date: Date.now(), platform: process.platform, games: list, perso, masques })));
+    await zip.add('sauvegarde.json', Buffer.from(JSON.stringify({ format: 1, version, date: Date.now(), platform: process.platform, games: list, perso, masques, quotidien })));
     return zip.finish();
   } catch (e) { zip.cancel(); throw e; }
 }
@@ -142,7 +142,7 @@ function preparer(file, { userData, documents, garder }) {
     });
     const image = (k) => (/^[\w-]+\.(jpg|png)$/.test(m.perso?.[k] || '') ? { [k]: m.perso[k] } : {});
     const masques = Object.fromEntries(Object.entries(m.masques || {}).filter(([k, v]) => /^\w+$/.test(k) && ID.test(v)));
-    fs.writeFileSync(path.join(stage, 'settings.json'), JSON.stringify({ games, perso: { ...reglages.nettoyer(m.perso), ...image('logo'), ...image('fond'), ...image('fondT') }, masques, sauvegarde: m.date, restauree: true, ...garder }));
+    fs.writeFileSync(path.join(stage, 'settings.json'), JSON.stringify({ games, perso: { ...reglages.nettoyer(m.perso), ...image('logo'), ...image('fond'), ...image('fondT') }, masques, quotidien: m.quotidien, sauvegarde: m.date, restauree: true, ...garder }));
     fs.writeFileSync(path.join(stage, 'pret'), '');
   } catch (e) { fs.rmSync(stage, { recursive: true, force: true }); throw e; } finally { zip.close(); }
 }

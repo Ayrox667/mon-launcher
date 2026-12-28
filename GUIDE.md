@@ -32,6 +32,7 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Claude et le jeu affichés dans le launcher | `src/vues.js` |
 | Mon PDF | `apps/pdf.html` |
 | L'agenda, la tâche rapide, la concentration | `src/agenda.js`, `src/index.html`, `src/style.css` |
+| Les cours, les moyennes, les pense-bêtes | `src/cours.js`, `src/quotidien.js`, `src/index.html`, `src/style.css` |
 | Les rappels | `src/rappel.js` |
 | La fenêtre « Quoi de neuf » | `src/nouveautes.js` (ajoute ta version en haut de la liste) |
 | La page d'accueil | `src/accueil.js` et `src/style.css` |
