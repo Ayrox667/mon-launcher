@@ -9,10 +9,12 @@ const fs = require('fs'), os = require('os'), path = require('path');
   await page.waitForSelector('.tile', { timeout: 60000 });
   const { version } = await page.evaluate(() => launcher.state());
   if (process.argv[3] === 'retour') {
+    const ferme = new Promise((r) => app.once('close', r)); // Playwright arrêterait aussi l'installateur si on partait avant l'appli
     const r = await page.evaluate(async () => { const v = await launcher.retourPreparer(); return v.error ? v : { ...v, ...await launcher.majInstall() }; });
     if (!r.ok) throw new Error(r.error);
     console.log(`Retour de la ${version} à la ${r.version}`);
-    process.exit(0); // l'appli se ferme et l'installateur continue
+    await ferme;
+    process.exit(0); // l'installateur continue tout seul
   }
   await app.close();
   if (version !== require('../package.json').version) throw new Error(`version ${version}`);
