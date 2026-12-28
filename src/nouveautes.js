@@ -1,0 +1,27 @@
+// Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
+const NOUVEAUTES = [
+  ['0.27.0', 'Ton launcher de travail', [
+    ['Agenda', 'Toutes tes tâches sur un calendrier. Glisse une tâche sur un autre jour pour changer sa date.'],
+    ['Tâche rapide', "Sur l'accueil, écris « Exercices de maths pour vendredi » : la date se met toute seule."],
+    ['Concentration', 'Choisis un projet et une durée. Les jeux sont bloqués jusqu\'à la pause.'],
+    ['Rappels', 'Le matin et la veille au soir, quand le launcher est ouvert.'],
+  ]],
+  ['0.26.0', 'Un nouveau visuel', [['Menu à gauche', 'Tout est rangé au même endroit.'], ['Accueil', 'Ton dernier jeu en grand, et « Choisis pour moi » quand tu hésites.'], ['Images automatiques', 'Un dessin pour chaque jeu qui n\'a pas d\'image.']]],
+  ['0.25.0', 'Le Centre IA', [['Créer et modifier', 'Tes jeux et tes applis, avec des idées toutes prêtes.'], ['Changer le launcher', 'Il choisit les bons fichiers et range la réponse de Claude.']]],
+];
+const rangVersion = (v) => String(v).split('.').reduce((n, x) => n * 1000 + (parseInt(x, 10) || 0), 0);
+const nouveautesDepuis = (depuis) => NOUVEAUTES.filter(([v]) => rangVersion(v) > rangVersion(depuis) && rangVersion(v) <= rangVersion(current.version));
+function ouvrirNouveautes(list) {
+  $('neuf-liste').replaceChildren(...list.map(([version, titre, points]) => {
+    const div = document.createElement('div'), h = document.createElement('h4'), small = document.createElement('small'), dl = document.createElement('dl');
+    h.textContent = titre;
+    small.textContent = `Version ${version}`;
+    dl.append(...points.flatMap(([nom, texte]) => { const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = nom; dd.textContent = texte; return [dt, dd]; }));
+    div.append(small, h, dl);
+    return div;
+  }));
+  $('neuf').showModal();
+  $('neuf').scrollTop = 0;
+}
+$('neuf-fermer').onclick = () => $('neuf').close();
+$('voir-neuf').onclick = () => { $('perso').close(); ouvrirNouveautes(NOUVEAUTES); };

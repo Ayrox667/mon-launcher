@@ -12,7 +12,7 @@ const REGLAGES = {
   accueil: ['accueil', ['accueil', 'tout', 'favoris', 'recents']],
   aTaches: [true], aJeux: [true], aSemaine: [true], aCaptures: [true], aMusique: [true], // ce que montre l'accueil ; bandeau = le dernier jeu en grand
   favorisHaut: [true], noms: [true], genres: [true], bandeau: [true],
-  animations: [true], reduire: [true],
+  animations: [true], reduire: [true], rappels: [true],
   hasard: [false], boucle: [false], // lecteur de musique
   manette: [true], // un bouton de la manette ouvre le mode console
   photo: [0, [-1, 0, 1, 2], 'liste'], // touche des captures ; -1 = désactivée

@@ -10,6 +10,7 @@ const { byKey, integrer } = require('./inclus');
 const { atelier } = require('./atelier');
 const { sources, scan } = require('./apps');
 const ai = require('./ai');
+const { rappel } = require('./rappel');
 const chantier = require('./chantier');
 const { mediaExtensions, mediaType, saveImage, serve } = require('./media');
 const { checkUpdate, telecharger } = require('./update');
@@ -42,6 +43,7 @@ let consoleMode = false; // affichage en grand, à la manette
 let autoDate = null; // dernière sauvegarde automatique
 let dossierSauvegardes = null; // choisi par l'utilisateur
 let atelierLauncher = {}; // dossier du launcher et dernier changement, pour le modifier avec l'IA
+let rappelVu = null; // rappels déjà montrés aujourd'hui
 let avant = null; // version utilisée la dernière fois
 let ready = false; // interface affichée
 let asked = shortcut.fromArgs(process.argv); // élément demandé par un raccourci du bureau
@@ -63,12 +65,13 @@ function load() {
   autoDate = saved.sauvegardeAuto || null;
   dossierSauvegardes = saved.dossierSauvegardes || null;
   atelierLauncher = saved.atelierLauncher || {};
+  rappelVu = saved.rappelVu || null;
   if (!saved.games && saved.gamePath) add(saved.gamePath); // réglages de la première version
 }
 function save() {
   fs.mkdirSync(app.getPath('userData'), { recursive: true });
   const tmp = `${settingsFile()}.tmp`;
-  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher }, null, 2));
+  fs.writeFileSync(tmp, JSON.stringify({ games, perso, masques, version: app.getVersion(), sauvegarde: sauvee, sauvegardeAuto: autoDate, dossierSauvegardes, atelierLauncher, rappelVu }, null, 2));
   fs.renameSync(tmp, settingsFile());
   partage.bouge();
 }
@@ -185,14 +188,68 @@ ipcMain.handle('projetEnlever', (_e, id, membre) => {
   if (p) p.members = p.members.filter((m) => m !== membre);
   return change();
 });
+const dateOk = (d) => (/^\d{4}-\d\d-\d\d$/.test(d) ? d : null);
+function ajouterTache(p, t) {
+  if (String(t.texte).trim()) p.taches.push({ id: randomUUID(), texte: String(t.texte).trim().slice(0, 200), fait: false, date: dateOk(t.date), cree: Date.now() });
+}
 ipcMain.handle('projetTache', (_e, id, t) => {
   const p = projet(id), old = p?.taches.find((x) => x.id === t.id);
   if (!p) return {};
   if (t.enlever) p.taches = p.taches.filter((x) => x !== old);
-  else if (old) old.fait = !!t.fait;
-  else if (String(t.texte).trim()) p.taches.push({ id: randomUUID(), texte: String(t.texte).trim().slice(0, 200), fait: false, date: /^\d{4}-\d\d-\d\d$/.test(t.date) ? t.date : null, cree: Date.now() });
+  else if (old) {
+    if ('fait' in t) old.fait = !!t.fait;
+    if ('date' in t) old.date = dateOk(t.date);
+  }
+  else ajouterTache(p, t);
   return change();
 });
+// Sans projet choisi, la tâche va dans « Mes tâches »
+ipcMain.handle('tacheRapide', (_e, id, t) => {
+  if (!String(t?.texte || '').trim()) return { error: 'Écris ta tâche.' };
+  const p = projet(id) || games.find((g) => g.type === 'projet' && g.name === 'Mes tâches') || projet(insert({ name: 'Mes tâches', type: 'projet', category: 'projets', members: [], taches: [], notes: '' }).id);
+  ajouterTache(p, t);
+  return change();
+});
+const montrerPage = (ouvrir) => { win?.restore(); win?.show(); win?.focus(); push({ ouvrir }); }; // un clic sur une notification
+// Concentration : les jeux sont bloqués jusqu'à la pause, et le temps passé va au projet
+let concentration = null;
+function compterSeance() {
+  const c = concentration, p = c?.etape === 'travail' && projet(c.projet), s = c && Math.round((Math.min(Date.now(), c.fin) - c.debut) / 1000);
+  if (!p || s < 30) return;
+  p.seconds = (p.seconds || 0) + s;
+  p.jours = { ...p.jours, [jour()]: (p.jours?.[jour()] || 0) + s };
+  p.last = Date.now();
+}
+ipcMain.handle('concentrer', (_e, id, minutes) => {
+  if (![15, 25, 45, 60].includes(minutes)) return { error: 'Choisis une durée.' };
+  compterSeance();
+  concentration = { projet: projet(id)?.id || null, minutes, etape: 'travail', debut: Date.now(), fin: Date.now() + minutes * 60000 };
+  perso.espace = 'travail';
+  return change();
+});
+ipcMain.handle('concentrerStop', () => { compterSeance(); concentration = null; return change(); });
+setInterval(() => {
+  const c = concentration;
+  if (!c || Date.now() < c.fin) return;
+  if (c.etape === 'travail') {
+    compterSeance();
+    const pause = c.minutes > 30 ? 10 : 5;
+    concentration = { ...c, etape: 'pause', debut: Date.now(), fin: Date.now() + pause * 60000 };
+    prevenir('Séance terminée', `Bien joué. Prends ${pause} minutes de pause.`, () => montrerPage('concentration'));
+  } else {
+    concentration = null;
+    prevenir('La pause est finie', 'Tu peux commencer une autre séance.', () => montrerPage('concentration'));
+  }
+  change();
+}, 1000);
+app.on('before-quit', () => { if (concentration?.etape === 'travail') { compterSeance(); concentration = null; save(); } });
+function rappeler() {
+  const r = perso.rappels !== false && rappel(games, new Date(), rappelVu);
+  if (!r) return;
+  rappelVu = r.vu;
+  save();
+  prevenir(r.titre, r.texte, () => montrerPage('agenda'));
+}
 ipcMain.handle('projetNotes', (_e, id, texte, avant) => {
   const p = projet(id);
   if (!p) return {};
@@ -215,7 +272,7 @@ function ouDe(g) {
   if (g.type === 'group' && g.members.some((id) => { const x = games.find((y) => y.id === id); return x && x.type !== 'group' && ouDe(x) === 'jeux'; })) return 'jeux';
   return 'travail';
 }
-ipcMain.handle('espace', (_e, espace) => { Object.assign(perso, reglages.nettoyer({ espace })); save(); push(); });
+ipcMain.handle('espace', (_e, espace) => { if (espace === 'jeux' && concentration?.etape === 'travail') return; Object.assign(perso, reglages.nettoyer({ espace })); save(); push(); });
 ipcMain.handle('ranger', (_e, id, ou) => {
   const g = games.find((x) => x.id === id);
   if (g && ESPACES.includes(ou)) { delete g.espace; if (ouDe(g) !== ou) g.espace = ou; save(); }
@@ -247,7 +304,7 @@ const state = () => ({
   config: configVue(),
   touches: rapide.TOUCHES, toucheOk, touchesPhoto: capture.TOUCHES, photoOk, sauvee, autoDate, dossierSauvegardes: sauveDir(),
   version: app.getVersion(), mac: process.platform === 'darwin',
-  masques: Object.keys(masques).length, synchro: partage.etat(),
+  concentration, masques: Object.keys(masques).length, synchro: partage.etat(),
   attente: attente && { id: attente.id, refus: attente.refus, numero: attente.numero, trouve: attente.fichiers?.map((f) => path.basename(f)) },
   games: games.map((g) => ({ ...g, icone: ownIcon(g), texte: byKey(g.inclus || g.origine)?.texte, ou: ouDe(g), ...(g.type === 'fichier' && { sigle: extDe(g).slice(0, 4).toUpperCase() }), code: g.type !== 'site' && !estDocument(g) && ai.modifiable(g.path), label: g.inclus ? 'Incluse' : labelDe(g) || TYPES[g.type]?.label || '?', found: exists(g), running: running.has(g.id), captures: g.captures ? capture.lister(captureDir(g)).length : 0 })),
 });
@@ -325,6 +382,7 @@ async function openGroup(group) {
 async function play(id) {
   const game = games.find((g) => g.id === id);
   if (!game || running.has(id)) return {};
+  if (game.category === 'jeux' && concentration?.etape === 'travail') return { error: 'Concentration en cours : tes jeux reviennent à la pause.' };
   while (occupe || verrou) await new Promise((r) => setTimeout(r, 100)); // une sauvegarde ou la synchro se termine
   if (running.has(id)) return {};
   if (game.type === 'group' || game.type === 'projet') return openGroup(game);
@@ -1148,6 +1206,8 @@ else {
     maj.nettoyer(path.join(app.getPath('userData'), 'maj-recue'));
     setTimeout(sauverAuto, 120000); // une fois le démarrage fini
     setInterval(sauverAuto, 900000);
+    setTimeout(rappeler, 15000);
+    setInterval(rappeler, 600000);
     setTimeout(() => partage.lancer(), 1500);
     setInterval(() => partage.lancer(), 120000);
     win.on('focus', () => { if (partage.age() > 20000) partage.lancer(); }); // on revient sur cet ordinateur
@@ -1155,7 +1215,7 @@ else {
       applique(['zoom']); // remis à 100 % par le chargement
       if (rate) push({ error: rate });
       if (restauree) win?.webContents.send('update', { texte: partage.coupee() ? 'Ta sauvegarde est remise en place. La synchro est arrêtée : tu peux la rallumer dans Personnaliser' : 'Ta sauvegarde est remise en place' });
-      else if (avant && avant !== app.getVersion()) win?.webContents.send('update', { fait: app.getVersion() });
+      else if (avant && avant !== app.getVersion()) win?.webContents.send('update', { fait: app.getVersion(), depuis: avant });
       update = await checkUpdate({ depot: config.depot, version: app.getVersion(), target: `${process.platform}-${process.arch}`, fetch: (u) => net.fetch(u) });
       if (update) win?.webContents.send('update', update);
     });

@@ -11,6 +11,7 @@ const SUJETS = {
   accueil: ["Page d'accueil", ['src/accueil.js', 'src/images.js', 'src/style.css']],
   perso: ['Personnaliser et thèmes', ['src/perso.js', 'src/reglages.js', 'src/index.html', 'src/style.css']],
   projets: ['Projets et tâches', ['src/projets.js', 'src/index.html', 'src/style.css']],
+  agenda: ['Agenda et concentration', ['src/agenda.js', 'src/index.html', 'src/style.css']],
   ia: ['Centre IA', ['src/centre.js', 'src/labo.js', 'src/index.html', 'src/style.css']],
   office: ['Mon Office', ['office/Mon Office.html']],
   studio: ['Mon Studio Pixel', ['apps/studio.html', 'apps/commun.css', 'apps/commun.js']],

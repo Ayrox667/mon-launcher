@@ -103,8 +103,8 @@ function drawTabs(s) {
     b.setAttribute('aria-pressed', !ouvert && !labo && !centre && k === (['accueil', 'projets'].includes(tab) ? tab : 'tout'));
     b.hidden = k === 'projets' ? s.config.espace !== 'travail' && !count(k) : !s.games.length;
   }
-  $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && centre !== 'stats'));
-  $('stats-ouvrir').setAttribute('aria-pressed', centre === 'stats');
+  $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && !PAGES[centre]));
+  for (const [b, k] of [['stats-ouvrir', 'stats'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration']]) $(b).setAttribute('aria-pressed', centre === k);
   $('stats-ouvrir').hidden = !s.games.length;
   $('tabs').hidden = tab === 'projets';
   const focused = document.activeElement?.closest('#tabs button')?.dataset.tab;
@@ -131,7 +131,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   $('games').scrollTop = 0;
 };
 function drawEntete(s, surAccueil) {
-  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'concentration' ? ['Concentration', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
     : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
   $('titre').textContent = titre;
   $('sous-titre').textContent = texte;
@@ -215,7 +215,7 @@ function render(s = current) {
 
   look(s.config);
   document.body.dataset.espace = s.config.espace;
-  for (const b of document.querySelectorAll('[data-espace]')) if (b !== document.body) b.setAttribute('aria-pressed', b.dataset.espace === s.config.espace);
+  for (const b of document.querySelectorAll('[data-espace]')) if (b !== document.body) { b.setAttribute('aria-pressed', b.dataset.espace === s.config.espace); if (b.dataset.espace === 'jeux') { b.disabled = auTravail(); b.title = b.disabled ? 'Les jeux reviennent à la pause' : ''; } }
   const focused = document.activeElement?.dataset?.id, starred = document.activeElement?.dataset?.star, shown = (drawTabs(s), visible(s));
   const row = (g) => {
     const li = document.createElement('li'), b = document.createElement('button');
@@ -253,12 +253,13 @@ function render(s = current) {
     if (surAccueil && g.found && !g.running) li.append(boutonLancer(g));
     return li;
   };
-  const scroll = $('games').scrollTop;
+  const scroll = $('games').scrollTop, ecrit = rapideAccueil.contains(document.activeElement) && document.activeElement;
   const ul = document.createElement('ul');
   ul.append(...shown.map(row));
   if (tab === 'accueil' && !$('search').value.trim()) $('games').replaceChildren(...drawAccueil(s, row));
   else $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : tab === 'projets' ? "Pas encore de projet. Clique sur Nouveau projet pour ranger un devoir, avec ses tâches et ses notes." : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
   $('games').scrollTop = scroll;
+  if (ecrit && rapideAccueil.isConnected) ecrit.focus({ preventScroll: true });
   if (focused || starred) document.querySelector(focused ? `#games [data-id="${focused}"]` : `#games [data-star="${starred}"]`)?.focus();
 
   if (document.activeElement !== $('name')) $('name').value = game ? game.name : 'Bienvenue';
@@ -313,6 +314,7 @@ function render(s = current) {
   drawProjet();
   drawLabo();
   drawCentre();
+  drawMini();
   voirTrouve();
 }
 
@@ -452,6 +454,8 @@ launcher.onUpdate((u) => {
   $('download').textContent = u.nom ? 'Mettre à jour' : 'Télécharger';
   $('download').hidden = !!(u.fait || u.texte);
   $('update').hidden = false;
+  const list = u.fait && u.depuis && !enConsole && !document.querySelector('dialog[open]') ? nouveautesDepuis(u.depuis) : [];
+  if (list.length) { $('update').hidden = true; ouvrirNouveautes(list); }
 });
 
 // Modifier avec l'IA
@@ -621,4 +625,6 @@ launcher.onState((s) => {
   if (s.select && !enConsole) montrer(s, s.select); else render(s);
   if (s.error && s.install) { problem.install = s.install; render(); }
   if (s.media) playMedia(s.media);
+  if (s.ouvrir === 'agenda') ouvrirAgenda();
+  else if (s.ouvrir) ouvrirCentre(s.ouvrir);
 });

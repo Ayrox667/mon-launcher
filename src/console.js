@@ -4,7 +4,7 @@ const NOMS_ONGLETS = { tout: 'Tout', favoris: 'Favoris', recents: 'Récents', ..
 const ongletsConsole = () => Object.keys(NOMS_ONGLETS).filter((k) => k === 'tout' || current.games.some((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)));
 
 function openConsole() {
-  if (enConsole || !current.games.length) return;
+  if (enConsole || !current.games.length || auTravail()) return;
   garderNotes();
   ouvert = labo = centre = null;
   tab = 'tout';

@@ -28,6 +28,9 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Un texte, un bouton, un menu | `src/index.html` et `src/renderer.js` |
 | Les couleurs, les tailles, le style | `src/style.css` |
 | Les projets et les espaces | `src/projets.js`, `src/main.js`, `src/index.html` |
+| L'agenda, la tâche rapide, la concentration | `src/agenda.js`, `src/index.html`, `src/style.css` |
+| Les rappels | `src/rappel.js` |
+| La fenêtre « Quoi de neuf » | `src/nouveautes.js` (ajoute ta version en haut de la liste) |
 | La page d'accueil | `src/accueil.js` et `src/style.css` |
 | Les images automatiques des jeux | `src/images.js` |
 | Le menu de gauche | `src/index.html` et `src/style.css` |

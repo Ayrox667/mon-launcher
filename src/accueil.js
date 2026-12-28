@@ -110,14 +110,13 @@ function ligneAccueil({ p, t }) {
   div.append(box, b, date);
   return div;
 }
-function carteSemaine(s) {
-  const jeux = s.games.filter((g) => g.category === 'jeux'), jours = Array.from({ length: 7 }, (_, i) => { const d = lundi(0); d.setDate(d.getDate() + i); return d; });
+function carteSemaine(jeux, titre, action) { // des jeux, ou des projets avec leur temps de concentration
+  const jours = Array.from({ length: 7 }, (_, i) => { const d = lundi(0); d.setDate(d.getDate() + i); return d; });
   const total = (d) => jeux.reduce((n, g) => n + (g.jours?.[cleJour(d)] || 0), 0), valeurs = jours.map(total), max = Math.max(...valeurs), somme = valeurs.reduce((a, b) => a + b, 0);
   if (!somme) return null;
-  const b = document.createElement('button'), gros = document.createElement('strong'), graphe = document.createElement('div');
+  const b = document.createElement(action ? 'button' : 'div'), gros = document.createElement('strong'), graphe = document.createElement('div');
   b.className = 'a-semaine';
-  b.title = 'Voir les statistiques';
-  b.onclick = () => ouvrirCentre('stats');
+  if (action) { b.title = 'En voir plus'; b.onclick = action; }
   gros.textContent = duration(somme);
   graphe.className = 'barres';
   graphe.append(...jours.map((d, i) => {
@@ -130,7 +129,7 @@ function carteSemaine(s) {
     return col;
   }));
   b.append(gros, graphe);
-  return partie('Ta semaine de jeu', b, '', 'carte-a');
+  return partie(titre, b, '', 'carte-a');
 }
 let photosVues = { cle: '', list: [] }; // les dernières captures, tous jeux réunis
 function carteCaptures(s) {
@@ -177,8 +176,13 @@ function drawAccueil(s, row) {
   }
   if (!jeux || !s.games.some((g) => g.id === propose && g.found && dansEspace(g))) propose = null;
   const vedette = c.bandeau && (s.games.find((g) => g.id === propose) || reprendre[0] || s.games.find((g) => dansEspace(g) && g.found));
-  const aFaire = taches.length ? partie('À faire', taches.slice(0, 4).map(ligneAccueil), autres(taches.length - 4), 'carte-a a-taches') : null;
-  const semaine = jeux && c.aSemaine ? carteSemaine(s) : null, cote = aFaire || (vedette ? semaine : null);
+  const versAgenda = document.createElement('button');
+  versAgenda.className = 'link';
+  versAgenda.textContent = 'Agenda';
+  versAgenda.onclick = () => ouvrirAgenda();
+  rapideAccueil.maj();
+  const aFaire = c.aTaches && (taches.length || !jeux) ? partie('À faire', [...taches.slice(0, 3).map(ligneAccueil), taches.length > 3 ? note(autres(taches.length - 3)) : '', rapideAccueil], versAgenda, 'carte-a a-taches') : null;
+  const semaine = !c.aSemaine ? null : jeux ? carteSemaine(s.games.filter((g) => g.category === 'jeux'), 'Ta semaine de jeu', () => ouvrirCentre('stats')) : carteSemaine(projetsVus(), 'Ton travail cette semaine', () => ouvrirCentre('concentration')), cote = aFaire || (vedette ? semaine : null);
   if (vedette || cote) {
     const haut = document.createElement('div');
     haut.className = 'a-haut';

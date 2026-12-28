@@ -15,9 +15,12 @@
     <button data-tab="accueil" title="Accueil"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V17h-4.5v-4.5h-5V17H3z"/></svg><span>Accueil</span></button>
     <button data-tab="tout" title="Bibliothèque"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h5.5V9H3zM11.5 3.5H17V9h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z"/></svg><span>Bibliothèque</span></button>
     <button data-tab="projets" title="Projets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5l1.6 2H17v9H3z"/></svg><span>Projets</span></button>
+    <button id="agenda-ouvrir" title="Agenda"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14V17H3zM3 8.5h14M7 2.5v4M13 2.5v4"/></svg><span>Agenda</span></button>
+    <button id="co-ouvrir" title="Concentration"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM10 8v3.2l2 1.6M8 2h4"/></svg><span>Concentration</span></button>
     <button id="ai-home" title="Centre IA"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span>Centre IA</span></button>
     <button id="stats-ouvrir" title="Statistiques"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 17v-6M10 17V4M16 17V8"/></svg><span>Statistiques</span></button>
   </nav>
+  <button id="co-mini" hidden title="Voir la concentration"><span id="co-mini-nom"></span><b id="co-mini-temps"></b></button>
   <div id="update" hidden><span id="update-text"></span><button id="download">Télécharger</button></div>
   <button id="personnaliser" title="Réglages"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4"/></svg><span>Réglages</span></button>
 </aside>
@@ -169,6 +172,33 @@
     </div>
   </div>
 </div>
+<div id="agenda" hidden>
+  <div id="ag-calendrier">
+    <div class="tete"><h2 id="ag-mois" aria-live="polite"></h2><span><button id="ag-auj" class="link">Aujourd'hui</button><button id="ag-avant" aria-label="Mois précédent">←</button><button id="ag-apres" aria-label="Mois suivant">→</button></span></div>
+    <div id="ag-semaine" aria-hidden="true"><i>lun</i><i>mar</i><i>mer</i><i>jeu</i><i>ven</i><i>sam</i><i>dim</i></div>
+    <div id="ag-jours"></div>
+  </div>
+  <div id="ag-cote">
+    <h2 id="ag-titre"></h2><div id="ag-liste"></div><div id="ag-rapide"></div>
+    <div id="ag-retard"><h3>En retard</h3><div id="ag-retard-liste"></div></div>
+    <div id="ag-sans"><h3>Sans date</h3><div id="ag-sans-liste"></div></div>
+  </div>
+</div>
+<div id="concentration" hidden>
+  <form id="co-choix">
+    <label>Sur quoi tu travailles ? <select id="co-projet"></select></label>
+    <div><h3>Pendant combien de temps ?</h3><div class="groupe" role="group" aria-label="Durée"><button type="button" data-minutes="15">15 min</button><button type="button" data-minutes="25">25 min</button><button type="button" data-minutes="45">45 min</button><button type="button" data-minutes="60">1 heure</button></div></div>
+    <label id="co-tout-ligne" class="coche"><span>Ouvrir les documents du projet</span><input type="checkbox" id="co-tout" checked></label>
+    <button class="bouton fort">Commencer</button>
+    <p>Tes jeux seront bloqués. À la fin, une pause commence toute seule.</p>
+  </form>
+  <div id="co-cours">
+    <h2 id="co-titre"></h2><strong id="co-temps" role="timer"></strong><div id="co-piste"><i id="co-barre"></i></div><p id="co-texte"></p>
+    <div class="ligne"><button id="co-encore" class="bouton fort">Encore une séance</button><button id="co-stop" class="bouton"></button></div>
+    <div id="co-taches"><h3>À faire</h3><div id="co-taches-liste"></div></div>
+  </div>
+  <div id="co-semaine"></div>
+</div>
 <div id="stats" hidden>
   <div class="chiffres"><p><b id="s-jour"></b>aujourd'hui</p><p><b id="s-semaine"></b>cette semaine</p><p><b id="s-total"></b>en tout</p></div>
   <div class="tete"><b id="s-titre"></b><span><button id="s-avant" aria-label="Semaine précédente">←</button><button id="s-apres" aria-label="Semaine suivante">→</button></span></div>
@@ -258,6 +288,7 @@
     <button data-page="style">Style</button><button data-page="accueil">Accueil</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
     <button id="mode-console">Mode console</button>
     <button id="maj">Mise à jour</button>
+    <button id="voir-neuf">Quoi de neuf</button>
     <span id="version"></span>
   </nav>
   <div id="pages">
@@ -280,7 +311,7 @@
       <label class="coche"><span>Le dernier jeu en grand<small>Avec le bouton « Choisis pour moi ».</small></span><input type="checkbox" data-coche="bandeau"></label>
       <label class="coche"><span>Tes tâches<small>Celles de tous tes projets.</small></span><input type="checkbox" data-coche="aTaches"></label>
       <label class="coche"><span>Les jeux à faire</span><input type="checkbox" data-coche="aJeux"></label>
-      <label class="coche"><span>Ta semaine de jeu</span><input type="checkbox" data-coche="aSemaine"></label>
+      <label class="coche"><span>Ta semaine</span><input type="checkbox" data-coche="aSemaine"></label>
       <label class="coche"><span>Tes dernières captures</span><input type="checkbox" data-coche="aCaptures"></label>
       <label class="coche"><span>Ta musique</span><input type="checkbox" data-coche="aMusique"></label>
     </section>
@@ -306,6 +337,7 @@
       <p id="photo-prise" class="error" hidden>Une autre appli utilise déjà cette touche. Choisis-en une autre.</p>
       <h4>Manette</h4><label class="coche"><span>Ouvrir le mode console avec la manette<small>Dans un jeu HTML, garde Select et Start appuyés une seconde pour le fermer.</small></span><input type="checkbox" data-coche="manette"></label>
       <h4>Pendant que tu joues</h4><label class="coche"><span>Réduire le launcher quand un jeu se lance</span><input type="checkbox" data-coche="reduire"></label>
+      <h4>Tâches</h4><label class="coche"><span>Me rappeler mes tâches<small>Le matin même et la veille au soir, quand le launcher est ouvert.</small></span><input type="checkbox" data-coche="rappels"></label>
       <h4>Démarrage</h4><label class="coche"><span>S'ouvrir avec l'ordinateur<small>Le launcher s'ouvre tout seul quand tu allumes ton ordinateur.</small></span><input id="demarrage" type="checkbox"></label>
       <h4>Affichage</h4><label class="coche"><span>Animations</span><input type="checkbox" data-coche="animations"></label>
     </section>
@@ -345,6 +377,11 @@
     <p id="perso-info" role="status"></p>
   </div>
 </dialog>
+<dialog id="neuf" aria-labelledby="neuf-titre">
+  <h3 id="neuf-titre">Quoi de neuf</h3>
+  <div id="neuf-liste"></div>
+  <button id="neuf-fermer" class="primary">C'est parti</button>
+</dialog>
 <dialog id="galerie" class="large" aria-labelledby="g-titre">
   <div class="tete"><h3 id="g-titre"></h3><button id="galerie-fermer" class="bouton">Fermer</button></div>
   <div id="g-liste"></div>
@@ -371,6 +408,8 @@
 <script src="projets.js"></script>
 <script src="labo.js"></script>
 <script src="centre.js"></script>
+<script src="nouveautes.js"></script>
+<script src="agenda.js"></script>
 <script src="accueil.js"></script>
 <script src="perso.js"></script>
 </body>

@@ -56,7 +56,9 @@ ul { list-style: none; padding: 0; }
 #update { margin: auto 0 10px; display: grid; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgb(var(--fg) / .09); font-size: 14px; }
 #update button { height: 36px; border-radius: 9px; background: var(--accent); color: var(--on-accent); font-weight: 650; }
 #update[hidden] + #personnaliser { margin-top: auto; }
-[data-espace=travail] #stats-ouvrir { display: none; }
+#co-mini { margin: auto 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgb(var(--fg) / .09); font-size: 14px; } #co-mini b { font-variant-numeric: tabular-nums; } #co-mini:hover { background: rgb(var(--fg) / .15); } #co-mini:not([hidden]) ~ :is(#update, #personnaliser) { margin-top: 0; }
+#espaces button:disabled { opacity: .45; cursor: default; }
+[data-espace=travail] #stats-ouvrir, [data-espace=jeux] :is(#agenda-ouvrir, #co-ouvrir) { display: none; }
 
 header { grid-area: haut; min-width: 0; -webkit-app-region: drag; display: flex; align-items: center; gap: 10px; padding: 28px var(--side) 0; }
 header button, #chercher { -webkit-app-region: no-drag; } .mac header { padding-top: 14px; }
@@ -152,7 +154,7 @@ li b { font-weight: 600; } li span { font-size: 13px; color: var(--muted); }
 .calme * { transition: none !important; }
 /* Petite fenêtre : le menu ne garde que ses icônes */
 @media (max-width: 1000px) { body { --side: 24px; grid-template-columns: 188px minmax(0, 1fr) 272px; } #chercher { width: 180px; } }
-@media (max-width: 860px) { body { grid-template-columns: 76px minmax(0, 1fr) 264px; } #rail { padding-inline: 10px; } #rail :is(nav, #personnaliser) span, #rail #personnaliser span, #library, #update-text { display: none; } #rail nav button, #personnaliser, #look { justify-content: center; padding-inline: 0; } #espaces { grid-template-columns: 1fr; } #espaces button { font-size: 12px; } #update { padding: 0; background: none; } #update button { font-size: 11px; padding: 0; } #chercher { width: 150px; } }
+@media (max-width: 860px) { body { grid-template-columns: 76px minmax(0, 1fr) 264px; } #rail { padding-inline: 10px; } #rail :is(nav, #personnaliser) span, #rail #personnaliser span, #library, #update-text, #co-mini-nom { display: none; } #co-mini { justify-content: center; padding: 8px 0; } #rail nav button, #personnaliser, #look { justify-content: center; padding-inline: 0; } #espaces { grid-template-columns: 1fr; } #espaces button { font-size: 12px; } #update { padding: 0; background: none; } #update button { font-size: 11px; padding: 0; } #chercher { width: 150px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* Fenêtres */
@@ -291,7 +293,7 @@ dialog p.error { color: var(--bad); }
 /* Espaces et projets */
 #ou-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 4px 8px 12px; }
 :is(.en-projet, .en-labo, .en-centre) main, :is(.en-projet, .en-labo, .en-centre) > section { display: none; }
-#projet, #labo, #centre, #stats { grid-area: 2 / 2 / 3 / 4; min-height: 0; overflow-y: auto; padding: 14px var(--side) 32px; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+#projet, #labo, #centre, #stats, #agenda, #concentration { grid-area: 2 / 2 / 3 / 4; min-height: 0; overflow-y: auto; padding: 14px var(--side) 32px; scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
 #labo .link, #projet .link, #centre .link { color: var(--muted); font-size: 14px; } #projet .link:hover { color: var(--text); }
 #p-nom { display: block; width: min(100%, 760px); font: 650 38px/1.2 var(--title); letter-spacing: -.015em; color: inherit; background: none; border: 0; padding: 0; text-overflow: ellipsis; }
 #p-nom:focus { outline: none; box-shadow: 0 3px 0 var(--accent); }
@@ -351,3 +353,32 @@ dialog p.error { color: var(--bad); }
 #i-jeux { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0 24px; } #i-jeux small { color: var(--muted); } #centre .mal { color: var(--bad); } #centre .bien { color: var(--good); } #i-modifier p { color: var(--muted); }
 #i-recents button { width: 100%; padding: 10px 0; text-align: left; } #i-recents li { border-top: 1px solid var(--line); } #i-recents li:first-child { border-top: 0; } #i-recents span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } #i-recents button:hover span { text-decoration: underline; text-underline-offset: 3px; } #centre small { display: block; font-size: 13px; color: var(--muted); }
 #i-form { display: grid; gap: 14px; } #i-form h3 { margin: 0; } #i-form label { display: flex; align-items: center; gap: 12px; } #i-suivi { display: grid; gap: 6px; margin-bottom: 28px; } #i-suivi h3 { margin: 0 0 4px; } #i-suivi .ligne { margin-top: 8px; } #i-dossier { margin-bottom: 8px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; user-select: text; } #i-envoi-quoi { font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Tâche rapide */
+.rapide { display: grid; gap: 8px; } .a-tache + .rapide, #games p + .rapide { margin-top: 10px; }
+.rapide input { width: 100%; height: 40px; font: inherit; color: var(--text); background: rgb(var(--fg) / .08); border: 1px solid transparent; border-radius: 10px; padding: 0 12px; } .rapide input:focus { outline: none; border-color: var(--accent); } .rapide input::placeholder { color: var(--muted); }
+.rapide > div { display: none; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; } .rapide.ecrit > div { display: grid; } .rapide span { grid-column: 1 / -1; font-size: 13px; color: var(--muted); } .rapide .date { color: var(--good); } .rapide select { min-width: 0; width: 100%; height: 38px; } .rapide .bouton { min-height: 38px; }
+.a-taches .tete .link { width: auto; height: auto; font-size: 14px; color: var(--muted); } .a-taches p { font-size: 13px; }
+
+/* Agenda */
+#agenda { display: grid; grid-template-columns: minmax(0, 1fr) 288px; gap: 22px; padding-bottom: 24px; overflow: hidden; }
+#ag-calendrier { min-height: 0; display: grid; grid-template-rows: auto auto minmax(0, 1fr); } #agenda h2 { font: 650 19px/1.3 var(--title); } #agenda .tete span { display: flex; align-items: center; gap: 4px; } #ag-auj { width: auto !important; margin-right: 10px; font-size: 14px; color: var(--muted); }
+#ag-semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; padding: 10px 0 6px; } #ag-semaine i { padding-left: 9px; font-style: normal; font-size: 13px; color: var(--muted); }
+#ag-jours { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+#ag-jours button { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 6px; border-radius: 11px; text-align: left; background: rgb(var(--fg) / .05); } .plein #ag-jours button, .plein #ag-cote { background: color-mix(in srgb, var(--ink) 72%, transparent); }
+#ag-jours button:hover { background: rgb(var(--fg) / .1); } #ag-jours [aria-pressed=true] { outline: 2px solid var(--accent-text); outline-offset: -2px; } #ag-jours .vise { background: rgb(var(--fg) / .2); } #ag-jours .autre { opacity: .45; }
+#ag-jours b { align-self: flex-start; flex: none; min-width: 24px; padding: 0 5px; border-radius: 99px; font-size: 14px; line-height: 24px; font-weight: 500; text-align: center; } #ag-jours .auj b { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+#ag-jours span { flex: none; padding: 1px 6px; border-left: 3px solid var(--c); border-radius: 4px; background: rgb(var(--fg) / .09); font-size: 12px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: grab; } #ag-jours .fait { text-decoration: line-through; opacity: .5; } #ag-jours .retard { color: var(--bad); } #ag-jours small { padding-left: 6px; font-size: 12px; color: var(--muted); }
+#ag-cote { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 18px; border-radius: 20px; background: rgb(var(--fg) / .05); } #ag-cote h2 { margin-bottom: 8px; } #ag-cote h3 { margin: 22px 0 6px; font: 650 15px/1.3 var(--title); } #ag-cote p { font-size: 14px; color: var(--muted); } #ag-rapide { margin-top: 12px; }
+#ag-cote .a-tache { grid-template-columns: 18px minmax(0, 1fr); } #ag-cote .fait button { color: var(--muted); text-decoration: line-through; } .a-tache input[type=date] { grid-column: 2; justify-self: start; width: auto; height: auto; margin: 2px 0 0; font: inherit; font-size: 13px; color: var(--muted); background: none; border: 0; padding: 0; } .a-tache input[type=date]:hover { color: var(--text); }
+
+/* Concentration */
+#concentration { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-content: start; } #concentration h3 { margin-bottom: 10px; font: 650 16px/1.3 var(--title); } #co-semaine .tete h2 { font: 650 16px/1.3 var(--title); margin-bottom: 8px; }
+#co-choix { display: grid; gap: 24px; max-width: 460px; } #co-choix > label:first-child { display: grid; gap: 10px; font: 650 16px/1.3 var(--title); } #co-choix select { height: 44px; font: 400 15px/1.4 -apple-system, "Segoe UI", system-ui, sans-serif; } #co-choix .bouton { min-height: 48px; padding: 0 30px; font-size: 17px; } #co-choix p { font-size: 14px; color: var(--muted); }
+#co-cours { max-width: 560px; } #co-titre { font: 650 20px/1.3 var(--title); } #co-temps { display: block; font: 700 96px/1.1 var(--title); letter-spacing: -.03em; font-variant-numeric: tabular-nums; } #co-piste { height: 8px; margin: 14px 0 16px; border-radius: 99px; background: rgb(var(--fg) / .12); overflow: hidden; } #co-barre { display: block; height: 100%; border-radius: 99px; background: var(--accent-text); } #co-texte { margin-bottom: 18px; color: var(--muted); } #co-taches { margin-top: 32px; }
+@media (max-width: 1000px) { #agenda { grid-template-columns: minmax(0, 1fr) 236px; gap: 14px; } #concentration { grid-template-columns: minmax(0, 1fr) 250px; gap: 28px; } #ag-cote { padding: 14px; } }
+@media (max-height: 680px) { #ag-jours button { gap: 2px; padding: 4px; } #ag-jours b { line-height: 20px; } #ag-jours span { font-size: 11px; line-height: 15px; } }
+
+/* Quoi de neuf */
+#neuf { scrollbar-width: thin; scrollbar-color: rgb(var(--fg) / .25) transparent; }
+#neuf-liste { display: grid; gap: 26px; margin-bottom: 22px; } #neuf small { font-size: 13px; color: var(--muted); } #neuf h4 { margin: 2px 0 10px; font: 650 18px/1.3 var(--title); } #neuf dl { display: grid; } #neuf dt { font-weight: 600; } #neuf dd { margin: 0 0 10px; color: var(--muted); } #neuf .primary { width: 100%; }
