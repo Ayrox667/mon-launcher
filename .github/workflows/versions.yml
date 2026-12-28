@@ -37,10 +37,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci && npm install --no-save $PLAYWRIGHT && npx playwright install --with-deps chromium
       - name: Installer les outils
-        run: | # si le serveur traîne, on coupe et on recommence
+        run: | # si le serveur traîne, on coupe et on recommence ; les gros outils seulement là où ils servent
           for i in 1 2 3 4; do
             sudo dpkg --configure -a
-            sudo timeout -k 10 180 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y ffmpeg xvfb zip unzip python3-pil && exit 0
+            sudo timeout -k 10 180 apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20 install -y xvfb zip unzip ${{ matrix.test == 'extras' && 'ffmpeg' || '' }} ${{ (matrix.test == 'inclus' || matrix.test == 'shortcut') && 'python3-pil' || '' }} && exit 0
             sleep 10
           done
           exit 1

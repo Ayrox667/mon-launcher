@@ -161,6 +161,7 @@ function accueil() {
   partie?.stop?.(); partie = jeu = null; document.title = 'Mini-jeux'; $('edit').hidden = true; $('home').hidden = false;
   $('cartes').replaceChildren(...JEUX.map((j) => { const r = j.niveaux ? j.niveaux.map((n, i) => records[j.id + i] !== undefined && `${n[0]} ${records[j.id + i]}${j.unite || ''}`).filter(Boolean).join(', ') : records[j.id], b = el('button', { className: 'jeu', onclick: () => ouvrir(j) }, el('div', { className: 'image', innerHTML: j.image }), el('b', { textContent: j.nom }), el('span', { textContent: j.texte }), el('small', { textContent: r ? `Record : ${r}` : 'Pas encore de record' })); b.dataset.jeu = j.id; return b; }));
 }
+window.terminer = () => store('readonly', (s) => s.count()); // la fenêtre attend que le record soit écrit avant de se fermer
 $('back').onclick = accueil; $('encore').onclick = $('rejouer').onclick = lancer;
 const FLECHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, LETTRES = { KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' }; // la place des touches : ZQSD ou WASD
 document.addEventListener('keydown', (e) => { if (!jeu || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') return accueil(); const k = LETTRES[e.code] || e.key; if (partie?.touche?.(k, true, e.repeat)) e.preventDefault(); });
