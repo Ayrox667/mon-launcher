@@ -488,6 +488,13 @@
   <div id="neuf-liste"></div>
   <button id="neuf-fermer" class="primary">C'est parti</button>
 </dialog>
+<dialog id="niveaux" aria-labelledby="n-titre">
+  <div class="tete"><h3 id="n-titre">Dessine tes niveaux</h3><button id="n-fermer" class="bouton">Fermer</button><button id="n-garder" class="bouton fort">Garder et essayer</button></div>
+  <div class="ligne"><div id="n-liste" class="groupe" role="group" aria-label="Niveaux"></div><button id="n-neuf" class="link">Nouveau niveau</button><button id="n-copier" class="link">Copier</button><button id="n-enlever" class="link">Supprimer</button></div>
+  <div id="n-outils" role="group" aria-label="Quoi dessiner"></div>
+  <div id="n-cadre"><canvas id="n-plan" aria-label="Plan du niveau"></canvas></div>
+  <div class="ligne"><button id="n-annuler" class="link">Annuler</button><button id="n-large" class="link">Plus long</button><button id="n-etroit" class="link">Moins long</button><span id="n-aide">Clique et fais glisser pour dessiner. Clic droit : effacer.</span><span id="n-erreur" class="error" role="alert"></span></div>
+</dialog>
 <dialog id="galerie" class="large" aria-labelledby="g-titre">
   <div class="tete"><h3 id="g-titre"></h3><button id="galerie-fermer" class="bouton">Fermer</button></div>
   <div id="g-liste"></div>
@@ -515,6 +522,7 @@
 <script src="projets.js"></script>
 <script src="labo.js"></script>
 <script src="centre.js"></script>
+<script src="niveaux.js"></script>
 <script src="fabrique.js"></script>
 <script src="nouveautes.js"></script>
 <script src="agenda.js"></script>

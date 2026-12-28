@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le tournoi des héros</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "Le tournoi des héros", "max": 60},
+  {"cle": "heros", "nom": "Ton combattant", "type": "image", "val": "🥷", "max": 16},
+  {"cle": "nom", "nom": "Son nom", "type": "texte", "val": "Ayrox", "max": 20},
+  {"cle": "adversaires", "nom": "Les adversaires", "type": "long", "val": "Bouba ; 🐻 ; 2\nLe Robot ; 🤖 ; 4\nVampira ; 🧛 ; 6\nLe Dragon ; 🐲 ; 8", "aide": "Un adversaire par ligne : nom ; dessin ; force de 1 à 10.", "max": 20000},
+  {"cle": "vie", "nom": "Ta vie", "type": "nombre", "val": 100, "min": 40, "max": 300},
+  {"cle": "force", "nom": "Ta force", "type": "nombre", "val": 5, "min": 1, "max": 10},
+  {"cle": "manches", "nom": "Manches à gagner", "type": "nombre", "val": 2, "min": 1, "max": 3},
+  {"cle": "temps", "nom": "Secondes par manche", "type": "nombre", "val": 60, "min": 20, "max": 120},
+  {"cle": "deux", "nom": "Deux joueurs sur le même clavier", "type": "oui", "val": false},
+  {"cle": "ciel", "nom": "Couleur du ciel", "type": "couleur", "val": "#6a3f7d"},
+  {"cle": "sol", "nom": "Couleur du sol", "type": "couleur", "val": "#3b2a3f"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+const SOL = 470, COUPS = { poing: { duree: 18, touche: 7, portee: 92, degats: 7 }, pied: { duree: 30, touche: 13, portee: 118, degats: 12 }, saute: { duree: 24, touche: 6, portee: 104, degats: 14 } };
+const RIVAUX = R.adversaires.split('\n').map((l) => l.split(';').map((m) => m.trim())).filter((l) => l[0]).map(([nom, dessin, force]) => ({ nom, dessin: dessin || '👹', force: borne(Number(force) || 3, 1, 10) }));
+if (!RIVAUX.length) RIVAUX.push({ nom: 'Le rival', dessin: '👹', force: 3 });
+let a, b, boules, rang, manches, chrono, attente, annonce, anciennes, secousse;
+// Les touches des deux joueurs : ZQSD et espace, puis flèches et Entrée
+const J1 = {}, J2 = {}, CLAVIER = { KeyA: [J1, 'gauche'], KeyD: [J1, 'droite'], KeyW: [J1, 'haut'], KeyS: [J1, 'bas'], Space: [J1, 'action'], ArrowLeft: [J2, 'gauche'], ArrowRight: [J2, 'droite'], ArrowUp: [J2, 'haut'], ArrowDown: [J2, 'bas'], Enter: [J2, 'action'] };
+addEventListener('keydown', (e) => { const c = CLAVIER[e.code]; if (c && etat === 'joue') { c[0][c[1]] = true; if (R.deux) e.preventDefault(); } }); addEventListener('keyup', (e) => { const c = CLAVIER[e.code]; if (c) c[0][c[1]] = false; }); addEventListener('blur', () => { for (const j of [J1, J2]) for (const t in j) j[t] = false; });
+const combattant = (nom, dessin, x, sens, max, force) => ({ nom, dessin, x, y: SOL, vy: 0, sens, max, vie: max, force, coup: null, t: 0, garde: false, sonne: 0, energie: 0, pousse: 0, appui: false, idee: {}, ideeT: 0 });
+function manche() { const r = RIVAUX[rang]; a = combattant(R.nom, R.heros, 260, 1, R.vie, R.force); b = R.deux ? combattant('Joueur 2', r.dessin, 700, -1, R.vie, R.force) : combattant(r.nom, r.dessin, 700, -1, Math.round(70 + r.force * 9), 2 + r.force * 0.5); boules = []; chrono = R.temps * 60; attente = 90; annonce = R.deux ? `Manche ${manches[0] + manches[1] + 1}` : `${r.nom} : manche ${manches[0] + manches[1] + 1}`; secousse = 0; anciennes = {}; for (const j of [J1, J2]) for (const t in j) j[t] = false; }
+function toucher(o, c, degats, sens) { // c reçoit le coup
+  if (c.garde && c.sens === -sens) { c.vie -= degats * 0.15; c.pousse = sens * 5; son(140, 0.08, 0); eclater(c.x - sens * 24, c.y - 60, '#9be4ff', 5); return; } c.vie -= degats; c.sonne = 16; c.coup = null; c.pousse = sens * 9; c.energie = Math.min(100, c.energie + 8); o.energie = Math.min(100, o.energie + 16); secousse = 8; eclater(c.x, c.y - 60, '#ffd23f', 12); son(190, 0.14, -70, 'sawtooth'); if (o === a) score += Math.round(degats);
+}
+function agir(o, c, k) { // o joue avec les touches k contre c
+  const sol = o.y >= SOL, neuf = k.action && !o.appui; o.appui = !!k.action; o.pousse *= 0.82; o.x += o.pousse; o.vy += 0.8; o.y = Math.min(SOL, o.y + o.vy); if (o.y >= SOL) o.vy = 0; o.sonne--; o.garde = false;
+  if (o.sonne <= 0) {
+    if (o.coup) { const m = COUPS[o.coup]; o.t++; if (o.t === m.touche && Math.abs(c.x - o.x) < m.portee && Math.sign(c.x - o.x || o.sens) === o.sens && Math.abs(c.y - o.y) < 90) toucher(o, c, m.degats * (0.6 + o.force * 0.08), o.sens); if (o.t >= m.duree) o.coup = null; }
+    else if (neuf && k.bas && o.energie >= 100) { o.energie = 0; boules.push({ x: o.x + o.sens * 50, y: o.y - 60, sens: o.sens, de: o }); son(500, 0.4, -300); }
+    else if (neuf) { o.coup = !sol ? 'saute' : k.gauche || k.droite ? 'pied' : 'poing'; o.t = 0; son(330, 0.06, 80, 'triangle'); }
+    else if (k.bas && sol) o.garde = true;
+    if (!o.garde && (!o.coup || !sol)) { const v = (k.droite ? 1 : 0) - (k.gauche ? 1 : 0); o.x += v * 5; if (k.haut && sol && !o.coup) { o.vy = -15; son(260, 0.1, 160); } }
+    if (!o.coup) o.sens = c.x >= o.x ? 1 : -1;
+  } o.x = borne(o.x, 50, L - 50);
+}
+function penser(o, c, force) { // l'ordinateur choisit ses touches de temps en temps : plus il est fort, plus il va vite
+  if (--o.ideeT > 0) { if (o.ideeT < 3) o.idee.action = false; return o.idee; } const q = Math.abs(c.x - o.x), vers = c.x > o.x ? 'droite' : 'gauche', loin = c.x > o.x ? 'gauche' : 'droite', h = Math.random(), k = {}; o.ideeT = Math.round(hasard(8, 34 - force * 2.2)); o.appui = false;
+  if (c.coup && q < 130 && h < force * 0.075) k.bas = true; else if (boules.some((x) => x.de === c && Math.abs(x.x - o.x) < 220) && h < 0.3 + force * 0.06) k.haut = true; else if (q > 130) { if (o.energie >= 100 && h < 0.5) { k.bas = k.action = true; } else { k[vers] = true; if (h < 0.12) k.haut = true; } } else if (h < 0.3 + force * 0.055) { k.action = true; if (Math.random() < 0.45) k[vers] = true; } else if (h < 0.82) k[loin] = true; return (o.idee = k);
+}
+function finManche() {
+  const gagne = a.vie === b.vie ? Math.random() < 0.5 : a.vie / a.max > b.vie / b.max; manches[gagne ? 0 : 1]++; if (gagne) score += 100 + Math.round(Math.max(0, a.vie)); son(gagne ? 520 : 200, 0.5, gagne ? 300 : -100);
+  if (manches[1] >= R.manches) return fin(false, R.deux ? 'Le joueur 2 gagne le combat.' : `${b.nom} t'a battu.`); if (manches[0] >= R.manches) { if (R.deux) return fin(true, `${a.nom} gagne le combat.`); rang++; manches = [0, 0]; if (rang >= RIVAUX.length) return fin(true, 'Tu gagnes le tournoi.'); } manche();
+}
+demarrer({
+  aide: R.deux ? 'Joueur 1 : ZQSD et espace. Joueur 2 : flèches et Entrée. Bas : se protéger. Barre jaune pleine : bas et frapper.' : 'Flèches pour bouger et sauter, espace pour frapper. Avance et frappe : coup de pied. Bas : te protéger. Barre jaune pleine : bas et espace.',
+  nouveau() { rang = 0; manches = [0, 0]; eclats = []; manche(); },
+  faire() {
+    secousse--; if (attente > 0) { attente--; return; } chrono--; const k1 = R.deux ? J1 : T, k2 = R.deux ? J2 : penser(b, a, RIVAUX[rang].force); agir(a, b, k1); agir(b, a, k2);
+    const q = b.x - a.x; if (Math.abs(q) < 54 && Math.abs(a.y - b.y) < 80) { const s = (Math.sign(q) || 1) * (54 - Math.abs(q)) / 2; a.x = borne(a.x - s, 50, L - 50); b.x = borne(b.x + s, 50, L - 50); }
+    for (const x of boules) { x.x += x.sens * 10; const c = x.de === a ? b : a; if (!x.fini && Math.abs(c.x - x.x) < 36 && Math.abs(c.y - 60 - x.y) < 60) { x.fini = true; toucher(x.de, c, 22, x.sens); } } boules = boules.filter((x) => !x.fini && x.x > -40 && x.x < L + 40);
+    if (a.vie <= 0 || b.vie <= 0 || chrono <= 0) finManche();
+  },
+  dessin() {
+    d.save(); if (secousse > 0) d.translate(hasard(-4, 4), hasard(-3, 3)); d.fillStyle = R.ciel; d.fillRect(-10, -10, L + 20, H + 20); d.fillStyle = '#ffffff14'; d.beginPath(); d.arc(L / 2, SOL, 250, Math.PI, 0); d.fill(); d.fillStyle = '#0002'; for (let i = 0; i < 13; i++) d.fillRect(i * 80, SOL - 60 - (i * 53) % 90, 74, 200); d.fillStyle = R.sol; d.fillRect(-10, SOL, L + 20, H); d.fillStyle = '#ffffff18'; d.fillRect(-10, SOL, L + 20, 5);
+    for (const o of [a, b]) {
+      d.fillStyle = '#0005'; d.beginPath(); d.ellipse(o.x, SOL + 8, 44, 9, 0, 0, 7); d.fill(); const m = o.coup && COUPS[o.coup], p = m ? Math.sin(Math.min(1, o.t / m.duree) * Math.PI) : 0; if (o.sonne > 0 && o.sonne % 4 < 2) d.globalAlpha = 0.55; image(o.dessin, o.x + o.sens * p * 18, o.y - 56, 104, (o.sonne > 0 ? -0.25 : p * 0.22) * o.sens, o.sens > 0); d.globalAlpha = 1;
+      if (m) image(o.coup === 'poing' ? '👊' : '🦶', o.x + o.sens * (34 + p * (m.portee - 50)), o.y - (o.coup === 'poing' ? 66 : 34), 38, 0, o.sens < 0); if (o.garde) { d.strokeStyle = '#9be4ff'; d.lineWidth = 6; d.beginPath(); d.arc(o.x, o.y - 56, 66, o.sens > 0 ? -1 : 2.14, o.sens > 0 ? 1 : 4.14); d.stroke(); }
+    } for (const x of boules) image('🔥', x.x, x.y, 54, x.sens > 0 ? -1.57 : 1.57); dessinerEclats(); d.restore();
+    [[a, 24, 1], [b, L - 24, -1]].forEach(([o, x, s], i) => { const w = 380, barre = (y, h, v, c) => { d.fillStyle = '#0008'; d.fillRect(s > 0 ? x : x - w, y, w, h); d.fillStyle = c; const q = w * borne(v, 0, 1); d.fillRect(s > 0 ? x : x - q, y, q, h); }; barre(22, 24, o.vie / o.max, o.vie / o.max > 0.3 ? '#5fd07a' : '#ff6b5e'); barre(52, 9, o.energie / 100, o.energie >= 100 ? '#ffd23f' : '#c99a2c'); ecrire(o.nom, x, 82, 20, s > 0 ? 'left' : 'right'); for (let j = 0; j < R.manches; j++) { d.fillStyle = j < manches[i] ? '#ffd23f' : '#0006'; d.beginPath(); d.arc(x + s * (w - 12 - j * 24), 82, 8, 0, 7); d.fill(); } });
+    ecrire(String(Math.max(0, Math.ceil(chrono / 60))), L / 2, 40, 34, 'center'); if (attente > 0) ecrire(attente > 30 ? annonce : 'Combat !', L / 2, 230, 52, 'center');
+  },
+});
+</script>
+</body>
+</html>

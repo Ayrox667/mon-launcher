@@ -179,7 +179,7 @@ for (const b of document.querySelectorAll('[data-fvue]')) b.onclick = () => { fa
 
 // Les modèles déjà prêts, et les réglages d'un jeu
 let fabReg = null, envoi = null; // fabReg : { id, list }, list vaut null si le jeu n'a pas de réglages
-const EMOJIS = { heros: '🐱 🐶 🦊 🐸 🐵 🦖 🤖 👻 🧙 🥷 🦸 🧑‍🚀', ennemi: '🦔 🐍 🦀 👾 🧟 🐝 🦂 🐲', piece: '⭐ 🪙 💎 🍓 🍕 🐟 🍀 🎵', voiture: '🏎️ 🚗 🚙 🛻 🚓 🚑 🏍️', vaisseau: '🚀 🛸 ✈️ 🦅 🐝 🐉', boss: '🐙 🐲 👹 🤖 🦈 🎃', arme: '🔥 ❄️ ⚡ 🗡️ 🍌 💣 🎵', objet: '🍪 🍕 💎 🐮 🎮 🧁 ⚽' };
+const EMOJIS = { heros: '🐱 🐶 🦊 🐸 🐵 🦖 🤖 👻 🧙 🥷 🦸 🧑‍🚀', ennemi: '🦔 🐍 🦀 👾 🧟 🐝 🦂 🐲', piece: '⭐ 🪙 💎 🍓 🍕 🐟 🍀 🎵', voiture: '🏎️ 🚗 🚙 🛻 🚓 🚑 🏍️', vaisseau: '🚀 🛸 ✈️ 🦅 🐝 🐉', boss: '🐙 🐲 👹 🤖 🦈 🎃', arme: '🔥 ❄️ ⚡ 🗡️ 🍌 💣 🎵', objet: '🍪 🍕 💎 🐮 🎮 🧁 ⚽', chateau: '🏰 🏠 🏕️ 🎂 👑 🥚', sortie: '🏆 🚪 🌈 🏠 ⭐', cle_: '🗝️ 🔑 💳 🧲', tour1: '🏹 🔫 🐝 🧙', tour2: '❄️ 🧊 ⛄ 🕸️', tour3: '💣 ☄️ 🌋 🧨' };
 addEventListener('load', async () => { const list = await launcher.fabriqueModeles(); $('f-choix').replaceChildren(...list.map((m) => {
   const b = noeud('button', { type: 'button', onclick: async () => {
     b.disabled = true;
@@ -198,7 +198,7 @@ async function lireReglages(id) {
   if (id !== fabId) return;
   const list = r.list || null, pareil = fabReg?.id === id && JSON.stringify(fabReg.list) === JSON.stringify(list);
   fabReg = { id, list };
-  if (!pareil && list) $('f-champs').replaceChildren(...list.map((x) => champReglage(id, x)));
+  if (!pareil && list) $('f-champs').replaceChildren(...[...list].sort((a, b) => (b.type === 'plan') - (a.type === 'plan')).map((x) => champReglage(id, x)));
   if (!pareil) drawFabrique();
 }
 function champReglage(id, r) {
@@ -212,6 +212,13 @@ function champReglage(id, r) {
   if (r.type === 'oui') { const i = noeud('input', { type: 'checkbox', checked: r.val, onchange: () => regler(i.checked, 0) }); return noeud('label', { className: 'f-champ f-oui' }, i, r.nom); }
   if (r.type === 'couleur') { const i = noeud('input', { type: 'color', value: r.val, oninput: () => regler(i.value) }); return noeud('label', { className: 'f-champ f-oui' }, i, r.nom); }
   if (r.type === 'nombre') { const n = noeud('output', { textContent: r.val }), i = noeud('input', { type: 'range', min: r.min, max: r.max, value: r.val, oninput: () => { n.textContent = i.value; regler(Number(i.value)); } }); return noeud('label', { className: 'f-champ f-nombre' }, r.nom, n, i); }
+  if (r.type === 'plan') { // les niveaux se dessinent ; le texte reste là pour ceux qui préfèrent
+    const zone = noeud('textarea', { value: r.val, maxLength: r.max || 20000, spellcheck: false, rows: 9, wrap: 'off', oninput: () => { if (zone.value.trim()) regler(zone.value, 900); } });
+    zone.setAttribute('aria-label', `${r.nom}, en texte`);
+    const dessinDe = (d) => { const v = envoi?.id === id && Object.hasOwn(envoi.valeurs, d) ? envoi.valeurs[d] : fabReg?.list?.find((x) => x.cle === d)?.val; return typeof v === 'string' ? v : d; };
+    return noeud('div', { className: 'f-champ' }, noeud('span', { textContent: r.nom }), noeud('button', { type: 'button', className: 'bouton f-plan', textContent: 'Dessiner les niveaux', onclick: () => ouvrirNiveaux({ ...r, val: zone.value }, dessinDe, (texte) => { zone.value = texte; regler(texte, 0); }) }),
+      noeud('details', {}, noeud('summary', { textContent: 'Les changer en texte' }), noeud('small', { textContent: `Un signe par case, une ligne vide entre deux niveaux. ${r.cases.map(([s, nom]) => `${s} ${nom.toLowerCase()}`).join(', ')}, . rien.` }), zone));
+  }
   const i = noeud(r.type === 'long' ? 'textarea' : 'input', { value: r.val, maxLength: r.max || 200, spellcheck: false, oninput: () => { if (i.value.trim()) regler(i.value, 900); } });
   if (r.type === 'long') { i.rows = 9; i.wrap = 'off'; }
   const label = noeud('label', { className: 'f-champ' }, r.nom, ...(r.aide ? [noeud('small', { textContent: r.aide })] : []), i);

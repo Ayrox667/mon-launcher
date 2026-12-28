@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La forêt des deux chemins</title>
+<style>
+/*commun.css*/
+main { height: 100vh; overflow-y: auto; display: grid; align-content: center; justify-items: center; gap: 24px; padding: 30px; } main.neuve > * { animation: vient .45s both; } @keyframes vient { from { opacity: 0; translate: 0 10px; } }
+#sac { min-height: 30px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: #fffb; font-size: 16px; } #sac b { padding: 3px 12px; border-radius: 9px; background: #fff2; color: #fff; font-weight: 500; }
+#dessin { font: 110px/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; } #recit { max-width: 34em; font-size: var(--texte); line-height: 1.55; white-space: pre-line; }
+#choix { display: grid; gap: 10px; width: min(620px, 100%); } #choix button { padding: 15px 22px; text-align: left; font-size: 19px; background: var(--bouton); } #choix button:hover:enabled { filter: brightness(1.18); } #choix button:disabled { opacity: .5; cursor: default; }
+@media (prefers-reduced-motion: reduce) { main.neuve > * { animation: none; } }
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "La forêt des deux chemins", "max": 60},
+  {"cle": "fond", "nom": "Couleur du fond", "type": "couleur", "val": "#16302b"},
+  {"cle": "bouton", "nom": "Couleur des choix", "type": "couleur", "val": "#2f6b5e"},
+  {"cle": "texte", "nom": "Taille du texte", "type": "nombre", "val": 22, "min": 16, "max": 34},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true},
+  {"cle": "histoire", "nom": "Ton histoire", "type": "long", "val": "# depart\n! 🌲\nTu te réveilles au milieu d'une forêt. Il fait presque nuit. Un petit sac est posé à côté de toi, et une lumière brille au loin.\n> Ouvrir le sac -> sac\n> Marcher vers la lumière -> cabane\n\n# sac\n! 🎒\nDans le sac, tu trouves une lampe et un vieux morceau de pain.\n+ lampe\n+ pain\n> Marcher vers la lumière -> cabane\n> Suivre un sentier sombre -> grotte\n\n# cabane\n! 🏚️\nLa lumière vient d'une cabane. Une vieille dame te regarde par la fenêtre. Un loup dort devant la porte.\n> Donner ton pain au loup [pain] -> loup\n> Frapper à la fenêtre -> dame\n> Faire demi-tour vers la grotte -> grotte\n\n# loup\n! 🐺\nLe loup mange le pain et remue la queue. Il te suit partout maintenant.\n- pain\n+ loup\n> Entrer dans la cabane -> dame\n\n# dame\n! 👵\n« Le village est de l'autre côté de la grotte, dit la dame. Mais un dragon la garde. Prends cette clé, elle te servira. »\n+ clé\n> Partir vers la grotte -> grotte\n> Rester dormir ici -> dormir\n\n# dormir\n! 🛏️\n* perdu\nTu t'endors près du feu. Quand tu te réveilles, cent ans ont passé...\n\n# grotte\n! 🕳️\nL'entrée de la grotte est toute noire. Tu entends quelqu'un respirer.\n> Allumer ta lampe [lampe] -> dragon\n> Avancer dans le noir -> trou\n> Retourner à la cabane -> cabane\n\n# trou\n! 💫\n* perdu\nTu ne vois rien, et tu tombes dans un trou. Une lampe t'aurait bien aidé.\n\n# dragon\n! 🐲\nAvec ta lampe, tu vois un dragon énorme. Il est assis devant une porte en fer.\n> Envoyer le loup lui parler [loup] -> ami\n> Passer sur la pointe des pieds -> porte\n\n# ami\n! 🤝\nLe loup et le dragon se connaissent depuis toujours ! Le dragon te porte sur son dos jusqu'au village.\n> Regarder la vue -> heros\n\n# porte\n! 🚪\nLe dragon ne t'a pas vu. La porte en fer est fermée.\n> Ouvrir avec la clé [clé] -> village\n> Taper très fort sur la porte -> reveil\n\n# reveil\n! 🔥\n* perdu\nLe bruit réveille le dragon. Il n'aime pas du tout ça.\n\n# village\n! 🏘️\n* gagné\nLa porte s'ouvre sur le village. Tu es rentré chez toi !\n\n# heros\n! 🏆\n* gagné\nTu arrives au village sur le dos d'un dragon. Tout le monde t'applaudit : tu as trouvé la meilleure fin.", "aide": "# nom d'une page, puis son texte. ! son dessin. > un choix -> la page où il mène. + un objet reçu, - un objet perdu. [objet] après un choix : il faut l'avoir. * gagné ou * perdu : c'est une fin.", "max": 20000}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+document.body.style.background = R.fond; document.documentElement.style.setProperty('--bouton', R.bouton); document.documentElement.style.setProperty('--texte', `${R.texte}px`);
+const PAGES = new Map(); // nom -> { dessin, texte, choix, recoit, perd, fin }
+{ let p = null; for (const brut of R.histoire.split('\n')) { const l = brut.trim(); if (l.startsWith('#')) { p = { nom: l.slice(1).trim(), dessin: '', texte: [], choix: [], recoit: [], perd: [], fin: '' }; if (!PAGES.has(p.nom.toLowerCase())) PAGES.set(p.nom.toLowerCase(), p); } else if (p && l) { const s = l.slice(1).trim(); if (l[0] === '!') p.dessin = s; else if (l[0] === '+') p.recoit.push(s); else if (l[0] === '-' && l[1] !== '>') p.perd.push(s); else if (l[0] === '*') p.fin = /^gagn/i.test(s) ? 'gagné' : 'perdu'; else if (l[0] === '>') { const [, texte, , objet, vers] = /^(.*?)\s*(\[([^\]]*)\])?\s*->\s*(.+)$/.exec(s) || [0, s, 0, '', '']; p.choix.push({ texte, objet: (objet || '').trim(), vers: vers.trim() }); } else p.texte.push(l); } } }
+const FINS = [...PAGES.values()].filter((p) => p.fin || !p.choix.length), cleFins = `fins ${location.pathname}`, vues = new Set((() => { try { return JSON.parse(localStorage.getItem(cleFins)) || []; } catch { return []; } })());
+const page = document.createElement('main'); document.body.prepend(page); page.innerHTML = '<div id="sac"></div><div id="dessin"></div><p id="recit"></p><div id="choix"></div>';
+const $ = (id) => document.getElementById(id); let sac, ici, chemin;
+const nouvelle = (balise, texte, clic) => Object.assign(document.createElement(balise), { textContent: texte, ...(clic && { onclick: clic }) });
+function aller(nom) {
+  const p = PAGES.get(nom.toLowerCase()), avant = ici; $('choix').replaceChildren();
+  if (!p) { $('dessin').textContent = '✏️'; $('recit').textContent = nom ? `La page « ${nom} » n'est pas encore écrite. Ajoute-la dans les réglages du jeu.` : 'Écris ton histoire dans les réglages du jeu.'; if (avant) $('choix').append(nouvelle('button', 'Revenir', () => aller(avant.nom))); return; }
+  ici = p; chemin.push(p.nom); for (const o of p.recoit) if (!sac.includes(o)) { sac.push(o); son(620, 0.2, 260); } sac = sac.filter((o) => !p.perd.includes(o)); $('dessin').textContent = p.dessin; $('recit').textContent = p.texte.join('\n'); $('sac').replaceChildren(...(sac.length ? ['Dans ton sac :', ...sac] : []).map((o, i) => nouvelle(i ? 'b' : 'span', o))); page.classList.remove('neuve'); void page.offsetWidth; page.classList.add('neuve'); page.scrollTop = 0;
+  const bouts = p.choix.map((c) => { const manque = c.objet && !sac.includes(c.objet), b = nouvelle('button', manque ? `${c.texte} (il te faut : ${c.objet})` : c.texte, () => { son(420, 0.08, 60, 'triangle'); aller(c.vers); }); b.disabled = !!manque; return b; }); $('choix').append(...bouts); if (p.fin || !p.choix.length) $('choix').append(nouvelle('button', 'Voir le résultat', () => terminer(p)));
+}
+function terminer(p) { vues.add(p.nom); localStorage.setItem(cleFins, JSON.stringify([...vues])); const n = FINS.filter((f) => vues.has(f.nom)).length; score = n * 100 + (p.fin === 'gagné' ? 50 : 0); fin(p.fin !== 'perdu', `Tu as trouvé ${n} fin${n > 1 ? 's' : ''} sur ${FINS.length}.`); }
+demarrer({ aide: 'Lis, puis choisis. Tes choix et les objets de ton sac changent la fin.', nouveau() { sac = []; chemin = []; ici = null; aller(PAGES.values().next().value?.nom || ''); } });
+addEventListener('keydown', (e) => { const n = '123456789'.indexOf(e.key); if (etat === 'joue' && n >= 0) $('choix').children[n]?.click(); });
+</script>
+</body>
+</html>

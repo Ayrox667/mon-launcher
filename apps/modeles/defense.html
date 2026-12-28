@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La forêt en danger</title>
+<style>
+/*commun.css*/
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "La forêt en danger", "max": 60},
+  {"cle": "ennemis", "nom": "Les ennemis", "type": "texte", "val": "🐛 🐜 🕷️ 🦂 🐺", "aide": "Du plus faible au plus fort, avec un espace entre chaque.", "max": 60},
+  {"cle": "boss", "nom": "Le boss", "type": "image", "val": "🐲", "max": 16},
+  {"cle": "chateau", "nom": "À protéger", "type": "image", "val": "🏰", "max": 16},
+  {"cle": "tour1", "nom": "La tour rapide", "type": "image", "val": "🏹", "max": 16},
+  {"cle": "tour2", "nom": "La tour de glace", "type": "image", "val": "❄️", "max": 16},
+  {"cle": "tour3", "nom": "Le canon", "type": "image", "val": "💣", "max": 16},
+  {"cle": "argent", "nom": "Argent au départ", "type": "nombre", "val": 160, "min": 50, "max": 500},
+  {"cle": "vies", "nom": "Vies", "type": "nombre", "val": 10, "min": 1, "max": 30},
+  {"cle": "vagues", "nom": "Vagues par niveau", "type": "nombre", "val": 6, "min": 2, "max": 20},
+  {"cle": "force", "nom": "Force des ennemis", "type": "nombre", "val": 4, "min": 1, "max": 10},
+  {"cle": "herbe", "nom": "Couleur de l'herbe", "type": "couleur", "val": "#3f7d46"},
+  {"cle": "route", "nom": "Couleur du chemin", "type": "couleur", "val": "#c9a56b"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true},
+  {"cle": "niveaux", "nom": "Les niveaux", "type": "plan", "val": ".#............#.........\n........#...............\nJ======#.........#.#....\n...#..=.................\n......=......=======....\n...#..=....#.=.....=....\n.....#=......=.....=....\n.....#=......=.....=....\n......=.....#=.....=#...\n......========#....=#...\n..#...............#====D\n........#..........#....\n...#...#...............#\n\n.........#..............\n....#...........#..#..#.\n......#.........======#.\n..#.=======.....=....=..\n....=.#...=.....=#...=.#\n....=.....=#..#.=....=..\n....=...#.=#....=....=#.\n....=...#.=.....=#.#.==D\n....=#....=.....=.#.....\n....=##...=.....=.......\nJ====....#=======.......\n.......#................\n................#.......\n\n...#............#.......\n........========.#......\n........=.#....=.....##.\n....#...=......=........\n........=..#...=....===D\n........=......=....=##.\nJ========......=....=...\n..####......#..=#..#=#..\n..#............=....=...\n...==================#..\n...=...........=........\n...=============...#....\n.........##....#........", "max": 20000, "cases": [["=", "Le chemin", "route"], ["#", "Un arbre", "🌲"], ["J", "L'entrée", "🕳️"], ["D", "Le château", "chateau"]], "fond": "herbe", "lignes": 13, "colonnes": 24, "colonnesMax": 24, "passe": "=JD", "neuf": "........................\n........................\n........................\n........................\n........................\n........................\nJ======================D\n........................\n........................\n........................\n........................\n........................\n........................"}
+]</script>
+<script>
+/*commun.js*/
+/* ----- Le jeu ----- */
+const CASE = 40, BAS = 520; // le terrain, puis la barre des tours
+const TOURS = [{ dessin: R.tour1, nom: 'Rapide', prix: 50, degats: 13, portee: 125, cadence: 26 }, { dessin: R.tour2, nom: 'Glace', prix: 70, degats: 6, portee: 110, cadence: 34, glace: true }, { dessin: R.tour3, nom: 'Canon', prix: 110, degats: 34, portee: 145, cadence: 80, zone: 62 }];
+const FORMES = R.ennemis.split(/\s+/).filter(Boolean), plans = R.niveaux.split(/\n\s*\n/).map((n) => n.split('\n').map((l) => l.trimEnd()).filter(Boolean)).filter((n) => n.length);
+let niveau, carte, chemin, tours, ennemis, tirs, argent, vies, vague, afaire, pause_, choix = 0, curseur = { cx: 12, cy: 6, vu: false }, message = '', messageT = 0;
+function tracer() { // le plus court chemin du départ à l'arrivée
+  let dep = null, arr = null; carte.forEach((l, y) => [...l].forEach((s, x) => { if (s === 'J') dep = [x, y]; if (s === 'D') arr = [x, y]; })); if (!dep || !arr) return []; const vu = new Map([[String(dep), null]]), file = [dep];
+  while (file.length) { const c = file.shift(); if (String(c) === String(arr)) break; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [c[0] + a, c[1] + b]; if ('=D'.includes(carte[n[1]]?.[n[0]] || ' ') && !vu.has(String(n))) { vu.set(String(n), c); file.push(n); } } }
+  if (!vu.has(String(arr))) return []; const l = []; for (let c = arr; c; c = vu.get(String(c))) l.unshift({ x: c[0] * CASE + 20, y: c[1] * CASE + 20 }); return l;
+}
+const dire = (t) => { message = t; messageT = 110; };
+function charger() { carte = plans[niveau] || []; chemin = tracer(); tours = []; ennemis = []; tirs = []; argent = R.argent + niveau * 40; vague = 0; afaire = []; pause_ = 420; if (chemin.length < 2) dire('Le chemin de ce niveau est coupé : répare-le dans les réglages.'); }
+function lancer() { // la vague suivante
+  if (vague >= R.vagues || chemin.length < 2) return; vague++; const n = 6 + vague * 2, dur = (0.55 + R.force * 0.12) * (1 + niveau * 0.45), rang = Math.min(FORMES.length - 1, Math.floor((vague - 1 + niveau) / 2)); afaire = [];
+  for (let i = 0; i < n; i++) { const r = Math.max(0, i % 3 ? rang : rang - 1); afaire.push({ dessin: FORMES[r] || '👾', vie: (26 + vague * 13) * dur * (1 + r * 0.12), v: 1 + (r % 3) * 0.22, or: 7 + Math.floor(vague / 3) }); } if (vague % 5 === 0 || vague === R.vagues) afaire.push({ dessin: R.boss, vie: (26 + vague * 13) * dur * 9, v: 0.65, or: 60, gros: true }); pause_ = 0; son(300, 0.4, 200);
+}
+const tourEn = (cx, cy) => tours.find((t) => t.cx === cx && t.cy === cy), coutPlus = (t) => Math.round(TOURS[t.type].prix * 0.8 * t.niveau);
+function poser(cx, cy, type = choix) { // construit, ou améliore la tour déjà là
+  const t = tourEn(cx, cy); if (t) { if (t.niveau >= 3) return dire('Cette tour est au maximum.'); if (argent < coutPlus(t)) return dire(`Améliorer coûte ${coutPlus(t)}.`); argent -= coutPlus(t); t.paye += coutPlus(t); t.niveau++; son(500, 0.2, 300); eclater(t.x, t.y, '#ffd23f'); return true; }
+  if (carte[cy]?.[cx] !== '.') return dire('Tu ne peux pas construire ici.'); if (argent < TOURS[type].prix) return dire(`Il te faut ${TOURS[type].prix} pièces.`); argent -= TOURS[type].prix; tours.push({ cx, cy, x: cx * CASE + 20, y: cy * CASE + 20, type, niveau: 1, pret: 0, paye: TOURS[type].prix, angle: 0 }); son(360, 0.12, 120); return true;
+}
+function vendre(cx, cy) { const t = tourEn(cx, cy); if (!t) return; argent += Math.round(t.paye * 0.6); tours = tours.filter((x) => x !== t); son(240, 0.15, -60); }
+function blesser(e, n) { e.vie -= n; e.coup = 5; if (e.vie <= 0 && !e.mort) { e.mort = true; argent += e.or; score += e.gros ? 50 : 5; eclater(e.x, e.y, '#b6e3a1', 8); son(200, 0.08, 90, 'triangle'); } }
+demarrer({
+  aide: 'Clique sur l\'herbe pour construire une tour, et sur une tour pour l\'améliorer. Clic droit : la vendre. 1, 2, 3 : choisir la tour. Tu peux aussi jouer avec les flèches et espace.',
+  nouveau() { niveau = 0; vies = R.vies; eclats = []; charger(); },
+  touche(t) { const c = curseur; if (t === 'action') { if (c.cy > 12) lancer(); else poser(c.cx, c.cy); } else { c.cx = borne(c.cx + (t === 'droite') - (t === 'gauche'), 0, 23); c.cy = borne(c.cy + (t === 'bas') - (t === 'haut'), 0, 13); } c.vu = true; },
+  faire() {
+    messageT--; if (pause_ > 0 && --pause_ === 0) lancer(); if (afaire.length && --afaire.t0 !== 0 && !(afaire.t0 > 0)) { const e = afaire.shift(); ennemis.push({ ...e, max: e.vie, x: chemin[0].x, y: chemin[0].y, i: 1, fait: 0, gel: 0, coup: 0 }); afaire.t0 = 34; }
+    for (const e of ennemis) { e.gel--; e.coup--; let reste = e.v * (e.gel > 0 ? 0.45 : 1); e.fait += reste; while (reste > 0 && e.i < chemin.length) { const p = chemin[e.i], q = Math.hypot(p.x - e.x, p.y - e.y); if (q <= reste) { e.x = p.x; e.y = p.y; e.i++; reste -= q; } else { e.x += (p.x - e.x) / q * reste; e.y += (p.y - e.y) / q * reste; reste = 0; } }
+      if (e.i >= chemin.length) { e.mort = true; vies -= e.gros ? 5 : 1; son(150, 0.3, -60, 'sawtooth'); eclater(e.x, e.y, '#ff6b5e'); if (vies <= 0) { vies = 0; return fin(false, `Le château est tombé au niveau ${niveau + 1}, vague ${vague}.`); } } }
+    ennemis = ennemis.filter((e) => !e.mort);
+    for (const t of tours) { t.pret--; if (t.pret > 0) continue; const m = TOURS[t.type], portee = m.portee * (1 + (t.niveau - 1) * 0.12), c = ennemis.filter((e) => !e.mort && Math.hypot(e.x - t.x, e.y - t.y) < portee).sort((a, b) => b.fait - a.fait)[0]; if (!c) continue; t.pret = m.cadence; t.angle = 12; tirs.push({ x: t.x, y: t.y, c, type: t.type, n: m.degats * (1 + (t.niveau - 1) * 0.75) }); }
+    for (const s of tirs) { const m = TOURS[s.type], q = Math.hypot(s.c.x - s.x, s.c.y - s.y); if (q > 9) { s.x += (s.c.x - s.x) / q * 9; s.y += (s.c.y - s.y) / q * 9; continue; } s.fini = true; if (m.zone) { eclater(s.x, s.y, '#ff9f43', 10); for (const e of ennemis) if (Math.hypot(e.x - s.x, e.y - s.y) < m.zone) blesser(e, s.n); } else { if (!s.c.mort) blesser(s.c, s.n); if (m.glace) s.c.gel = 100; } } tirs = tirs.filter((s) => !s.fini); ennemis = ennemis.filter((e) => !e.mort);
+    if (vague && !afaire.length && !ennemis.length && !pause_) { argent += 20 + vague * 4; score += 20; if (vague >= R.vagues) { niveau++; if (niveau >= plans.length) return fin(true, 'Tu as sauvé tout le monde.'); son(520, 0.4, 300); dire(`Niveau ${niveau + 1}`); charger(); } else pause_ = 300; }
+  },
+  dessin() {
+    d.fillStyle = R.herbe; d.fillRect(0, 0, L, BAS); d.fillStyle = '#ffffff0c'; for (let y = 0; y < 13; y++) for (let x = y % 2; x < 24; x += 2) d.fillRect(x * CASE, y * CASE, CASE, CASE);
+    carte.forEach((l, cy) => [...l].forEach((s, cx) => { if ('=JD'.includes(s)) { d.fillStyle = R.route; d.fillRect(cx * CASE, cy * CASE, CASE + 1, CASE + 1); } else if (s === '#') image('🌲', cx * CASE + 20, cy * CASE + 18, 34); })); if (chemin[0]) { image('🕳️', chemin[0].x, chemin[0].y, 34); image(R.chateau, chemin.at(-1).x - 4, chemin.at(-1).y - 6, 52); }
+    const c = curseur, ici = tourEn(c.cx, c.cy); if (c.vu && c.cy < 13) { const m = TOURS[ici ? ici.type : choix]; d.fillStyle = '#ffffff1f'; d.beginPath(); d.arc(c.cx * CASE + 20, c.cy * CASE + 20, m.portee * (1 + ((ici?.niveau || 1) - 1) * 0.12), 0, 7); d.fill(); d.strokeStyle = ici || carte[c.cy]?.[c.cx] === '.' ? '#fff' : '#ff6b5e'; d.lineWidth = 2; d.strokeRect(c.cx * CASE + 1, c.cy * CASE + 1, CASE - 2, CASE - 2); }
+    for (const t of tours) { d.fillStyle = '#0004'; d.beginPath(); d.arc(t.x, t.y, 18, 0, 7); d.fill(); t.angle--; image(TOURS[t.type].dessin, t.x, t.y, t.angle > 0 ? 30 : 26); for (let i = 1; i < t.niveau; i++) { d.fillStyle = '#ffd23f'; d.beginPath(); d.arc(t.x - 12 + i * 8, t.y + 17, 3, 0, 7); d.fill(); } }
+    for (const e of ennemis) { if (e.gel > 0) { d.fillStyle = '#8fd8ff66'; d.beginPath(); d.arc(e.x, e.y, e.gros ? 28 : 18, 0, 7); d.fill(); } image(e.dessin, e.x, e.y, e.gros ? 52 : 28); const w = e.gros ? 50 : 28; d.fillStyle = '#0008'; d.fillRect(e.x - w / 2, e.y - (e.gros ? 34 : 22), w, 4); d.fillStyle = '#7be08a'; d.fillRect(e.x - w / 2, e.y - (e.gros ? 34 : 22), w * Math.max(0, e.vie / e.max), 4); }
+    for (const s of tirs) { d.fillStyle = ['#fff', '#9be4ff', '#2b2b2b'][s.type]; d.beginPath(); d.arc(s.x, s.y, s.type === 2 ? 7 : 4, 0, 7); d.fill(); } dessinerEclats();
+    d.fillStyle = '#12161d'; d.fillRect(0, BAS, L, 80); TOURS.forEach((t, i) => { const x = 16 + i * 150; d.fillStyle = i === choix ? '#3a4658' : '#1f2631'; d.fillRect(x, BAS + 10, 140, 60); image(t.dessin, x + 30, BAS + 40, 32); ecrire(t.nom, x + 56, BAS + 30, 16); ecrire(`${t.prix}`, x + 56, BAS + 52, 16, 'left', argent >= t.prix ? '#ffd23f' : '#ff8a7a'); });
+    ecrire(`🪙 ${argent}`, 484, BAS + 28, 20); ecrire(`❤️ ${vies}`, 484, BAS + 56, 20); ecrire(`Niveau ${Math.min(niveau + 1, plans.length)} sur ${plans.length}`, 600, BAS + 28, 17); ecrire(`Vague ${vague} sur ${R.vagues}`, 600, BAS + 56, 17);
+    const peut = pause_ > 0; d.fillStyle = peut ? '#2f9e5b' : '#1f2631'; d.fillRect(770, BAS + 10, 174, 60); if (c.vu && c.cy > 12) { d.strokeStyle = '#fff'; d.strokeRect(770, BAS + 10, 174, 60); } ecrire(peut ? 'Lancer la vague' : 'En cours', 857, BAS + 32, 17, 'center'); if (peut) ecrire(`dans ${Math.ceil(pause_ / 60)} s`, 857, BAS + 54, 14, 'center'); if (messageT > 0) ecrire(message, L / 2, 40, 22, 'center');
+  },
+});
+const viser = (e) => { const r = toile.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * L, y = (e.clientY - r.top) / r.height * H; return { x, y, cx: borne(Math.floor(x / CASE), 0, 23), cy: Math.floor(y / CASE) }; };
+toile.onpointermove = (e) => { const p = viser(e); if (p.cy < 13 && p.cy >= 0) curseur = { cx: p.cx, cy: p.cy, vu: true }; else curseur.vu = false; };
+toile.onpointerdown = (e) => { if (etat !== 'joue') return; const p = viser(e); if (e.button === 2) return vendre(p.cx, p.cy); if (e.button) return; if (p.y >= BAS) { const i = Math.floor((p.x - 16) / 150); if (i >= 0 && i < 3) choix = i; else if (p.x > 770 && pause_ > 0) lancer(); return; } poser(p.cx, p.cy); };
+toile.oncontextmenu = (e) => e.preventDefault();
+addEventListener('keydown', (e) => { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0) choix = n; });
+</script>
+</body>
+</html>

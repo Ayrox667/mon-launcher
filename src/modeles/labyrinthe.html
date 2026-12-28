@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le labyrinthe perdu</title>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { height: 100vh; overflow: hidden; background: #0b0d12; color: #fff; font: 18px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; user-select: none; }
+canvas { position: fixed; inset: 0; margin: auto; display: block; }
+#ecran { position: fixed; inset: 0; z-index: 5; display: grid; place-content: center; justify-items: center; gap: 16px; padding: 30px; text-align: center; background: #0b0d12cc; }
+#ecran[hidden] { display: none; }
+#ecran h1 { font-size: clamp(30px, 6vw, 58px); line-height: 1.1; } #ecran p { max-width: 46ch; color: #c9d1da; }
+button { font: 600 18px/1.3 inherit; font-family: inherit; color: inherit; border: 0; border-radius: 12px; cursor: pointer; }
+#ecran button { padding: 14px 30px; font-size: 20px; background: #fff; color: #14181c; } #ecran button:hover { background: #e2e7ec; }
+#ecran .choix { display: grid; grid-auto-flow: column; gap: 14px; } #ecran .choix button { width: 200px; padding: 20px 14px; font-size: 18px; } #ecran .choix b { display: block; font-size: 38px; }
+:focus-visible { outline: 3px solid #7db4ff; outline-offset: 3px; }
+
+</style>
+</head>
+<body>
+<!-- Les réglages du jeu. Le launcher sait les changer tout seul : garde ce bloc et ses noms -->
+<script type="application/json" id="reglages">[
+  {"cle": "titre", "nom": "Le titre", "type": "texte", "val": "Le labyrinthe perdu", "max": 60},
+  {"cle": "heros", "nom": "Le héros", "type": "image", "val": "🧝", "max": 16},
+  {"cle": "ennemi", "nom": "Les fantômes", "type": "image", "val": "👻", "max": 16},
+  {"cle": "piece", "nom": "À ramasser", "type": "image", "val": "💎", "max": 16},
+  {"cle": "cle_", "nom": "La clé", "type": "image", "val": "🗝️", "max": 16},
+  {"cle": "sortie", "nom": "La sortie", "type": "image", "val": "🏆", "max": 16},
+  {"cle": "vies", "nom": "Vies", "type": "nombre", "val": 3, "min": 1, "max": 9},
+  {"cle": "vitesse", "nom": "Vitesse du héros", "type": "nombre", "val": 4, "min": 2, "max": 7},
+  {"cle": "ennemis", "nom": "Vitesse des fantômes", "type": "nombre", "val": 2, "min": 0, "max": 6},
+  {"cle": "hasard_", "nom": "Labyrinthes au hasard à la fin", "type": "nombre", "val": 2, "min": 0, "max": 10},
+  {"cle": "noir", "nom": "Dans le noir, avec une lampe", "type": "oui", "val": false},
+  {"cle": "mur", "nom": "Couleur des murs", "type": "couleur", "val": "#3d4f7c"},
+  {"cle": "sol", "nom": "Couleur du sol", "type": "couleur", "val": "#161c2c"},
+  {"cle": "sons", "nom": "Les sons", "type": "oui", "val": true},
+  {"cle": "niveaux", "nom": "Les niveaux", "type": "plan", "val": "#########################\n#J..#...................#\n###.#.#.#.#.#.###.#####.#\n#.....#.........#...#.#.#\n#.#########.###.#.#.#.#.#\n#....o#....f..#.#..o..#.#\n#.###.#.#.#####.#######.#\n#.#.....#....o..#......o#\n#.#.#########.###.#.###.#\n#....................f..#\n#.###.#.#.###.#.###.#####\n#............o#.........#\n#.###.#.###.#.###.#.###.#\n#.................#....D#\n#########################\n\n#########################\n#J.............f.......c#\n#.#.#.#####.#######.###.#\n#.#.....#...#o...o......#\n#.#.#.#.#.###.###.###.###\n#.#.....#...........#...#\n#.#.#.#.#.#.#.#.#.#####.#\n#.....#.#.#..........o..#\n#####.#.#.#.###.#######.#\n#..o..#o#.#...#......f..#\n#.#.###.#####.#.#.#####.#\n#.....#...#...#.....#...#\n#.###.#.#.#.###.#.#.#.###\n#...#....o..#.....#...PD#\n#########################\n\n#########################\n#J..#.....#o............#\n###.#.#.#.###.#.#######.#\n#.#....f......#.........#\n#.#.#.#.###.###########.#\n#...#.#....c............#\n#.###.###.#.#######.#.#.#\n#...#......o........#.#.#\n###.#####.#####.#.#.#.#.#\n#...#.......#o..#....o#.#\n#.#.#.###.#.#.###.###.#.#\n#..f......#.#f#...#.....#\n#.#####.#.#.#.#.###.#.###\n#o...o.....o..#.....#.PD#\n#########################", "max": 20000, "cases": [["#", "Un mur", "mur"], ["o", "À ramasser", "piece"], ["f", "Un fantôme", "ennemi"], ["c", "Une clé", "cle_"], ["P", "Une porte", "🚪"], ["J", "Le départ", "heros"], ["D", "La sortie", "sortie"]], "fond": "sol", "lignes": 15, "colonnes": 25, "colonnesMax": 61, "passe": ".ofcPJD", "neuf": "#########################\n#J......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#.......................#\n#......................D#\n#########################"}
+]</script>
+<script>
+/* ----- Outils du jeu ----- */
+const R = Object.fromEntries(JSON.parse(document.getElementById('reglages').textContent).map((r) => [r.cle, r.val])); // tes réglages : R.vitesse, R.vies...
+const L = 960, H = 600; // taille du jeu
+const hasard = (a, b) => a + Math.random() * (b - a), auHasard = (liste) => liste[Math.floor(Math.random() * liste.length)], borne = (v, a, b) => Math.min(b, Math.max(a, v));
+document.title = R.titre;
+const cadre = document.createElement('div'); cadre.id = 'ecran'; document.body.append(cadre);
+let etat = 'menu', jeu = null, score = 0;
+
+// Sons, faits par l'ordinateur : son(hauteur, durée en secondes, glissement)
+let audio;
+function son(hauteur, duree = 0.12, glisse = 0, type = 'square') {
+  if (R.sons === false) return;
+  try {
+    audio ??= new AudioContext(); const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+    o.type = type; o.frequency.setValueAtTime(hauteur, t); o.frequency.linearRampToValueAtTime(Math.max(30, hauteur + glisse), t + duree); g.gain.setValueAtTime(0.06, t); g.gain.linearRampToValueAtTime(0, t + duree); o.connect(g).connect(audio.destination); o.start(); o.stop(t + duree);
+  } catch { /* pas de son sur cet ordinateur */ }
+}
+
+// Touches : T.gauche, T.droite, T.haut, T.bas, T.action. Flèches, ZQSD, espace ou manette
+const T = {}, TOUCHES = { ArrowLeft: 'gauche', KeyA: 'gauche', ArrowRight: 'droite', KeyD: 'droite', ArrowUp: 'haut', KeyW: 'haut', ArrowDown: 'bas', KeyS: 'bas', Space: 'action' };
+addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if ((e.code === 'KeyP' || e.code === 'Escape') && !e.repeat) return pause();
+  const t = TOUCHES[e.code]; if (!t || (etat !== 'joue' && e.target.tagName === 'BUTTON')) return;
+  e.preventDefault(); if (!e.repeat && etat === 'joue') { T[t] = true; jeu.touche?.(t); }
+});
+addEventListener('keyup', (e) => { const t = TOUCHES[e.code]; if (t) T[t] = false; });
+addEventListener('blur', () => { for (const t in T) T[t] = false; if (etat === 'joue' && jeu.dessin) pause(); });
+let manette = {};
+function lireManette() {
+  const m = navigator.getGamepads?.()[0]; if (!m) return; const b = (n) => !!m.buttons[n]?.pressed, n = { gauche: b(14) || m.axes[0] < -0.4, droite: b(15) || m.axes[0] > 0.4, haut: b(12) || m.axes[1] < -0.4, bas: b(13) || m.axes[1] > 0.4, action: b(0) };
+  for (const t in n) if (n[t] !== !!manette[t]) { if (etat === 'joue') { T[t] = n[t]; if (n[t]) jeu.touche?.(t); } else if (n[t] && t === 'action') cadre.querySelector('button')?.click(); } manette = n;
+}
+
+// Menus
+function montrer(titre, texte, ...boutons) {
+  cadre.replaceChildren(Object.assign(document.createElement('h1'), { textContent: titre }), Object.assign(document.createElement('p'), { textContent: texte }), ...boutons.map(([nom, faire]) => Object.assign(document.createElement('button'), { textContent: nom, onclick: faire })));
+  cadre.hidden = false; for (const t in T) T[t] = false; cadre.querySelector('button')?.focus();
+}
+const cle = () => `record ${location.pathname}`, record = () => Number(localStorage.getItem(cle())) || 0;
+function menu() { etat = 'menu'; montrer(R.titre, `${jeu.aide}${record() ? ` Record : ${record()}.` : ''}`, ['Jouer', commencer]); }
+function commencer() { score = 0; cadre.hidden = true; etat = 'joue'; document.activeElement?.blur(); jeu.nouveau(); }
+function pause() { if (etat === 'joue') { etat = 'pause'; montrer('Pause', jeu.aide, ['Continuer', reprendre], ['Recommencer', commencer]); } else if (etat === 'pause') reprendre(); }
+function reprendre() { cadre.hidden = true; etat = 'joue'; document.activeElement?.blur(); }
+function fin(gagne, texte = '') {
+  if (etat !== 'joue') return; etat = 'fin'; const mieux = score > record(); if (mieux) localStorage.setItem(cle(), score); son(gagne ? 520 : 200, 0.5, gagne ? 400 : -140);
+  montrer(gagne ? 'Gagné !' : 'Perdu', `${texte} Score : ${score}.${mieux ? ' Nouveau record !' : ` Record : ${record()}.`}`, ['Rejouer', commencer]);
+}
+
+// Dessin : l'image garde ses proportions, et la vitesse est la même sur tous les écrans
+let toile, d;
+const image = (dessin, x, y, taille, tourne = 0, miroir = false) => { d.save(); d.translate(x, y); d.rotate(tourne); if (miroir) d.scale(-1, 1); d.font = `${taille}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`; d.textAlign = 'center'; d.textBaseline = 'middle'; d.fillStyle = '#fff'; d.fillText(dessin, 0, taille * 0.06); d.restore(); };
+const ecrire = (texte, x, y, taille = 22, cote = 'left', couleur = '#fff') => { d.font = `700 ${taille}px system-ui, sans-serif`; d.textAlign = cote; d.textBaseline = 'middle'; d.lineWidth = taille / 6; d.lineJoin = 'round'; d.strokeStyle = '#0008'; d.strokeText(texte, x, y); d.fillStyle = couleur; d.fillText(texte, x, y); };
+let eclats = []; // petites explosions
+const eclater = (x, y, couleur, n = 14) => { for (let i = 0; i < n; i++) eclats.push({ x, y, vx: hasard(-4, 4), vy: hasard(-4, 4), vie: 30, couleur }); };
+function demarrer(leJeu) {
+  jeu = leJeu;
+  if (jeu.dessin) {
+    toile = document.createElement('canvas'); document.body.prepend(toile); d = toile.getContext('2d');
+    const regler = () => { const z = Math.min(innerWidth / L, innerHeight / H), p = devicePixelRatio || 1; toile.style.width = `${L * z}px`; toile.style.height = `${H * z}px`; toile.width = L * z * p; toile.height = H * z * p; d.setTransform(z * p, 0, 0, z * p, 0, 0); }; addEventListener('resize', regler); regler();
+    jeu.nouveau();
+  }
+  let avant = performance.now(), reste = 0;
+  const tour = (t) => {
+    lireManette(); reste = Math.min(100, reste + t - avant); avant = t;
+    while (reste >= 1000 / 60) { reste -= 1000 / 60; if (etat === 'joue') { jeu.faire?.(); for (const e of eclats) { e.x += e.vx; e.y += e.vy; e.vie--; } eclats = eclats.filter((e) => e.vie > 0); } }
+    if (jeu.dessin) { d.save(); d.beginPath(); d.rect(0, 0, L, H); d.clip(); jeu.dessin(); d.restore(); } requestAnimationFrame(tour);
+  };
+  requestAnimationFrame(tour); menu();
+}
+const dessinerEclats = () => { for (const e of eclats) { d.globalAlpha = e.vie / 30; d.fillStyle = e.couleur; d.fillRect(e.x - 3, e.y - 3, 6, 6); } d.globalAlpha = 1; };
+const coeurs = (n) => { for (let i = 0; i < n; i++) image('❤️', L - 28 - i * 32, 30, 24); };
+
+/* ----- Le jeu ----- */
+const CASE = 40, DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+let niveau, carte, heros, fantomes, pieces, clesAuSol, cles, portes, sortie, depart, vies, camX, camY, temps;
+const dessines = R.niveaux.split(/\n\s*\n/).map((n) => n.split('\n').map((l) => l.trimEnd()).filter(Boolean)).filter((n) => n.length);
+function auHasardPlan(n) { // creuse un labyrinthe : il y a toujours un chemin
+  const w = Math.min(41, 21 + n * 4), h = Math.min(31, 15 + n * 2), g = Array.from({ length: h }, () => Array(w).fill('#')), pile = [[1, 1]]; g[1][1] = '.';
+  while (pile.length) { const [x, y] = pile.at(-1), v = DIRS.filter(([a, b]) => g[y + b * 2]?.[x + a * 2] === '#'); if (!v.length) { pile.pop(); continue; } const [a, b] = auHasard(v); g[y + b][x + a] = '.'; g[y + b * 2][x + a * 2] = '.'; pile.push([x + a * 2, y + b * 2]); }
+  for (let i = 0; i < w * h / 18; i++) { const x = 1 + Math.floor(Math.random() * (w - 2)), y = 1 + Math.floor(Math.random() * (h - 2)); if ((x + y) % 2) g[y][x] = '.'; }
+  const poser = (s, n) => { while (n > 0) { const x = 1 + 2 * Math.floor(Math.random() * (w - 1) / 2), y = 1 + 2 * Math.floor(Math.random() * (h - 1) / 2); if (g[y][x] === '.' && x + y > 9) { g[y][x] = s; n--; } } }; g[1][1] = 'J'; g[h - 2][w - 2] = 'D'; poser('o', 6 + n); poser('f', Math.min(8, 2 + n)); return g.map((l) => l.join(''));
+}
+const total = () => dessines.length + R.hasard_, mur = (cx, cy) => { const s = carte[cy]?.[cx]; return s === undefined || s === '#' || portes.has(`${cx},${cy}`); };
+function charger() {
+  carte = dessines[niveau] || auHasardPlan(niveau - dessines.length); fantomes = []; pieces = []; clesAuSol = []; portes = new Set(); cles = 0; depart = { x: 60, y: 60 }; sortie = { x: -99, y: -99 };
+  carte.forEach((l, cy) => [...l].forEach((s, cx) => { const p = { x: cx * CASE + 20, y: cy * CASE + 20 }; if (s === 'J') depart = p; if (s === 'D') sortie = p; if (s === 'o') pieces.push(p); if (s === 'c') clesAuSol.push(p); if (s === 'P') portes.add(`${cx},${cy}`); if (s === 'f') fantomes.push({ ...p, cx, cy, vers: null, ox: cx, oy: cy }); })); placer(); camX = heros.x; camY = heros.y;
+}
+function placer() { heros = { ...depart, sens: 1, protege: 90 }; for (const f of fantomes) Object.assign(f, { x: f.ox * CASE + 20, y: f.oy * CASE + 20, cx: f.ox, cy: f.oy, vers: null }); }
+function libre(x, y, r = 13) { for (const a of [-r, r]) for (const b of [-r, r]) if (mur(Math.floor((x + a) / CASE), Math.floor((y + b) / CASE))) return false; return true; }
+function avancer(dx, dy) { // glisse dans l'ouverture quand on est presque en face
+  const h = heros; if (libre(h.x + dx, h.y + dy)) { h.x += dx; h.y += dy; return; }
+  const cx = Math.floor(h.x / CASE), cy = Math.floor(h.y / CASE), v = Math.abs(dx || dy); if (mur(cx + Math.sign(dx), cy + Math.sign(dy))) { if (dx) h.x = borne(h.x, cx * CASE + 13.1, cx * CASE + CASE - 13.1); else h.y = borne(h.y, cy * CASE + 13.1, cy * CASE + CASE - 13.1); return; }
+  if (dx) h.y += borne(cy * CASE + 20 - h.y, -v, v); else h.x += borne(cx * CASE + 20 - h.x, -v, v);
+}
+function choisir(f) { // le fantôme suit le héros s'il est proche, sinon il se promène
+  const v = DIRS.filter(([a, b]) => !mur(f.cx + a, f.cy + b)); if (!v.length) return; const loin = ([a, b]) => Math.hypot((f.cx + a) * CASE + 20 - heros.x, (f.cy + b) * CASE + 20 - heros.y), pres = Math.hypot(f.x - heros.x, f.y - heros.y) < 210;
+  const sans = v.filter(([a, b]) => !f.dir || a !== -f.dir[0] || b !== -f.dir[1]), l = sans.length ? sans : v; f.dir = pres && Math.random() < 0.7 ? [...v].sort((p, q) => loin(p) - loin(q))[0] : auHasard(l); f.cx += f.dir[0]; f.cy += f.dir[1]; f.vers = true;
+}
+demarrer({
+  aide: 'Flèches pour bouger. Trouve la sortie, ramasse les clés pour ouvrir les portes et évite les fantômes.',
+  nouveau() { niveau = 0; vies = R.vies; eclats = []; temps = 0; charger(); },
+  faire() {
+    const h = heros; temps++; h.protege--; const dx = (T.droite ? 1 : 0) - (T.gauche ? 1 : 0), dy = (T.bas ? 1 : 0) - (T.haut ? 1 : 0), v = R.vitesse * 0.8 * (dx && dy ? 0.75 : 1); if (dx) { h.sens = dx; avancer(dx * v, 0); } if (dy) avancer(0, dy * v);
+    const pres = (p, r = 26) => Math.hypot(p.x - h.x, p.y - h.y) < r; pieces = pieces.filter((p) => { if (!pres(p)) return true; score += 10; son(760, 0.1, 300); eclater(p.x, p.y, '#ffd23f', 6); return false; });
+    clesAuSol = clesAuSol.filter((p) => { if (!pres(p)) return true; cles++; score += 20; son(520, 0.25, 400); return false; });
+    if (cles) for (const p of portes) { const [cx, cy] = p.split(',').map(Number); if (pres({ x: cx * CASE + 20, y: cy * CASE + 20 }, 44)) { portes.delete(p); cles--; son(260, 0.3, 200); eclater(cx * CASE + 20, cy * CASE + 20, '#c98b4b'); break; } }
+    for (const f of fantomes) { if (R.ennemis > 0) { if (!f.vers) choisir(f); const tx = f.cx * CASE + 20, ty = f.cy * CASE + 20, q = R.ennemis * 0.7; f.x += borne(tx - f.x, -q, q); f.y += borne(ty - f.y, -q, q); if (f.x === tx && f.y === ty) f.vers = null; }
+      if (h.protege < 0 && pres(f)) { eclater(h.x, h.y, '#ff6b5e'); son(180, 0.35, -90); vies--; if (vies <= 0) return fin(false, `Perdu au labyrinthe ${niveau + 1}.`); placer(); break; } }
+    if (pres(sortie)) { score += 100 + Math.max(0, 100 - Math.floor(temps / 60)); temps = 0; niveau++; if (niveau >= total()) return fin(true, 'Tu es sorti de tous les labyrinthes.'); son(520, 0.3, 300); charger(); }
+    const W = Math.max(...carte.map((l) => l.length)) * CASE, K = carte.length * CASE; camX += ((W <= L ? W / 2 : borne(heros.x, L / 2, W - L / 2)) - camX) * 0.15; camY += ((K <= H ? K / 2 : borne(heros.y, H / 2, K - H / 2)) - camY) * 0.15;
+  },
+  dessin() {
+    d.fillStyle = R.sol; d.fillRect(0, 0, L, H); d.save(); d.translate(Math.round(L / 2 - camX), Math.round(H / 2 - camY));
+    carte.forEach((l, cy) => { for (let cx = 0; cx < l.length; cx++) if (l[cx] === '#') { d.fillStyle = R.mur; d.fillRect(cx * CASE, cy * CASE, CASE + 1, CASE + 1); d.fillStyle = '#ffffff1c'; d.fillRect(cx * CASE, cy * CASE, CASE + 1, 5); if (carte[cy + 1]?.[cx] !== '#') { d.fillStyle = '#0005'; d.fillRect(cx * CASE, cy * CASE + 32, CASE + 1, 9); } } });
+    for (const p of portes) { const [cx, cy] = p.split(','); image('🚪', cx * CASE + 20, cy * CASE + 20, 34); } image(R.sortie, sortie.x, sortie.y, 34); for (const p of pieces) image(R.piece, p.x, p.y + Math.sin(performance.now() / 250 + p.x) * 3, 22); for (const p of clesAuSol) image(R.cle_, p.x, p.y, 28); for (const f of fantomes) image(R.ennemi, f.x, f.y, 32);
+    if (heros.protege < 0 || heros.protege % 10 < 6) image(R.heros, heros.x, heros.y, 32, 0, heros.sens > 0); dessinerEclats();
+    if (R.noir) { const g = d.createRadialGradient(heros.x, heros.y, 50, heros.x, heros.y, 190); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000f'); d.fillStyle = g; d.fillRect(camX - L, camY - H, L * 2, H * 2); } d.restore();
+    ecrire(`Labyrinthe ${Math.min(niveau + 1, total())} sur ${total()}`, 20, 26); ecrire(String(score), L / 2, 26, 26, 'center'); for (let i = 0; i < cles; i++) image(R.cle_, 34 + i * 34, 62, 26); coeurs(vies);
+  },
+});
+</script>
+</body>
+</html>
