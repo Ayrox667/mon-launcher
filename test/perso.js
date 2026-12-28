@@ -29,7 +29,7 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   await page.click('[data-page=biblio]'); await radio('forme', 'affiche'); await radio('tuiles', 'grandes'); await radio('tri', 'nom'); await shot('p3');
   assert.deepEqual(await names(), ['Cartes de révision', 'Mon Créateur de jeux', 'Mon Office', 'Mon Studio Pixel']);
   await page.click('label:has([data-coche=noms])'); await est('.tile b', 'display', 'none'); await page.click('label:has([data-coche=noms])');
-  await page.click('label:has([data-coche=bandeau])'); assert(await page.evaluate(() => document.body.classList.contains('compact'))); await shot('p4');
+  await page.click('[data-page=accueil]'); await page.click('label:has([data-coche=bandeau])'); await page.waitForFunction(async () => (await launcher.state()).config.bandeau === false); await shot('p4');
   await page.click('[data-page=identite]'); await page.fill('#nom', 'Mon coin'); await page.waitForFunction(() => document.getElementById('library').textContent === 'Mon coin'); await shot('p5');
   await page.click('[data-page=usage]'); assert.equal(await page.locator('#touche option').count(), 4); await shot('p6');
   await page.click('[data-page=sauve]'); await shot('p7'); await page.waitForTimeout(300); await page.click('#perso-close');

@@ -39,11 +39,19 @@ function tileArt(g) {
     img.className = icon ? 'icon' : '';
     img.src = icon || `media://image/${g.thumb}`;
     art.append(img);
+  } else if (g.category === 'jeux') {
+    [art.style.background] = paletteDe(g);
+    art.append(imageAuto(g));
   } else {
     const i = document.createElement('i');
     i.textContent = initials(g);
     art.append(i);
   }
+  return art;
+}
+function artGrand(g) { // la même image, en grande taille
+  const art = tileArt(g), img = art.querySelector('img:not(.icon)');
+  if (g.image && img) img.src = `media://image/${g.image}`;
   return art;
 }
 function artIcon(g) { // la même tuile, dessinée pour le bureau
@@ -57,12 +65,6 @@ function artIcon(g) { // la même tuile, dessinée pour le bureau
   x.textBaseline = 'middle';
   x.fillText(initials(g), 128, 134);
   return c.toDataURL('image/png');
-}
-function setScene(game, covered) {
-  const icon = game && !covered && iconOf(game);
-  $('scene').style.setProperty('--back', game && !icon ? tint(game) : 'var(--calm)');
-  $('emblem').hidden = !icon;
-  if (icon && $('emblem').getAttribute('src') !== icon) $('emblem').src = icon;
 }
 
 // Onglets et recherche
@@ -91,13 +93,22 @@ function visible(s) {
 }
 function drawTabs(s) {
   const count = (k) => (k === 'accueil' ? s.games.length : s.games.filter((g) => dansEspace(g) && (k === 'favoris' ? g.favori : k === 'recents' ? g.last : g.category === k)).length);
-  if (tab !== 'tout' && !count(tab)) tab = 'tout';
+  if (tab !== 'tout' && !count(tab) && !(tab === 'projets' && s.config.espace === 'travail')) tab = 'tout';
   const avecStatut = s.games.some((g) => dansEspace(g) && statutDe(g));
   if (!avecStatut) filtre = '';
   $('filtre').hidden = !avecStatut || !filtrable();
   $('filtre').value = filtre;
-  const focused = document.activeElement?.dataset?.tab;
-  $('tabs').replaceChildren(...[...(count('accueil') ? [['accueil', 'Accueil']] : []), ['tout', 'Tout'], ...[['favoris', 'Favoris'], ['recents', 'Récents'], ...ordreDe(espaceVu()).map((k) => [k, CATEGORIES[k]])].filter(([k]) => count(k))].map(([k, title]) => {
+  for (const b of document.querySelectorAll('#rail [data-tab]')) {
+    const k = b.dataset.tab;
+    b.setAttribute('aria-pressed', !ouvert && !labo && !centre && k === (['accueil', 'projets'].includes(tab) ? tab : 'tout'));
+    b.hidden = k === 'projets' ? s.config.espace !== 'travail' && !count(k) : !s.games.length;
+  }
+  $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && centre !== 'stats'));
+  $('stats-ouvrir').setAttribute('aria-pressed', centre === 'stats');
+  $('stats-ouvrir').hidden = !s.games.length;
+  $('tabs').hidden = tab === 'projets';
+  const focused = document.activeElement?.closest('#tabs button')?.dataset.tab;
+  $('tabs').replaceChildren(...[['tout', 'Tout'], ...[['favoris', 'Favoris'], ['recents', 'Récents'], ...ordreDe(espaceVu()).map((k) => [k, CATEGORIES[k]])].filter(([k]) => count(k))].map(([k, title]) => {
     const b = document.createElement('button'), n = document.createElement('small');
     b.textContent = title;
     b.dataset.tab = k;
@@ -107,7 +118,26 @@ function drawTabs(s) {
     b.onclick = () => { tab = k; render(); $('games').scrollTop = 0; };
     return b;
   }));
-  if (focused) document.querySelector(`[data-tab="${focused}"]`)?.focus();
+  if (focused) document.querySelector(`#tabs [data-tab="${focused}"]`)?.focus();
+}
+// Le menu de gauche quitte la page ouverte, quelle qu'elle soit
+for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () => {
+  garderNotes();
+  ouvert = labo = centre = null;
+  tab = b.dataset.tab;
+  $('search').value = '';
+  propose = null;
+  render();
+  $('games').scrollTop = 0;
+};
+function drawEntete(s, surAccueil) {
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+    : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
+  $('titre').textContent = titre;
+  $('sous-titre').textContent = texte;
+  $('entete').className = surAccueil ? 'a-bonjour' : '';
+  $('p-retour').hidden = !ouvert;
+  $('l-retour').hidden = !labo;
 }
 $('filtre').onchange = () => { filtre = $('filtre').value; render(); $('games').scrollTop = 0; };
 $('search').oninput = () => render();
@@ -177,6 +207,8 @@ function render(s = current) {
   document.body.classList.toggle('sur-accueil', surAccueil);
   const issue = problem && (problem.id === selected || !problem.id) ? problem : null;
 
+  document.body.classList.toggle('vide', !s.games.length);
+  document.body.classList.toggle('sans-choix', !game);
   document.title = $('library').textContent = s.config.nom;
   setImg($('logo'), s.config.logo || null, 'icon.png');
   document.body.classList.toggle('mac', s.mac);
@@ -189,7 +221,7 @@ function render(s = current) {
     const li = document.createElement('li'), b = document.createElement('button');
     const name = document.createElement('b'), label = document.createElement('span');
     name.textContent = g.name;
-    label.textContent = g.running ? 'En cours' : !g.found && g.type === 'group' ? 'Groupe vide' : g.type === 'projet' ? faire(aFaireDe(g).length) : g.found ? g.label : 'Fichier introuvable';
+    label.textContent = g.running ? 'En cours' : !g.found && g.type === 'group' ? 'Groupe vide' : g.type === 'projet' ? faire(aFaireDe(g).length) : !g.found ? 'Fichier introuvable' : surAccueil && g.category === 'jeux' && g.seconds ? duration(g.seconds) : g.label;
     b.className = 'tile';
     b.dataset.id = g.id;
     b.setAttribute('aria-current', !surAccueil && g.id === selected);
@@ -225,7 +257,7 @@ function render(s = current) {
   const ul = document.createElement('ul');
   ul.append(...shown.map(row));
   if (tab === 'accueil' && !$('search').value.trim()) $('games').replaceChildren(...drawAccueil(s, row));
-  else $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
+  else $('games').replaceChildren(shown.length || !s.games.length ? ul : note($('search').value.trim() ? 'Rien ne correspond à ta recherche.' : filtre && filtrable() ? 'Aucun jeu avec ce statut ici.' : tab === 'projets' ? "Pas encore de projet. Clique sur Nouveau projet pour ranger un devoir, avec ses tâches et ses notes." : "Rien dans cet espace pour le moment. Clique sur Ajouter."));
   $('games').scrollTop = scroll;
   if (focused || starred) document.querySelector(focused ? `#games [data-id="${focused}"]` : `#games [data-star="${starred}"]`)?.focus();
 
@@ -241,10 +273,11 @@ function render(s = current) {
   $('statut').value = game ? statutDe(game) : '';
   $('image').textContent = game?.image ? "Changer l'image" : 'Mettre une image';
   $('no-image').hidden = !game?.image;
-  const file = { auto: game?.image || s.config.fond, image: s.config.fond }[s.config.ambiance] || null;
+  const file = s.config.ambiance === 'image' ? s.config.fond : null, vedette = game || (surAccueil && (s.games.find((g) => g.id === propose) || aReprendre(s)[0]));
   setImg($('cover'), file);
-  setScene(game, !!file);
-  document.body.classList.toggle('plein', s.config.ambiance === 'image' && !!file);
+  $('scene').style.setProperty('--back', !vedette ? 'var(--calm)' : vedette.category === 'jeux' ? paletteDe(vedette)[1] : tint(vedette));
+  $('affiche').replaceChildren(...(game ? [artGrand(game)] : []));
+  document.body.classList.toggle('plein', !!file);
   if (nowPlaying && !s.games.some((g) => g.id === nowPlaying)) stopMedia();
   const here = !!game && game.id === nowPlaying;
   player.hidden = !here;
@@ -265,14 +298,16 @@ function render(s = current) {
   $('install').hidden = !issue?.install;
   $('edit').hidden = !group;
   $('ai').hidden = !game?.found || game.running || !aModifier(game);
-  $('ai').textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
+  $('ai').lastElementChild.textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
   $('undo').hidden = !game?.versions?.length || game.running;
   $('folder').hidden = !game?.found || group || projet || !!game.inclus || game.type === 'site';
   $('remove').hidden = !game || game.running;
   $('more').hidden = $('shortcut').hidden = !game;
-  $('tabs').hidden = $('search').hidden = $('add').hidden = !s.games.length;
+  $('chercher').hidden = $('add').hidden = !s.games.length;
+  if (!s.games.length) $('tabs').hidden = true;
+  drawEntete(s, surAccueil);
   $('captures').hidden = !game?.captures;
-  $('captures').textContent = `Captures (${game?.captures})`;
+  $('captures').lastElementChild.textContent = `Captures (${game?.captures})`;
   drawPerso();
   drawConsole();
   drawProjet();
@@ -284,6 +319,7 @@ function render(s = current) {
 // Raccourcis sur le bureau
 let done = null; // dernier élément dont le raccourci vient d'être créé
 $('shortcut').onclick = async () => {
+  $('menu').hidePopover();
   const game = current.games.find((g) => g.id === selected);
   const r = await launcher.shortcut(game.id, artIcon(game));
   problem = r.error ? { id: game.id, error: r.error } : null;
@@ -471,6 +507,7 @@ window.ondragover = (e) => e.preventDefault();
 window.ondrop = (e) => e.preventDefault();
 // Mettre à jour le launcher avec un fichier
 $('maj').onclick = () => {
+  $('perso').close();
   $('maj-text').textContent = `Tu as la version ${current.version}. Mets ici le fichier de la nouvelle version, sans l'ouvrir.`;
   $('maj-drop').hidden = false;
   $('maj-install').hidden = true;
@@ -544,6 +581,7 @@ $('ai-apply').onclick = async () => {
   finish(r);
 };
 $('undo').onclick = async () => {
+  $('menu').hidePopover();
   const id = selected, r = await launcher.aiUndo(id);
   problem = r.error ? { id, error: r.error } : null;
   render(await launcher.state());

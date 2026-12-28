@@ -29,8 +29,10 @@ Tu n'as pas à changer le numéro de version : GitHub ajoute 1 tout seul.
 | Les couleurs, les tailles, le style | `src/style.css` |
 | Les projets et les espaces | `src/projets.js`, `src/main.js`, `src/index.html` |
 | La page d'accueil | `src/accueil.js` et `src/style.css` |
+| Les images automatiques des jeux | `src/images.js` |
+| Le menu de gauche | `src/index.html` et `src/style.css` |
 | Le Centre IA | `src/centre.js`, `src/labo.js`, `src/chantier.js`, `src/index.html` |
-| Le menu Personnaliser | `src/perso.js`, `src/reglages.js`, `src/index.html` |
+| Les Réglages | `src/perso.js`, `src/reglages.js`, `src/index.html` |
 | La synchro Google Drive | `src/synchro.js` |
 | Les langages de jeux reconnus | `src/types.js` |
 | Mon Office | `office/Mon Office.html` |

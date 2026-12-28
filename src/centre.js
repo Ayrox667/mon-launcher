@@ -20,7 +20,7 @@ const OPTIONS = {
 const IDEES_LAUNCHER = [['style', 'Zoom sur les jeux', "Quand je passe la souris sur un jeu, son image grossit un peu, avec une ombre."], ['accueil', "L'heure sur l'accueil", "Sur la page d'accueil, affiche l'heure en grand à côté de « Bonjour »."],
   ['perso', 'Un nouveau thème', 'Ajoute un thème prêt « Galaxie » : fond violet très sombre et boutons roses.'], ['studio', 'Plus de couleurs', 'Ajoute 8 couleurs à la palette de Mon Studio Pixel, sans enlever les autres.']];
 
-function ouvrirCentre(page = centre || 'creer') {
+function ouvrirCentre(page) {
   garderNotes();
   ouvert = labo = null;
   retourCentre = false;
@@ -92,8 +92,10 @@ const rangIa = (g) => (!g.code ? 3 : g.erreur ? 0 : essaiDe(g) ? 1 : 2);
 
 function drawCentre() {
   document.body.classList.toggle('en-centre', !!centre);
-  $('centre').hidden = !centre;
+  $('centre').hidden = !centre || centre === 'stats';
+  $('stats').hidden = centre !== 'stats';
   if (!centre) { clearTimeout(suiviMinuteur); return; }
+  if (centre === 'stats') return drawStats();
   for (const b of document.querySelectorAll('[data-centre]')) b.setAttribute('aria-pressed', b.dataset.centre === centre);
   for (const p of ['creer', 'modifier', 'launcher']) $(`i-${p}`).hidden = p !== centre;
   const a = current.attente;
@@ -113,9 +115,8 @@ function drawCentre() {
   }
   if (centre === 'launcher') drawChantier();
 }
-$('ai-home').onclick = () => ouvrirCentre('creer');
+$('ai-home').onclick = () => ouvrirCentre(centre && centre !== 'stats' ? centre : 'creer');
 for (const b of document.querySelectorAll('[data-centre]')) b.onclick = () => ouvrirCentre(b.dataset.centre);
-$('i-retour').onclick = () => fermerProjet();
 $('i-arreter').onclick = () => launcher.aiStop();
 $('i-regarder').onclick = async () => {
   if (current.attente?.trouve) return montrerTrouve();

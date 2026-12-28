@@ -24,7 +24,7 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   const { games } = JSON.parse(fs.readFileSync(f('data/settings.json'))), [web, tool] = games.filter((g) => !g.inclus).map((g) => g.id);
   await page.fill('#search', 'ÉTÉ'); assert.equal(await page.locator('#games li').count(), 1); await page.press('#search', 'Enter');
   await page.fill('#search', 'zzz'); await text('games', 'Rien ne correspond'); await page.fill('#search', ''); await text('status', 'Prêt à jouer'); assert.equal(app.windows().length, 1);
-  await page.click('#shortcut'); await text('status', 'Windows et sur Mac');
+  await page.click('#more'); await page.click('#shortcut'); await text('status', 'Windows et sur Mac');
   const as = (platform) => app.evaluate(({ app: a, shell }, [p, d]) => {
     Object.defineProperty(process, 'platform', { value: p }); a.setPath('desktop', d); global.links = {};
     shell.writeShortcutLink = (file, _op, o) => { require_fs().writeFileSync(file, 'lnk'); global.links[file] = o; return true; };
@@ -34,8 +34,8 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   // Windows
   await as('win32'); process.env.PORTABLE_EXECUTABLE_FILE = '';
   await app.evaluate(() => { process.env.PORTABLE_EXECUTABLE_FILE = 'D:/Jeux/Launcher.exe'; });
-  await page.click("#games button:has-text(\"L'été\")"); await page.click('#shortcut'); await text('status', 'sur ton bureau');
-  await page.click('#shortcut'); await page.waitForTimeout(300); // refaire le raccourci ne crée pas de doublon
+  await page.click("#games button:has-text(\"L'été\")"); await page.click('#more'); await page.click('#shortcut'); await text('status', 'sur ton bureau');
+  await page.click('#more'); await page.click('#shortcut'); await page.waitForTimeout(300); // refaire le raccourci ne crée pas de doublon
   let links = await app.evaluate(() => global.links); const lnk = path.join(desk, "L'été.lnk");
   assert.deepEqual(Object.keys(links), [lnk]); assert.equal(links[lnk].target, 'D:/Jeux/Launcher.exe'); assert.equal(links[lnk].args, `--play=${web}`);
   assert.equal(fs.readdirSync(f('data/raccourcis')).length, 1); fs.copyFileSync(links[lnk].icon, f('i.ico'));
@@ -43,7 +43,7 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   links = await app.evaluate(() => global.links); assert.equal(links[path.join(desk, 'Mon launcher.lnk')].args, '');
   // Mac ; un dossier qui n'est pas à nous garde sa place
   await as('darwin'); fs.mkdirSync(path.join(desk, 'Outil.app'));
-  await page.click("#shortcut"); await page.waitForTimeout(300); await page.click('#games button:has-text("Outil")'); await page.click('#shortcut'); await text('status', 'sur ton bureau');
+  await page.click('#more'); await page.click('#shortcut'); await page.waitForTimeout(300); await page.click('#games button:has-text("Outil")'); await page.click('#more'); await page.click('#shortcut'); await text('status', 'sur ton bureau');
   assert.deepEqual(fs.readdirSync(path.join(desk, 'Outil.app')), []);
   const bundle = path.join(desk, 'Outil 2.app/Contents'), script = fs.readFileSync(path.join(bundle, 'MacOS/lancer'), 'utf8');
   assert(script.includes(`'mon-launcher://play/${tool}'`)); assert(fs.statSync(path.join(bundle, 'MacOS/lancer')).mode & 0o100);

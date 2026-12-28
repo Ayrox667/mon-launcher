@@ -571,6 +571,7 @@ async function photo() {
 }
 const captureFile = (id, nom) => { const g = games.find((x) => x.id === id); return g?.captures && capture.IMAGE.test(nom) ? path.join(captureDir(g), nom) : null; };
 ipcMain.handle('captures', (_e, id) => { const g = games.find((x) => x.id === id); return g?.captures ? capture.lister(captureDir(g)) : []; });
+ipcMain.handle('capturesRecentes', () => games.filter((g) => g.captures).flatMap((g) => capture.lister(captureDir(g)).map((nom) => ({ id: g.id, nom }))).sort((a, b) => b.nom.localeCompare(a.nom)).slice(0, 3)); // le nom commence par la date
 ipcMain.handle('captureMontrer', (_e, id, nom) => { const f = captureFile(id, nom); if (f) shell.showItemInFolder(f); });
 ipcMain.handle('captureJeter', async (_e, id, nom) => {
   const f = captureFile(id, nom);

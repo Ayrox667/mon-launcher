@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('launcher', {
   chantierEtat: call('chantierEtat'), chantierDossier: call('chantierDossier'), chantierDemande: call('chantierDemande'), chantierAnnuler: call('chantierAnnuler'), chantierOuvrir: call('chantierOuvrir'),
   setImage: call('setImage'), clearImage: call('clearImage'), setPerso: call('setPerso'), resetPerso: call('resetPerso'), favori: call('favori'),
   sauver: call('sauver'), sauveLire: call('sauveLire'), restaurer: call('restaurer'),
+  capturesRecentes: call('capturesRecentes'),
   captures: call('captures'), captureMontrer: call('captureMontrer'), captureJeter: call('captureJeter'), captureImage: call('captureImage'), console: call('console'),
   synchroInstaller: call('synchroInstaller'), synchroServices: call('synchroServices'), synchroActiver: call('synchroActiver'), synchroMaintenant: call('synchroMaintenant'), synchroArreter: call('synchroArreter'), synchroOuvrir: call('synchroOuvrir'),
   espace: call('espace'), ranger: call('ranger'), statut: call('statut'), demarrage: call('demarrage'), projetCreer: call('projetCreer'), projetAjouter: call('projetAjouter'), projetEnlever: call('projetEnlever'), projetTache: call('projetTache'), projetNotes: call('projetNotes'),

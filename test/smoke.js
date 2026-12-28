@@ -93,7 +93,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.click('#ai'); await page.waitForSelector('#step-ferme:visible'); await shot(page, '13.png');
   const choisir = (f) => app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f);
   await choisir(g.Natif); await page.click('#ferme-code'); await text(page, 'dialog-error', 'aussi un programme fermé');
-  await page.click('#ferme-genre'); await page.waitForFunction(() => /même genre que « (Tetris|Lune) »/.test(document.getElementById('ai-request').value)); await page.click('#i-retour');
+  await page.click('#ferme-genre'); await page.waitForFunction(() => /même genre que « (Tetris|Lune) »/.test(document.getElementById('ai-request').value)); await page.click('#rail [data-tab=tout]');
   await page.click('#games button:has-text("Tetris"), #games button:has-text("Lune")'); await page.click('#ai'); await choisir(g.Labyrinthe); await page.click('#ferme-code'); await text(page, 'l-nom', 'Le Labyrinthe'); await page.click('#l-retour');
 
   // Un jeu importé avec des sous-dossiers

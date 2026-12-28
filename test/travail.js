@@ -18,7 +18,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   const shot = async (o, n) => { if (process.env.SHOTS) { await o.page.waitForTimeout(400); await o.page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
   let a = await start('a'), p = a.page; const accent = () => p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
   // Espaces
-  assert((await a.noms()).includes('Course')); assert.equal(await accent(), '#f0a03c'); await shot(a, 't1');
+  await p.click('#rail [data-tab=tout]'); assert((await a.noms()).includes('Course')); assert.equal(await accent(), '#f0a03c'); await shot(a, 't1');
   let n = await a.noms(); assert(!['Encyclopédie', 'Mon Office', 'Cartes de révision', 'Word'].some((x) => n.includes(x)) && n.includes('Steam') && n.includes('Mon Créateur de jeux'), String(n)); // rien du travail dans Jeux
   await p.click('[data-espace=travail]'); await p.waitForSelector('body[data-espace=travail]'); n = await a.noms(); assert.deepEqual(n.sort(), ['Cartes de révision', 'Encyclopédie', 'Mon Office', 'Word']); assert.equal(await accent(), '#4c8df6'); assert(!(await p.isVisible('#mode-console')));
   await p.fill('#search', 'cour'); assert.deepEqual(await a.noms(), ['Course']); await p.fill('#search', ''); // la recherche voit tout

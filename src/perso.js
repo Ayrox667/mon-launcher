@@ -1,7 +1,7 @@
 // Menu de personnalisation : chaque changement se voit et s'enregistre tout de suite.
 const CHOIX = {
   theme: [['system', 'Automatique'], ['dark', 'Sombre'], ['light', 'Clair']],
-  ambiance: [['auto', 'Automatique'], ['image', 'Mon image'], ['uni', 'Uni']],
+  ambiance: [['auto', 'Couleur du jeu'], ['image', 'Mon image'], ['uni', 'Uni']],
   zoom: [[0.9, 'Petite'], [1, 'Normale'], [1.15, 'Grande']],
   tuiles: [['petites', 'Petites'], ['moyennes', 'Moyennes'], ['grandes', 'Grandes']],
   forme: [['large', 'Large'], ['carree', 'Carrée'], ['affiche', 'Affiche']],
@@ -25,7 +25,7 @@ function look(c) {
   paint(c.couleur);
   const body = document.body;
   for (const k of ['tuiles', 'forme', 'ambiance', 'palette']) body.dataset[k] = c[k];
-  for (const [k, name] of [['noms', 'sans-noms'], ['genres', 'sans-genres'], ['bandeau', 'compact'], ['animations', 'calme']]) body.classList.toggle(name, !c[k]);
+  for (const [k, name] of [['noms', 'sans-noms'], ['genres', 'sans-genres'], ['animations', 'calme']]) body.classList.toggle(name, !c[k]);
   body.style.setProperty('--voile', `${c.voile}%`);
   body.style.setProperty('--flou', `${c.flou}px`);
 }
@@ -236,7 +236,6 @@ $('sy-dossier').onclick = () => rallier($('sy-dossier'));
 $('sy-maintenant').onclick = () => travail($('sy-maintenant'), 'Synchro...', async () => { await launcher.synchroMaintenant(); return {}; });
 $('sy-ouvrir').onclick = () => launcher.synchroOuvrir();
 $('sy-arreter').onclick = () => launcher.synchroArreter();
-$('perso-maj').onclick = () => { $('perso').close(); $('maj').click(); };
 
 // Premier affichage, une fois tous les scripts chargés
 launcher.state().then((s) => { tab = s.config.accueil; render(s); launcher.ready(); });

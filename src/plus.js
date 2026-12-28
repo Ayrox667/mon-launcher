@@ -47,19 +47,18 @@ function drawStats() {
   }));
   $('s-vide').hidden = top.length > 0;
 }
-$('stats-ouvrir').onclick = async () => { semaine = 0; render(await launcher.state()); drawStats(); $('stats').showModal(); };
+$('stats-ouvrir').onclick = async () => { semaine = 0; current = await launcher.state(); ouvrirCentre('stats'); };
 $('s-avant').onclick = () => { semaine--; drawStats(); };
 $('s-apres').onclick = () => { semaine++; drawStats(); };
 $('s-periode').onchange = drawStats;
-$('stats-fermer').onclick = () => $('stats').close();
 
 // Galerie
 let photos = [], photo = -1, photoJeu = null;
 const adresse = (kind, nom) => `media://${kind}/${photoJeu}/${encodeURIComponent(nom)}`;
-async function openGalerie() {
-  photoJeu = selected;
+async function openGalerie(id, nom) {
+  photoJeu = id;
   photos = await launcher.captures(photoJeu);
-  photo = -1;
+  photo = photos.indexOf(nom); // -1 : toutes
   $('g-titre').textContent = `Captures de ${nameOf(photoJeu)}`;
   drawGalerie();
   $('galerie').showModal();
@@ -89,7 +88,7 @@ function drawGalerie() {
   }
 }
 const glisser = (d) => { if (photos[photo + d] && photo >= 0) { photo += d; drawGalerie(); } };
-$('captures').onclick = openGalerie;
+$('captures').onclick = () => openGalerie(selected);
 $('galerie-fermer').onclick = () => $('galerie').close();
 $('g-retour').onclick = () => { photo = -1; drawGalerie(); };
 $('g-avant').onclick = () => glisser(-1);

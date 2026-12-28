@@ -8,7 +8,7 @@ const { newer } = require('./update');
 const SUJETS = {
   style: ['Couleurs et tailles', ['src/style.css']],
   textes: ['Textes et boutons', ['src/index.html', 'src/renderer.js', 'src/style.css']],
-  accueil: ["Page d'accueil", ['src/accueil.js', 'src/style.css']],
+  accueil: ["Page d'accueil", ['src/accueil.js', 'src/images.js', 'src/style.css']],
   perso: ['Personnaliser et thèmes', ['src/perso.js', 'src/reglages.js', 'src/index.html', 'src/style.css']],
   projets: ['Projets et tâches', ['src/projets.js', 'src/index.html', 'src/style.css']],
   ia: ['Centre IA', ['src/centre.js', 'src/labo.js', 'src/index.html', 'src/style.css']],

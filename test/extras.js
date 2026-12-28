@@ -35,7 +35,7 @@ const { checkUpdate, newer } = require('../src/update');
   await pick('Aventure.html'); await page.click(await page.isVisible('#add') ? '#add' : '#play'); await page.click('#add-game'); await text(page, 'play', 'Jouer');
   await pick('faux.png'); await menu('image'); await text(page, 'status', 'ne peut pas être lue');
   await pick('photo.jpg'); await menu('image');
-  await page.waitForFunction(() => document.getElementById('cover').naturalWidth === 1920);
+  await page.waitForFunction(() => document.querySelector('#affiche img')?.naturalWidth === 1920);
   await page.waitForFunction(() => document.querySelector('#games img').naturalWidth === 480); await shot(page, 'x1.png');
 
   // Statut des jeux et filtre

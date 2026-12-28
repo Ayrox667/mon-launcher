@@ -5,7 +5,8 @@ const ongletsConsole = () => Object.keys(NOMS_ONGLETS).filter((k) => k === 'tout
 
 function openConsole() {
   if (enConsole || !current.games.length) return;
-  fermerProjet();
+  garderNotes();
+  ouvert = labo = centre = null;
   tab = 'tout';
   for (const d of document.querySelectorAll('dialog[open]')) d.close();
   document.activeElement?.blur();

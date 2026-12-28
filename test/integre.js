@@ -7,7 +7,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000);
   const text = (id, t) => page.waitForFunction(([i, v]) => document.getElementById(i).textContent.includes(v), [id, t], { timeout: 8000 });
   const lance = async (name) => { await page.click(`#games button:has(b:text-is("${name}"))`); const [w] = await Promise.all([app.waitForEvent('window'), page.click('#play')]); w.setDefaultTimeout(6000); await w.waitForLoadState(); return w; };
-  await text('games', 'Mon Studio Pixel'); assert.equal(await page.locator('#games li').count(), 2); await page.evaluate(async () => { for (const g of (await launcher.state()).games) await launcher.ranger(g.id, 'deux'); }); // Office et Cartes sont dans Travail
+  await page.click('#rail [data-tab=tout]'); await text('games', 'Mon Studio Pixel'); assert.equal(await page.locator('#games li').count(), 2); await page.evaluate(async () => { for (const g of (await launcher.state()).games) await launcher.ranger(g.id, 'deux'); }); // Office et Cartes sont dans Travail
   await text('games', 'Cartes de révision'); assert.equal(await page.locator('#games li').count(), 4);
   // Dessin -> jeu -> launcher
   let w = await lance('Mon Studio Pixel'); await w.click('text=Nouveau dessin'); await w.click('text=16 × 16'); await w.fill('#title', 'Robot'); const r = await w.locator('#board').boundingBox(); await w.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
@@ -22,10 +22,10 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   await text('play', 'Ouvrir'); await page.click('#ai'); await page.click('#l-reponse'); await text('ai-drag', 'Mon Office.html');
   const orig = fs.readFileSync(path.join(__dirname, '../src/inclus/office.html'), 'utf8'); fs.writeFileSync(f('Mon Office (1).html'), orig.replace('<h1>Mon Office</h1>', '<h1>Mon Bureau</h1>'));
   assert.notEqual(orig, fs.readFileSync(f('Mon Office (1).html'), 'utf8'));
-  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f('Mon Office (1).html')); await page.click('#ai-drop'); await page.click('#ai-apply'); await page.click('#l-garder'); await page.click('#l-retour'); await page.waitForSelector('#undo:visible');
+  await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f('Mon Office (1).html')); await page.click('#ai-drop'); await page.click('#ai-apply'); await page.click('#l-garder'); await page.click('#l-retour'); await page.click('#more'); await page.waitForSelector('#undo:visible'); await page.keyboard.press('Escape');
   w = await lance('Mon Office'); await w.waitForSelector('text=Mon Bureau'); await w.waitForSelector('#docs >> text=Lettre'); await w.close(); await text('play', 'Ouvrir');
   await app.close(); app = await start(); page = await app.firstWindow(); page.setDefaultTimeout(6000); await page.click('[data-tab=tout]'); await text('games', 'La vallée'); assert.equal(await page.locator('#games li').count(), 5);
-  await page.click('#games button:has(b:text-is("Mon Office"))'); await page.click('#undo'); await page.waitForSelector('#undo', { state: 'hidden' }); await text('games', 'Incluse');
+  await page.click('#games button:has(b:text-is("Mon Office"))'); await page.click('#more'); await page.click('#undo'); await page.waitForSelector('#undo', { state: 'hidden' }); await text('games', 'Incluse');
   w = await lance('Mon Office'); await w.waitForSelector('#docs >> text=Lettre'); assert.equal(await w.locator('h1').textContent(), 'Mon Office'); await w.close(); await text('play', 'Ouvrir');
   // Retirer, puis remettre : les documents sont toujours là
   await page.click('#more'); await page.click('#remove'); await page.waitForFunction(() => document.querySelectorAll('#games li').length === 4);

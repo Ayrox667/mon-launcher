@@ -7,18 +7,30 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="scene" aria-hidden="true"><img id="emblem" alt="" hidden><img id="cover" alt="" hidden></div>
-<header>
-  <button id="look" title="Personnaliser le launcher"><img id="logo" alt=""><h1 id="library"></h1></button>
+<div id="scene" aria-hidden="true"><img id="cover" alt="" hidden></div>
+<aside id="rail">
+  <button id="look" title="Réglages du launcher"><img id="logo" alt=""><b id="library"></b></button>
   <div id="espaces" role="group" aria-label="Espace"><button data-espace="jeux">Jeux</button><button data-espace="travail">Travail</button></div>
+  <nav aria-label="Pages">
+    <button data-tab="accueil" title="Accueil"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 9.5 10 3.5l7 6V17h-4.5v-4.5h-5V17H3z"/></svg><span>Accueil</span></button>
+    <button data-tab="tout" title="Bibliothèque"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3.5h5.5V9H3zM11.5 3.5H17V9h-5.5zM3 11.5h5.5V17H3zM11.5 11.5H17V17h-5.5z"/></svg><span>Bibliothèque</span></button>
+    <button data-tab="projets" title="Projets"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h5l1.6 2H17v9H3z"/></svg><span>Projets</span></button>
+    <button id="ai-home" title="Centre IA"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span>Centre IA</span></button>
+    <button id="stats-ouvrir" title="Statistiques"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 17v-6M10 17V4M16 17V8"/></svg><span>Statistiques</span></button>
+  </nav>
   <div id="update" hidden><span id="update-text"></span><button id="download">Télécharger</button></div>
-  <button id="mode-console">Console</button>
-  <button id="stats-ouvrir">Statistiques</button>
-  <button id="personnaliser">Personnaliser</button>
-  <button id="maj">Mise à jour</button>
+  <button id="personnaliser" title="Réglages"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4"/></svg><span>Réglages</span></button>
+</aside>
+<header>
+  <button id="p-retour" class="retour" hidden>← Retour</button><button id="l-retour" class="retour" hidden>← Retour</button>
+  <div id="entete"><h1 id="titre"></h1><p id="sous-titre"></p></div>
+  <label id="chercher"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M9 3.5a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM13.2 13.2 17 17"/></svg><input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque"></label>
+  <button id="nouveau-projet">Nouveau projet</button>
+  <button id="add">Ajouter</button>
   <div class="window"><button id="min" aria-label="Réduire"><svg viewBox="0 0 12 12"><path d="M1 6h10"/></svg></button><button id="close" aria-label="Fermer"><svg viewBox="0 0 12 12"><path d="M1 1l10 10M11 1L1 11"/></svg></button></div>
 </header>
 <main>
+  <div id="affiche"></div>
   <input id="name" aria-label="Nom" maxlength="60" spellcheck="false" title="Clique pour renommer">
   <p id="tagline"></p>
   <strong id="status" role="status"></strong>
@@ -26,13 +38,11 @@
   <div id="actions">
     <button id="play"></button>
     <button id="install">Télécharger</button>
-    <button id="tout">Tout ouvrir</button>
-    <button id="edit">Modifier le groupe</button>
-    <button id="ai">Modifier avec l'IA</button>
-    <button id="undo">Revenir en arrière</button>
-    <button id="captures"></button>
-    <button id="shortcut">Raccourci bureau</button>
-    <button id="more" popovertarget="menu" aria-label="Plus d'options" title="Plus d'options"><svg viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></button>
+    <button id="tout"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9v9H4zM8 16h8.5V8"/></svg>Tout ouvrir</button>
+    <button id="edit"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9v9H4zM8 16h8.5V8"/></svg>Modifier le groupe</button>
+    <button id="ai"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span></span></button>
+    <button id="captures"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h3l1.4-2h5.2L14 6h3v10H3zM10 8.2a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z"/></svg><span></span></button>
+    <button id="more" popovertarget="menu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h8M15 6h2M3 14h2M9 14h8M13 4v4M7 12v4"/></svg>Options</button>
   </div>
 </main>
 <div id="menu" popover>
@@ -45,6 +55,8 @@
   <label id="statut-row">Statut
     <select id="statut"><option value="">Aucun</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option></select>
   </label>
+  <button id="shortcut">Raccourci sur le bureau</button>
+  <button id="undo">Revenir à la version d'avant</button>
   <button id="image">Mettre une image</button>
   <button id="no-image">Enlever l'image</button>
   <button id="folder">Montrer le fichier</button>
@@ -54,16 +66,11 @@
 <section>
   <div id="bar">
     <nav id="tabs" aria-label="Catégories"></nav>
-    <select id="filtre" aria-label="Filtrer les jeux par statut" hidden><option value="">Tous les statuts</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option><option value="sans">Sans statut</option></select>
-    <input id="search" type="search" placeholder="Rechercher" aria-label="Rechercher dans la bibliothèque">
-    <button id="nouveau-projet">Nouveau projet</button>
-    <button id="ai-home">Centre IA</button>
-    <button id="add">Ajouter</button>
+    <select id="filtre" aria-label="Filtrer les jeux par statut" hidden><option value="">Statut</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option><option value="sans">Sans statut</option></select>
   </div>
   <div id="games"></div>
 </section>
 <div id="projet" hidden>
-  <button id="p-retour" class="link">Retour</button>
   <input id="p-nom" aria-label="Nom du projet" maxlength="60" spellcheck="false" title="Clique pour renommer">
   <p id="p-resume"></p>
   <div class="ligne"><button id="p-tout" class="bouton fort">Tout ouvrir</button><button id="p-ajouter" class="bouton">Ajouter au projet</button><span id="p-info" class="error" role="alert"></span></div>
@@ -83,7 +90,6 @@
   </div>
 </div>
 <div id="labo" hidden>
-  <button id="l-retour" class="link">Retour</button>
   <h2 id="l-nom"></h2>
   <p id="l-resume"></p>
   <div class="ligne"><button id="l-lancer" class="bouton"></button><span id="l-info" class="error" role="alert"></span></div>
@@ -117,23 +123,20 @@
   </div>
 </div>
 <div id="centre" hidden>
-  <button id="i-retour" class="link">Retour</button>
-  <h2 id="i-titre">Centre IA</h2>
-  <p id="i-resume">Tu écris ce que tu veux, Claude le fait, et le launcher range tout au bon endroit.</p>
   <div class="ligne" id="i-pages"><div class="groupe" role="group" aria-label="Que faire"><button data-centre="creer">Créer</button><button data-centre="modifier">Modifier</button><button data-centre="launcher">Le launcher</button></div><button id="ai-chat" class="link">Poser une question à Claude</button></div>
   <p id="i-info" class="error" role="alert"></p>
   <div id="i-attente" class="carte" role="status">
     <p id="i-attente-texte"></p>
     <div class="ligne"><button id="i-regarder" class="bouton"></button><button id="i-arreter" class="link">Ne plus attendre</button></div>
   </div>
-  <form id="i-creer" class="deux">
+  <form id="i-creer" class="colonnes">
     <div><div class="groupe" role="group" aria-label="Quoi créer"><button type="button" data-genre="jeu">Un jeu</button><button type="button" data-genre="appli">Une appli</button></div>
     <textarea id="ai-request" rows="5" maxlength="20000" aria-label="Que veux-tu créer ?"></textarea>
     <h3>Ajouter en plus</h3><div id="i-options" class="puces"></div>
     <div class="ligne"><button class="bouton fort">Copier et ouvrir Claude</button><button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button></div></div>
     <div><h3>Besoin d'une idée ?</h3><div id="i-idees" class="puces"></div></div>
   </form>
-  <div id="i-modifier" class="deux">
+  <div id="i-modifier" class="colonnes">
     <div><h3>Tes jeux et tes applis</h3><ul id="i-jeux"></ul></div>
     <div><h3>Derniers changements</h3><ul id="i-recents"></ul></div>
   </div>
@@ -143,7 +146,7 @@
       <p>Pour changer le launcher, il faut son dossier, celui de GitHub Desktop. Si tu ne l'as pas encore, clique sur « Ouvrir GitHub Desktop », puis sur Clone.</p>
       <div class="ligne"><button id="i-choisir" class="bouton fort">Choisir le dossier</button><button id="i-cloner" class="bouton">Ouvrir GitHub Desktop</button></div>
     </div>
-    <div id="i-avec" class="deux">
+    <div id="i-avec" class="colonnes">
       <div>
         <div id="i-decale" class="carte"><b>Ton dossier et GitHub ne sont pas pareils</b><p>Dans GitHub Desktop, clique sur « Fetch origin », puis sur « Pull origin » ou « Push origin ». Fais-le avant de demander un changement.</p><button id="i-pull" class="bouton">Ouvrir GitHub Desktop</button></div>
         <div id="i-envoi" class="carte">
@@ -165,6 +168,14 @@
       </div>
     </div>
   </div>
+</div>
+<div id="stats" hidden>
+  <div class="chiffres"><p><b id="s-jour"></b>aujourd'hui</p><p><b id="s-semaine"></b>cette semaine</p><p><b id="s-total"></b>en tout</p></div>
+  <div class="tete"><b id="s-titre"></b><span><button id="s-avant" aria-label="Semaine précédente">←</button><button id="s-apres" aria-label="Semaine suivante">→</button></span></div>
+  <div id="s-graphe"></div>
+  <div class="tete"><b>Tes jeux préférés</b><select id="s-periode" aria-label="Période"><option value="semaine">Cette semaine-là</option><option value="tout">Depuis le début</option></select></div>
+  <ol id="s-top"></ol>
+  <p id="s-vide">Pas encore de partie sur cette période.</p>
 </div>
 <footer id="mini" hidden>
   <b id="mini-name"></b>
@@ -243,8 +254,10 @@
 </dialog>
 <dialog id="perso" aria-labelledby="perso-titre">
   <nav>
-    <h3 id="perso-titre">Personnaliser</h3>
-    <button data-page="style">Style</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
+    <h3 id="perso-titre">Réglages</h3>
+    <button data-page="style">Style</button><button data-page="accueil">Accueil</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
+    <button id="mode-console">Mode console</button>
+    <button id="maj">Mise à jour</button>
     <span id="version"></span>
   </nav>
   <div id="pages">
@@ -261,15 +274,23 @@
       <h4>Taille du texte et des boutons</h4><div data-choix="zoom" class="seg"></div>
       <button id="reset" class="link">Remettre le style d'origine</button>
     </section>
+    <section id="page-accueil">
+      <h4>Au démarrage, montrer</h4><div data-choix="accueil" class="seg deux"></div>
+      <h4>Sur la page d'accueil</h4>
+      <label class="coche"><span>Le dernier jeu en grand<small>Avec le bouton « Choisis pour moi ».</small></span><input type="checkbox" data-coche="bandeau"></label>
+      <label class="coche"><span>Tes tâches<small>Celles de tous tes projets.</small></span><input type="checkbox" data-coche="aTaches"></label>
+      <label class="coche"><span>Les jeux à faire</span><input type="checkbox" data-coche="aJeux"></label>
+      <label class="coche"><span>Ta semaine de jeu</span><input type="checkbox" data-coche="aSemaine"></label>
+      <label class="coche"><span>Tes dernières captures</span><input type="checkbox" data-coche="aCaptures"></label>
+      <label class="coche"><span>Ta musique</span><input type="checkbox" data-coche="aMusique"></label>
+    </section>
     <section id="page-biblio">
       <h4>Taille des vignettes</h4><div data-choix="tuiles" class="seg"></div>
       <h4>Forme des vignettes</h4><div data-choix="forme" class="seg"></div>
       <h4>Ranger par</h4><div data-choix="tri" class="seg deux"></div>
-      <h4>Au démarrage, montrer</h4><div data-choix="accueil" class="seg"></div>
       <label class="coche"><span>Favoris en premier</span><input type="checkbox" data-coche="favorisHaut"></label>
       <label class="coche"><span>Afficher les noms</span><input type="checkbox" data-coche="noms"></label>
       <label class="coche"><span>Afficher le type<small>Jeu Python, site web, musique...</small></span><input type="checkbox" data-coche="genres"></label>
-      <label class="coche"><span>Grand bandeau en haut<small>Sinon il est réduit, et la liste a plus de place.</small></span><input type="checkbox" data-coche="bandeau"></label>
     </section>
     <section id="page-identite">
       <h4>Nom du launcher</h4><input id="nom" maxlength="30" aria-label="Nom du launcher">
@@ -320,19 +341,9 @@
       <h4>Où sont mes sauvegardes</h4><p id="sauve-ou"></p>
       <div class="ligne"><button id="sauve-ouvrir" class="bouton">Ouvrir le dossier</button><button id="sauve-changer" class="link">Changer de dossier</button></div>
       <div id="sauve-liste" class="lignes"></div>
-      <h4>Launcher</h4><button id="perso-maj" class="bouton">Mettre le launcher à jour</button>
     </section>
     <p id="perso-info" role="status"></p>
   </div>
-</dialog>
-<dialog id="stats" class="large" aria-labelledby="stats-titre">
-  <div class="tete"><h3 id="stats-titre">Temps de jeu</h3><button id="stats-fermer" class="bouton">Fermer</button></div>
-  <div class="chiffres"><p><b id="s-jour"></b>aujourd'hui</p><p><b id="s-semaine"></b>cette semaine</p><p><b id="s-total"></b>en tout</p></div>
-  <div class="tete"><b id="s-titre"></b><span><button id="s-avant" aria-label="Semaine précédente">←</button><button id="s-apres" aria-label="Semaine suivante">→</button></span></div>
-  <div id="s-graphe"></div>
-  <div class="tete"><b>Tes jeux préférés</b><select id="s-periode" aria-label="Période"><option value="semaine">Cette semaine-là</option><option value="tout">Depuis le début</option></select></div>
-  <ol id="s-top"></ol>
-  <p id="s-vide">Pas encore de partie sur cette période.</p>
 </dialog>
 <dialog id="galerie" class="large" aria-labelledby="g-titre">
   <div class="tete"><h3 id="g-titre"></h3><button id="galerie-fermer" class="bouton">Fermer</button></div>
@@ -353,6 +364,7 @@
   <div id="c-aide"><button id="c-lancer" tabindex="-1"><i data-xbox="A" data-ps="✕"></i>Lancer</button><button id="c-favori" tabindex="-1"><i data-xbox="X" data-ps="□"></i>Favori</button><button id="c-quitter" tabindex="-1"><i data-xbox="B" data-ps="○"></i>Quitter</button><span>Au clavier : flèches, Entrée, F et Échap</span></div>
 </div>
 <script src="theme.js"></script>
+<script src="images.js"></script>
 <script src="renderer.js"></script>
 <script src="plus.js"></script>
 <script src="console.js"></script>
