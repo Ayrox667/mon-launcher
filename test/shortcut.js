@@ -16,7 +16,7 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   const start = (...more) => _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: args(...more) });
   let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000);
   const text = (id, t) => page.waitForFunction(([i, v]) => document.getElementById(i).textContent.includes(v), [id, t], { timeout: 8000 });
-  await text('play', 'Ouvrir');
+  await page.click('[data-tab=tout]'); await text('play', 'Ouvrir');
   for (const n of ["L'été.html", 'Outil.sh']) {
     await app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [p] }); }, f(n));
     await page.click(await page.isVisible('#add') ? '#add' : '#play'); await page.click('#add-game'); await text('play', 'Jouer');

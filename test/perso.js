@@ -10,7 +10,7 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
     app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: f(pc) }, args: ['--no-sandbox', `--user-data-dir=${f(`${pc}/data`)}`, root] });
     page = await app.firstWindow(); page.setDefaultTimeout(6000);
     await app.evaluate(({ app: a }, d) => { a.setPath('documents', d); a.relaunch = () => {}; }, f(`${pc}/Documents`));
-    await page.waitForSelector('.tile');
+    await page.waitForSelector('.tile'); await page.click('[data-tab=tout]');
   };
   const pick = (p, save) => app.evaluate(({ dialog }, [x, s]) => { if (s) dialog.showSaveDialog = async () => ({ canceled: false, filePath: x }); else dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [x] }); }, [p, save]);
   const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(350); await page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };

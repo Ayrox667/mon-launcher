@@ -29,7 +29,7 @@ const { checkUpdate, newer } = require('../src/update');
   const shot = (p, n) => process.env.SHOTS && p.screenshot({ path: path.join(process.env.SHOTS, n) });
   let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000);
   const pick = (...names) => app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: p }); }, names.map(f));
-  await text(page, 'play', 'Ouvrir');
+  await page.waitForSelector('.a-bonjour:visible'); assert(!await page.isVisible('#play')); await page.click('[data-tab=tout]'); await text(page, 'play', 'Ouvrir'); // on arrive sur l'accueil, sans jeu mis en avant
 
   // Images
   await pick('Aventure.html'); await page.click(await page.isVisible('#add') ? '#add' : '#play'); await page.click('#add-game'); await text(page, 'play', 'Jouer');
