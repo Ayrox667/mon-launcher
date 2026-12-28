@@ -89,6 +89,8 @@ function download(data, name, type) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const toDataURL = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+// canvas.toBlob ne répond parfois jamais : on passe par toDataURL
+const imageBlob = (c, type = 'image/png', q) => { const [t, s] = c.toDataURL(type, q).split(','); return s ? new Blob([Uint8Array.from(atob(s), (x) => x.charCodeAt(0))], { type: t.slice(5).split(';')[0] }) : null; };
 const loadImage = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const PNG = /^data:image\/png;base64,[\w+/=]+$/;
@@ -175,7 +177,7 @@ async function lirePhoto(f) {
   try { bitmap = await createImageBitmap(f); } catch { throw new Error(/\.hei[cf]$/i.test(f.name) ? 'est une photo HEIC. Ouvre-la et exporte-la en JPEG' : 'ne peut pas être ouvert'); }
   const k = Math.min(1, 2600 / Math.max(bitmap.width, bitmap.height)), c = canvasOf(Math.max(1, Math.round(bitmap.width * k)), Math.max(1, Math.round(bitmap.height * k))), x = c.getContext('2d');
   x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bitmap, 0, 0, c.width, c.height); bitmap.close();
-  const blob = await new Promise((ok) => c.toBlob(ok, 'image/jpeg', 0.88));
+  const blob = imageBlob(c, 'image/jpeg', 0.88);
   return [{ id: crypto.randomUUID(), photo: { octets: new Uint8Array(await blob.arrayBuffer()), url: URL.createObjectURL(blob), w: c.width, h: c.height }, tour: 0, nom: f.name }];
 }
 async function ouvrir(files) {

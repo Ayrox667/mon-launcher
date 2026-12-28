@@ -273,7 +273,7 @@ document.addEventListener('keydown', (e) => {
 document.addEventListener('keyup', (e) => { if (e.key === ' ') { espace = false; cv.style.cursor = curseur(); } });
 $('exporter').onclick = async () => {
   finirTexte(); const [a, b, c, d] = cadreDe(data.objets), z = Math.min(2, 8000 / (Math.max(c - a, d - b) + 80)), im = canvasOf(Math.ceil((c - a + 80) * z), Math.ceil((d - b + 80) * z)); peindre(im, data.objets, 40 * z);
-  im.toBlob((blob) => { if (!blob) return toast("L'image n'a pas pu être créée."); download(blob, `${doc.name}.png`, 'image/png'); }, 'image/png');
+  const blob = imageBlob(im); if (!blob) return toast("L'image n'a pas pu être créée."); download(blob, `${doc.name}.png`, 'image/png');
 };
 startApp();
 </script>

@@ -201,7 +201,7 @@ async function importer() {
     await create(f.name.replace(/\.[^.]+$/, '').slice(0, 60), fresh(w, h, c.toDataURL())); if (k < 1) toast(`Image réduite à ${w} × ${h} pixels.`);
   } catch { toast('Cette image ne peut pas être ouverte.'); }
 }
-const blob = (c) => new Promise((ok) => c.toBlob(ok));
+const blob = async (c) => imageBlob(c);
 $('export').onclick = () => {
   const scale = el('select', {}, ...[1, 2, 4, 8, 16].map((n) => el('option', { value: n, textContent: `${W * n} × ${H * n} pixels`, selected: n === 8 })));
   const go = (text, note, fn) => el('button', { textContent: text, title: note, onclick: async () => { const k = +scale.value; fermer(); download(await fn(k), `${doc.name}.${text.includes('GIF') ? 'gif' : 'png'}`, ''); } });

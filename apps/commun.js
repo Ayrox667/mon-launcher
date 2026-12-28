@@ -14,6 +14,8 @@ function download(data, name, type) {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
 }
 const toDataURL = (blob) => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(blob); });
+// canvas.toBlob ne répond parfois jamais : on passe par toDataURL
+const imageBlob = (c, type = 'image/png', q) => { const [t, s] = c.toDataURL(type, q).split(','); return s ? new Blob([Uint8Array.from(atob(s), (x) => x.charCodeAt(0))], { type: t.slice(5).split(';')[0] }) : null; };
 const loadImage = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error('image')); i.src = src; });
 const canvasOf = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const PNG = /^data:image\/png;base64,[\w+/=]+$/;

@@ -234,7 +234,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.waitForFunction((n) => document.querySelectorAll('#games li').length === n, Object.keys(g).length + 4);
   assert(fs.existsSync(g.Natif));
   await app.close();
-  app = await start(); page = await app.firstWindow(); await page.click('[data-tab=tout]');
+  app = await start(); page = await app.firstWindow(); await page.waitForFunction(() => document.getElementById('library').textContent); await page.click('[data-tab=tout]');
   await text(page, 'games', 'Le Labyrinthe'); await text(page, 'games', 'Soirée gaming');
   await app.close();
   fs.rmSync(dir, { recursive: true, force: true });

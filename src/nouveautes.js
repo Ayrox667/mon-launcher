@@ -2,6 +2,7 @@
 const NOUVEAUTES = [
   ['0.34.0', 'Un logo à ton nom', [
     ['Le logo Ayrox', 'Un grand A, avec un petit x orange à la place de la barre.'],
+    ['Enregistrer en image', 'Dans Mon Tableau et Mon Studio Pixel, l\'enregistrement ne reste plus bloqué.'],
   ]],
   ['0.33.0', 'Tes jeux, en mieux', [
     ['Mini-jeux', '2048, Serpent, Démineur, Casse-briques et Mémoire, avec tes records. Sans internet.'],
