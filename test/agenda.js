@@ -13,7 +13,7 @@ const { rappel } = require('../src/rappel');
   fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: '0.25.0', perso: { espace: 'travail' }, games: [{ id: id(1), name: 'Course', path: f('jeu.html'), type: 'web', category: 'jeux', seconds: 0, last: 5 },
     { id: id(2), name: 'Exposé', type: 'projet', category: 'projets', members: [], notes: '', seconds: 0, last: 9, taches: [t(3, 'Plan', cle(0)), t(4, 'Oublié', cle(-3)), t(5, 'Un jour', null)] }] }));
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
-  const page = await app.firstWindow(), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
+  const page = await require('./fenetre')(app), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
   const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
   const etat = () => page.evaluate(() => launcher.state()), taches = async (nom) => (await etat()).games.find((g) => g.name === nom)?.taches || [];
   // Quoi de neuf : seulement ce qui est arrivé depuis sa version

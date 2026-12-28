@@ -27,7 +27,7 @@ const { checkUpdate, newer } = require('../src/update');
   const text = (p, id, t) => p.waitForFunction(([i, v]) => document.getElementById(i).textContent.includes(v), [id, t], { timeout: 6000 });
   const menu = async (id) => { await page.click('#more'); await page.click(`#${id}`); };
   const shot = (p, n) => process.env.SHOTS && p.screenshot({ path: path.join(process.env.SHOTS, n) });
-  let app = await start(), page = await app.firstWindow(); page.setDefaultTimeout(6000);
+  let app = await start(), page = await require('./fenetre')(app); page.setDefaultTimeout(6000);
   const pick = (...names) => app.evaluate(({ dialog }, p) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: p }); }, names.map(f));
   await page.waitForSelector('.a-bonjour:visible'); assert(!await page.isVisible('#play')); await page.click('[data-tab=tout]'); await text(page, 'play', 'Ouvrir'); // on arrive sur l'accueil, sans jeu mis en avant
 
@@ -102,7 +102,7 @@ const { checkUpdate, newer } = require('../src/update');
   const mem = await app.evaluate(({ app: a }) => a.getAppMetrics().map((m) => [m.type, Math.round((m.memory.privateBytes || m.memory.workingSetSize) / 1024)]));
   console.log('mémoire (Mo)', JSON.stringify(mem));
   await app.close();
-  app = await start(); page = await app.firstWindow(); await text(page, 'library', 'Le Donjon'); await page.click('[data-tab=tout]');
+  app = await start(); page = await require('./fenetre')(app); await text(page, 'library', 'Le Donjon'); await page.click('[data-tab=tout]');
   await page.waitForSelector('.tile:has(b:text-is("Aventure")) em:text-is("Terminé")'); // le statut est gardé
   assert.equal(fs.readdirSync(f('data/images')).length, 1); // seul le fond reste
   await app.close();

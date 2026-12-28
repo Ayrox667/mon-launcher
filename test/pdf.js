@@ -7,7 +7,7 @@ const { PDFDocument, StandardFonts, rgb } = require('pdf-lib');
   const cours = await faire('Cours', 3, [595, 842]), expose = await faire('Exposé', 2, [842, 595]);
   fs.mkdirSync(f('data')); fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: require('../package.json').version, games: [], perso: { espace: 'travail' } }));
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
-  const page = await app.firstWindow(); page.setDefaultTimeout(8000);
+  const page = await require('./fenetre')(app); page.setDefaultTimeout(8000);
   const [p] = await Promise.all([app.waitForEvent('window'), page.evaluate(async () => launcher.play((await launcher.state()).games.find((g) => g.inclus === 'pdf').id))]); p.setDefaultTimeout(8000); global.page = p; const erreurs = []; p.on('pageerror', (e) => erreurs.push(e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && erreurs.push(m.text()));
   const shot = async (n) => { if (process.env.SHOTS) { await p.waitForTimeout(500); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
   await p.waitForSelector('#vide'); await shot('p0');

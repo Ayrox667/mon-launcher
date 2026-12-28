@@ -4,7 +4,7 @@ const { _electron } = require('playwright'), assert = require('assert'), fs = re
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'launcher-b-')), f = (...n) => path.join(process.env.GARDE && !n[0].startsWith('data') ? process.env.GARDE : dir, ...n);
   fs.mkdirSync(f('data')); fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: require('../package.json').version, games: [], perso: { espace: 'travail' } }));
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
-  const page = await app.firstWindow(); page.setDefaultTimeout(8000);
+  const page = await require('./fenetre')(app); page.setDefaultTimeout(8000);
   const [p] = await Promise.all([app.waitForEvent('window'), page.evaluate(async () => launcher.play((await launcher.state()).games.find((g) => g.inclus === 'office').id))]); p.setDefaultTimeout(6000); const erreurs = []; p.on('pageerror', (e) => erreurs.push(e.stack)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && erreurs.push(m.text()));
   p.on('dialog', (d) => d.accept());
   const shot = async (n) => { if (process.env.SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };

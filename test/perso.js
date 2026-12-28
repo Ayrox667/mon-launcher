@@ -8,7 +8,7 @@ const { openZip, createZip } = require('../src/zip'), sauvegarde = require('../s
   const start = async (pc) => {
     fs.mkdirSync(f(`${pc}/Documents`), { recursive: true });
     app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: f(pc) }, args: ['--no-sandbox', `--user-data-dir=${f(`${pc}/data`)}`, root] });
-    page = await app.firstWindow(); page.setDefaultTimeout(6000);
+    page = await require('./fenetre')(app); page.setDefaultTimeout(6000);
     await app.evaluate(({ app: a }, d) => { a.setPath('documents', d); a.relaunch = () => {}; }, f(`${pc}/Documents`));
     await page.waitForSelector('.tile'); await page.click('[data-tab=tout]');
   };

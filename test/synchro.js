@@ -19,7 +19,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   const start = async (n) => {
     const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: f(n), SYNCHRO_DEBUG: '1' }, args: ['--no-sandbox', `--user-data-dir=${f(`${n}/data`)}`, root] });
     app.process().stderr.on('data', (d) => { if (/synchro\.js|TypeError|Unhandled/.test(d)) { console.error(n, String(d)); process.exitCode = 1; } });
-    let page = await app.firstWindow(); for (let i = 0; i < 50 && !page.url().endsWith('index.html'); i++) { await page.waitForTimeout(100); page = app.windows().find((w) => w.url().endsWith('index.html')) || page; }
+    let page = await require('./fenetre')(app); for (let i = 0; i < 50 && !page.url().endsWith('index.html'); i++) { await page.waitForTimeout(100); page = app.windows().find((w) => w.url().endsWith('index.html')) || page; }
     page.setDefaultTimeout(8000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
     await app.evaluate(({ app: a }, d) => { a.setPath('documents', `${d}/Documents`); a.setPath('pictures', `${d}/Images`); a.relaunch = () => {}; }, f(n)); await page.waitForSelector('.tile'); await page.click('[data-tab=tout]');
     const o = { app, page, n, sync: () => page.evaluate(() => launcher.synchroMaintenant()), jeu: (nom) => page.evaluate(async (x) => (await launcher.state()).games.find((g) => g.name === x), nom), etat: () => page.evaluate(() => launcher.state()),

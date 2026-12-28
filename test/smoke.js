@@ -29,7 +29,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   // Réglages de la première version : le jeu doit être repris.
   put('data/settings.json', JSON.stringify({ gamePath: g.Natif }));
 
-  let app = await start(), page = await app.firstWindow();
+  let app = await start(), page = await require('./fenetre')(app);
   global.pages = [page];
   await text(page, 'games', 'Natif');
   const add = async (f) => {
@@ -234,7 +234,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.waitForFunction((n) => document.querySelectorAll('#games li').length === n, Object.keys(g).length + 4);
   assert(fs.existsSync(g.Natif));
   await app.close();
-  app = await start(); page = await app.firstWindow(); await page.waitForFunction(() => document.getElementById('library').textContent); await page.click('[data-tab=tout]');
+  app = await start(); page = await require('./fenetre')(app); await page.waitForFunction(() => document.getElementById('library').textContent); await page.click('[data-tab=tout]');
   await text(page, 'games', 'Le Labyrinthe'); await text(page, 'games', 'Soirée gaming');
   await app.close();
   fs.rmSync(dir, { recursive: true, force: true });

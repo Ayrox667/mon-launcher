@@ -14,7 +14,7 @@ const sauvegarde = require('../src/sauvegarde');
   let app, page;
   const start = async () => {
     app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, root] });
-    page = await app.firstWindow(); page.setDefaultTimeout(6000);
+    page = await require('./fenetre')(app); page.setDefaultTimeout(6000);
     await app.evaluate(({ app: a, globalShortcut: g }, d) => { a.setPath('documents', `${d}/Documents`); a.setPath('pictures', `${d}/Images`); a.relaunch = () => {}; globalThis.t = {}; g.register = (k, cb) => { t[k] = cb; return true; }; g.unregister = (k) => { delete t[k]; }; g.isRegistered = (k) => !!t[k]; }, dir);
     await page.waitForSelector('.tile'); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
   };
@@ -56,13 +56,13 @@ const sauvegarde = require('../src/sauvegarde');
   const code = fs.readFileSync(path.join(__dirname, '../src/main.js'), 'utf8'); assert(code.includes('setTimeout(sauverAuto, 120000)'));
   fs.cpSync(path.join(__dirname, '../src'), f('copie/src'), { recursive: true }); for (const n of ['package.json', 'launcher.config.json']) fs.copyFileSync(path.join(__dirname, '..', n), f(`copie/${n}`));
   fs.writeFileSync(f('copie/src/main.js'), code.replace('setTimeout(sauverAuto, 120000)', 'setTimeout(sauverAuto, 1500)').replace('setInterval(sauverAuto, 900000)', 'setInterval(sauverAuto, 700)'));
-  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, f('copie')] }); page = await app.firstWindow(); await app.evaluate(({ app: a }, d) => a.setPath('documents', d), f('Documents'));
+  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, f('copie')] }); page = await require('./fenetre')(app); await app.evaluate(({ app: a }, d) => a.setPath('documents', d), f('Documents'));
   const auto = `Sauvegarde auto ${cle(0)} - Launcher ${V} Linux.zip`; for (let i = 0; i < 60 && !fs.existsSync(path.join(sd, auto)); i++) await page.waitForTimeout(100); await page.waitForTimeout(1800);
   const reste = fs.readdirSync(sd).sort(); assert.equal(reste.filter((n) => n.startsWith('Sauvegarde auto')).length, 4); assert(!reste.some((n) => n.includes('2026-01-01')) && reste.includes(path.basename(propose))); assert.equal(sauvegarde.lire(path.join(sd, auto)).elements, 10);
   const t1 = fs.statSync(path.join(sd, auto)).mtimeMs; await page.waitForTimeout(900); assert.equal(fs.statSync(path.join(sd, auto)).mtimeMs, t1); await app.close(); // pas deux fois
   // Un réglage abîmé ne doit pas empêcher de démarrer
   fs.mkdirSync(f('casse')); fs.writeFileSync(f('casse/settings.json'), JSON.stringify({ games: [], perso: { theme: 'clair', zoom: 'x', tuiles: 'grandes', nom: 'Garde' } }));
-  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('casse')}`, root] }); page = await app.firstWindow(); await page.waitForSelector('.tile'); assert.equal(await page.textContent('#library'), 'Garde'); await app.close();
+  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('casse')}`, root] }); page = await require('./fenetre')(app); await page.waitForSelector('.tile'); assert.equal(await page.textContent('#library'), 'Garde'); await app.close();
   await app.close();
   // Accueil : reprendre, essai en cours, tâches de tous les projets, jeux à faire, musique
   const tache = (n, texte, date) => ({ id: id(n), texte, date, fait: false, cree: n }), accueil = [
@@ -72,7 +72,7 @@ const sauvegarde = require('../src/sauvegarde');
     { id: id(4), name: 'Maths', type: 'projet', category: 'projets', members: [], notes: '', seconds: 0, last: null, taches: [tache(8, 'Exercice oublié', cle(-2)), { ...tache(9, 'Déjà fait', cle(0)), fait: true }] },
     { id: id(5), name: 'Chanson', path: f('Course/a.mp3'), type: 'audio', category: 'medias', seconds: 0, last: null }];
   fs.writeFileSync(f('Course/a.mp3'), 'x'); fs.mkdirSync(f('accueil')); fs.writeFileSync(f('accueil/settings.json'), JSON.stringify({ games: accueil, perso: {} }));
-  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('accueil')}`, root] }); page = await app.firstWindow(); page.setDefaultTimeout(6000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
+  app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('accueil')}`, root] }); page = await require('./fenetre')(app); page.setDefaultTimeout(6000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
   await page.waitForSelector('[data-tab=accueil][aria-pressed=true]'); await shot('w9');
   assert.deepEqual(await page.locator('.partie h2').allTextContents(), ['À faire', 'Ta bibliothèque', 'Jeux à faire', 'Ta semaine de jeu', 'Ta musique']); assert(!await page.isVisible('#name')); assert.equal(await page.textContent('.une .a-nom'), 'Course'); await page.waitForSelector('.a-bonjour p:has-text("1 tâche en retard")'); assert.equal(await page.locator('#games [aria-current=true]').count(), 0);
   assert.deepEqual((await page.locator('.a-tache button').allTextContents()), ['Exercice oubliéMaths', 'Pour demainExposé', 'Sans dateExposé']); assert.match(await page.textContent('.a-tache .presse'), /^en retard/);

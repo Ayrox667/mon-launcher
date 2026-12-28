@@ -62,7 +62,7 @@ const refuse = (file, on, re) => assert.throws(() => maj.verifier(file, on), (e)
   const root = path.join(__dirname, '..');
   const actuelle = require('../package.json').version, data = f('data');
   fs.mkdirSync(data); fs.writeFileSync(path.join(data, 'settings.json'), JSON.stringify({ games: [], version: '0.1.0' }));
-  const e = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['--no-sandbox', `--user-data-dir=${data}`, root] }), page = await e.firstWindow(); page.setDefaultTimeout(6000);
+  const e = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['--no-sandbox', `--user-data-dir=${data}`, root] }), page = await require('./fenetre')(e); page.setDefaultTimeout(6000);
   await page.waitForSelector('#neuf[open]'); assert(!(await page.isVisible('#download'))); await page.click('#neuf-fermer');
   if (process.env.SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: `${process.env.SHOTS}/j0.png` }); }
   await page.click('#personnaliser'); await page.click('#maj'); await page.waitForSelector(`#maj-text:has-text("${actuelle}")`); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/j1.png` });
@@ -70,7 +70,7 @@ const refuse = (file, on, re) => assert.throws(() => maj.verifier(file, on), (e)
   await page.click('#maj-drop'); await page.waitForSelector('#dialog-error:has-text("pour Mac")'); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/j2.png` });
   await page.click('#maj-drop'); await page.waitForSelector('#maj-text:has-text("version 99.0.0")'); assert.equal(await page.textContent('#dialog-error'), ''); if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/j3.png` });
   await page.click('#maj-install'); await page.waitForSelector('#dialog-error:has-text("launcher installé")'); await e.close();
-  const again = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['--no-sandbox', `--user-data-dir=${data}`, root] }), p2 = await again.firstWindow(); await p2.waitForTimeout(1200); assert(!(await p2.isVisible('#update'))); await again.close();
+  const again = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['--no-sandbox', `--user-data-dir=${data}`, root] }), p2 = await require('./fenetre')(again); await p2.waitForTimeout(1200); assert(!(await p2.isVisible('#update'))); await again.close();
   // Nouvelle version publiée sur GitHub : numéro, téléchargement, puis installation dans le launcher
   const copie = f('copie'); fs.mkdirSync(copie); for (const n of ['src', 'build', 'package.json', 'launcher.config.json']) fs.cpSync(path.join(root, n), path.join(copie, n), { recursive: true });
   const numero = (...x) => execFileSync('node', [path.join(copie, 'build/version.js'), ...x]).toString().trim();
@@ -79,7 +79,7 @@ const refuse = (file, on, re) => assert.throws(() => maj.verifier(file, on), (e)
   fs.writeFileSync(f('faux.js'), `const { net } = require('electron'), u = require(${JSON.stringify(path.join(copie, 'src/update.js'))}), vrai = u.checkUpdate, fs = require('fs');
     u.checkUpdate = (o) => vrai({ ...o, target: 'win32-x64' }); const url = 'https://github.com/a/b/releases/download/v99.0.0/Launcher-99.0.0-Windows.zip';
     net.fetch = async (x) => { if (x !== url) return Response.json({ tag_name: 'v99.0.0', html_url: 'https://github.com/a/b/x', assets: [{ name: 'Launcher-99.0.0-Windows.zip', browser_download_url: url }] }); const b = fs.readFileSync(${JSON.stringify(publie)}); return new Response(globalThis.coupe ? b.subarray(0, 50) : b, { headers: { 'content-length': b.length } }); };`);
-  const g = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['-r', f('faux.js'), '--no-sandbox', `--user-data-dir=${f('data2')}`, copie] }), p3 = await g.firstWindow(); p3.setDefaultTimeout(6000);
+  const g = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), args: ['-r', f('faux.js'), '--no-sandbox', `--user-data-dir=${f('data2')}`, copie] }), p3 = await require('./fenetre')(g); p3.setDefaultTimeout(6000);
   await p3.waitForSelector('#update:has-text("Version 99.0.0 disponible")'); assert.equal(await p3.textContent('#download'), 'Mettre à jour'); if (process.env.SHOTS) await p3.screenshot({ path: `${process.env.SHOTS}/j4.png` });
   await g.evaluate(() => { Object.defineProperty(process, 'platform', { value: 'win32' }); globalThis.coupe = true; }); await p3.click('#download'); await p3.waitForSelector('#dialog-error:has-text("coupé")'); assert(!(await p3.isVisible('#maj-install'))); await p3.keyboard.press('Escape');
   await g.evaluate(() => { globalThis.coupe = false; }); await p3.click('#download'); await p3.waitForSelector('#maj-text:has-text("version 99.0.0")'); assert(await p3.isVisible('#maj-install')); assert.equal(await p3.textContent('#dialog-error'), ''); if (process.env.SHOTS) await p3.screenshot({ path: `${process.env.SHOTS}/j5.png` }); await g.close();

@@ -30,7 +30,7 @@ const { createZip } = require('../src/zip');
   put('Jeux/Pong/index.html', '<title>Pong</title>');
   put('data/settings.json', JSON.stringify({ games: [{ id: '11111111-1111-4111-8111-111111111111', name: 'Pong', path: f('Jeux/Pong/index.html'), type: 'web', category: 'jeux', seconds: 0, last: 4, versions: [{ date: 5, demande: 'Balle plus rapide', changes: [] }] }], perso: {} }));
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, root] });
-  const page = await app.firstWindow(), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
+  const page = await require('./fenetre')(app), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
   const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(300); await page.screenshot({ path: `${process.env.SHOTS}/${n}.png` }); } };
   const text = (id, t) => page.waitForFunction(([i, x]) => document.getElementById(i).textContent.includes(x), [id, t]);
   const presse = () => app.evaluate(({ clipboard }) => clipboard.readText()), ouverts = () => app.evaluate(() => global.liens.splice(0));

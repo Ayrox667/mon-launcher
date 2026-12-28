@@ -8,7 +8,7 @@ const { _electron } = require('playwright'), assert = require('assert'), fs = re
   fs.mkdirSync(f('data')); fs.writeFileSync(f('data/settings.json'), JSON.stringify({ games, perso: {} }));
   for (const [n, h] of [['Course', '10h00m01'], ['Donjon', '11h00m01']]) { fs.mkdirSync(f('Images/Launcher', n), { recursive: true }); fs.copyFileSync(path.join(__dirname, '../src/icon.png'), f('Images/Launcher', n, `2026-01-02 ${h}.png`)); }
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
-  const page = await app.firstWindow(), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
+  const page = await require('./fenetre')(app), erreurs = []; page.setDefaultTimeout(6000); page.on('pageerror', (e) => erreurs.push(e.message)); global.page = page;
   await app.evaluate(({ app: a }, p) => a.setPath('pictures', p), f('Images')); await page.waitForSelector('.une'); await page.evaluate(() => { return launcher.state().then(render); });
   const nom = () => page.textContent('.une .a-nom'), titres = () => page.locator('.partie h2').allTextContents();
   assert.equal(await nom(), 'Course de nuit'); assert.match(await page.textContent('.une p'), /4 h 20/); assert.match(await page.textContent('#titre'), /^Bon(jour|soir)$/);

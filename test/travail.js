@@ -10,7 +10,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   const start = async (n) => {
     const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: f(n), SYNCHRO_DEBUG: '1' }, args: ['--no-sandbox', `--user-data-dir=${f(`${n}/data`)}`, root] });
     app.process().stderr.on('data', (d) => { if (/synchro\.js|TypeError|Unhandled/.test(d)) { console.error(n, String(d)); process.exitCode = 1; } });
-    const page = await app.firstWindow(); page.setDefaultTimeout(6000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
+    const page = await require('./fenetre')(app); page.setDefaultTimeout(6000); page.on('pageerror', (e) => { console.error(e); process.exitCode = 1; });
     await app.evaluate(({ app: a, shell }, d) => { a.setPath('documents', `${d}/Documents`); a.relaunch = () => {}; globalThis.lances = []; shell.openPath = async (p) => { lances.push(p); return ''; }; shell.openExternal = async (u) => { lances.push(u); }; }, f(n)); await page.waitForSelector('.tile');
     return { app, page, sync: () => page.evaluate(() => launcher.synchroMaintenant()), jeu: (nom) => page.evaluate(async (x) => (await launcher.state()).games.find((g) => g.name === x), nom), lances: () => app.evaluate(() => lances.splice(0)),
       choix: (...p) => app.evaluate(({ dialog }, l) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: l }); }, p), noms: () => page.locator('.tile b').allTextContents() };

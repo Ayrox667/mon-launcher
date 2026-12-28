@@ -9,7 +9,7 @@ const jeu = (titre, corps) => `<!doctype html><html lang="fr"><meta charset="utf
   fs.writeFileSync(f('.config/user-dirs.dirs'), 'XDG_DOCUMENTS_DIR="$HOME/Documents"\nXDG_DOWNLOAD_DIR="$HOME/Downloads"\n');
   fs.writeFileSync(f('data/settings.json'), JSON.stringify({ version: require('../package.json').version, games: [], perso: { espace: 'jeux' } }));
   const app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir, XDG_CONFIG_HOME: f('.config') }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, path.join(__dirname, '..')] });
-  const page = await app.firstWindow(), erreurs = []; page.setDefaultTimeout(8000); page.on('pageerror', (e) => { erreurs.push(e.message); console.error(e.stack); }); global.page = page;
+  const page = await require('./fenetre')(app), erreurs = []; page.setDefaultTimeout(8000); page.on('pageerror', (e) => { erreurs.push(e.message); console.error(e.stack); }); global.page = page;
   await app.evaluate(({ app: a, session, shell, clipboard }, faux) => {
     globalThis.ouverts = []; shell.openExternal = async (u) => { ouverts.push(u); }; shell.showItemInFolder = () => {}; globalThis.connecte = true;
     session.fromPartition('persist:claude').protocol.handle('https', (r) => (!connecte && new URL(r.url).pathname === '/new' ? Response.redirect('https://claude.ai/login') : new Response(faux, { headers: { 'content-type': 'text/html' } })));
