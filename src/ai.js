@@ -88,7 +88,7 @@ const newPrompt = (request, genre) => `${genre === 'appli' ? 'Crée une petite a
 
 Ce que je veux : ${request}
 
-${MARK} un seul fichier HTML complet, avec le CSS et le JavaScript dedans. Il doit marcher sans internet.${genre === 'appli' ? " Garde ce que j'écris avec localStorage, pour le retrouver la prochaine fois." : ''}
+${MARK} un seul fichier HTML complet, avec le CSS et le JavaScript dedans. Il doit marcher sans internet, et sans React.${genre === 'appli' ? " Garde ce que j'écris avec localStorage, pour le retrouver la prochaine fois." : ''}
 `;
 
 // Pour l'atelier de jeux : le code est écrit dans la demande, sauf si Claude l'a déjà (suite) ou s'il est trop long (joint)
@@ -113,6 +113,12 @@ function extract(text) {
   const code = blocks.length ? blocks.sort((a, b) => b.length - a.length)[0] : text;
   return { code: code.replace(/\r\n/g, '\n').trimEnd() + '\n' };
 }
+
+// Un fichier HTML complet, du début à la fin
+const jeuEntier = (code) => /<!doctype html|<html[\s>]/i.test(code) && /<\/html>/i.test(code);
+const estReact = (code) => /from\s*['"]react['"]|\bReact\.|\buse(State|Effect|Ref)\(/.test(code) && !/<!doctype html|<html[\s>]/i.test(code);
+// À renvoyer à Claude quand sa réponse ne peut pas devenir un jeu
+const ENCORE = `Je ne peux pas utiliser cette réponse. ${MARK} le jeu entier dans un seul fichier HTML, de <!DOCTYPE html> jusqu'à </html>, sans React et sans rien raccourcir.\n`;
 
 // Les navigateurs renomment les doublons : « main (1).py », « main-1.py », « main 2.py ».
 const original = (name) => name.replace(/(\s?\(\d+\)|[ -]\d+)(\.[^.]+)$/, '$2');
@@ -226,4 +232,4 @@ function backup(dir, file) {
   fs.copyFileSync(file, copy);
   return copy;
 }
-module.exports = { ENVOI, MARK, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, promptJeu, codeFiles, prompt, extract, receive, compare, backup };
+module.exports = { ENCORE, jeuEntier, estReact, ENVOI, MARK, chercher, nettoyerErreur, isCode, isLove, modifiable, deballer, newPrompt, promptJeu, codeFiles, prompt, extract, receive, compare, backup };

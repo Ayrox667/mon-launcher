@@ -7,7 +7,7 @@ const dehors = () => localStorage.getItem('claudeDehors') === '1';
 const fabJeux = () => current.games.filter((g) => g.type === 'web' && !g.inclus && g.category === 'jeux' && g.code && g.found).sort((a, b) => (b.last || 0) - (a.last || 0) || a.name.localeCompare(b.name, 'fr'));
 const fabJeu = () => fabJeux().find((g) => g.id === fabId);
 const enFabrique = () => centre === 'fabrique';
-function dire(texte = '') { fabInfo = texte; $('f-info').textContent = texte; }
+function dire(texte = '', bien) { fabInfo = texte; $('f-info').textContent = texte; $('f-info').classList.toggle('error', !bien); }
 function ouvrirFabrique(id) {
   if (id) choisirJeu(id);
   ouvrirCentre('fabrique');
@@ -27,7 +27,7 @@ async function montrerVue(g) {
   if (cle === fabMontre) return;
   fabMontre = cle;
   $('f-ecran').replaceChildren();
-  const r = g && !g.running ? await launcher.fabriqueVoir(g.id) : await launcher.fabriqueVoir('new');
+  const r = g && !g.running ? await launcher.fabriqueVoir(g.id) : await launcher.fabriqueVoir(g?.id || 'new');
   if (fabMontre !== cle || !enFabrique()) return;
   if (r.error) return dire(r.error);
   if (!r.url) return;
@@ -81,10 +81,10 @@ function coller() {
 }
 function drawConsigne() {
   const mac = navigator.platform.startsWith('Mac'), a = current.attente, ici = a?.id === fabId;
-  $('f-consigne').textContent = fabRecu ? '' : aColler && vueClaude && urlClaude && !prete() ? 'Connecte-toi à Claude avec ton e-mail. Ta demande arrivera ensuite toute seule.'
+  $('f-consigne').textContent = fabRecu ? (fabJeu() ? 'Ton jeu est prêt, à gauche. Tu peux demander autre chose à Claude.' : '') : aColler && vueClaude && urlClaude && !prete() ? 'Connecte-toi à Claude avec ton e-mail. Ta demande arrivera ensuite toute seule.'
     : aColler ? 'Claude s\'ouvre…'
-      : ici ? `Ta demande est dans la case de Claude : appuie sur Entrée. Si la case est vide, clique dedans et fais ${mac ? '⌘V' : 'Ctrl+V'}. Quand il a fini, clique sur Télécharger.`
-        : 'Quand Claude te donne un fichier, clique sur Télécharger : il arrive tout seul dans ton jeu.';
+      : ici ? `Ta demande est dans la case de Claude : appuie sur Entrée. Si la case est vide, clique dedans et fais ${mac ? '⌘V' : 'Ctrl+V'}. Quand il a fini, clique sur Télécharger ou sur Copier dans sa réponse : ton jeu arrive ici tout seul.`
+        : 'Quand Claude a fini, clique sur Télécharger ou sur Copier dans sa réponse : le jeu arrive ici tout seul.';
   $('f-consigne').hidden = !$('f-consigne').textContent;
 }
 
@@ -165,13 +165,19 @@ $('f-versions').onclick = () => ouvrirLabo(fabId);
 $('f-garder').onclick = () => launcher.aiGarder(fabId);
 $('f-annuler').onclick = () => launcher.aiUndo(fabId);
 $('f-copie').onclick = $('f-copie2').onclick = async () => recuFabrique(await launcher.fabriqueCopie(fabId));
+$('f-choisir').onclick = async () => { const r = await launcher.fabriqueChoisir(fabId); if (r.error || r.id) recuFabrique(r); };
 $('f-dehors').onclick = () => { localStorage.setItem('claudeDehors', dehors() ? '0' : '1'); fabVue = 'demande'; quitterClaude(); dire(); render(); };
 for (const b of document.querySelectorAll('[data-fvue]')) b.onclick = () => { fabVue = b.dataset.fvue; render(); if (fabVue === 'claude' && !vueClaude) ouvrirClaude(fabJeu()?.discussion?.url); };
 
 // Un fichier de Claude vient d'arriver
 async function recuFabrique(r) {
   if (r.refus) return dire('Google et Apple refusent d\'ouvrir leur connexion ici. Connecte-toi avec ton e-mail, ou utilise ton navigateur.');
-  if (r.error) return dire(r.error);
+  if (r.info) return dire(r.info, true);
+  if (r.error) {
+    dire(r.error);
+    if (r.encore && vueClaude) { fabVue = 'claude'; aColler = true; render(); coller(); }
+    return;
+  }
   if (r.id !== fabId) { fabId = r.id; localStorage.setItem('fabrique', r.id); }
   dire();
   fabRecu = Date.now();

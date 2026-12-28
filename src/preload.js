@@ -8,7 +8,7 @@ contextBridge.exposeInMainWorld('launcher', {
   aiDrag: (id) => ipcRenderer.send('aiDrag', id),
   aiDrop: (id, files) => ipcRenderer.invoke('aiFilesIn', id, files.map((f) => webUtils.getPathForFile(f)).filter(Boolean)),
   aiRead: call('aiRead'), aiApply: call('aiApply'), aiGarder: call('aiGarder'), aiRetour: call('aiRetour'), aiCorriger: call('aiCorriger'), aiRecu: call('aiRecu'), aiStop: call('aiStop'), aiUndo: call('aiUndo'),
-  fabriqueVoir: call('fabriqueVoir'), fabriqueDemande: call('fabriqueDemande'), fabriqueRecu: call('fabriqueRecu'), fabriqueCopie: call('fabriqueCopie'), fabriqueDiscussion: call('fabriqueDiscussion'),
+  fabriqueVoir: call('fabriqueVoir'), fabriqueDemande: call('fabriqueDemande'), fabriqueRecu: call('fabriqueRecu'), fabriqueCopie: call('fabriqueCopie'), fabriqueChoisir: call('fabriqueChoisir'), fabriqueDiscussion: call('fabriqueDiscussion'),
   chantierEtat: call('chantierEtat'), chantierDossier: call('chantierDossier'), chantierDemande: call('chantierDemande'), chantierAnnuler: call('chantierAnnuler'), chantierOuvrir: call('chantierOuvrir'),
   setImage: call('setImage'), clearImage: call('clearImage'), setPerso: call('setPerso'), resetPerso: call('resetPerso'), favori: call('favori'),
   sauver: call('sauver'), sauveLire: call('sauveLire'), restaurer: call('restaurer'),

@@ -980,8 +980,9 @@ ipcMain.handle('fabriqueVoir', guard((id) => {
   if (id === 'new') return {};
   const game = jeuHtml(id);
   if (!game || !fs.existsSync(game.path)) return { error: 'Le fichier de ce jeu a disparu.' };
-  if (concentration?.etape === 'travail') return { error: 'Concentration en cours : tes jeux reviennent à la pause.' };
   atelierVu = id;
+  if (running.has(id)) return {};
+  if (concentration?.etape === 'travail') return { error: 'Concentration en cours : tes jeux reviennent à la pause.' };
   delete game.erreur;
   return { url: webgame.preparer(game) };
 }));
@@ -1010,13 +1011,23 @@ function fabriqueRecevoir(id, fichiers) {
   return appliquer('new', titre || 'Nouveau jeu', 'jeu');
 }
 ipcMain.handle('fabriqueRecu', guard((id) => (attente?.id === id && attente.fichiers ? fabriqueRecevoir(id, attente.fichiers) : { error: "Ce fichier n'est plus là." })));
-ipcMain.handle('fabriqueCopie', guard(async (id) => { // le code copié dans la réponse de Claude
-  const { code, error } = ai.extract(await clipboard.readText()), files = id === 'new' ? [] : gameFiles(id);
-  if (error) return { error };
-  if (!/<(!doctype|html)/i.test(code)) return { error: "Ce qui est copié n'est pas un jeu entier. Demande à Claude le fichier complet." };
+// La réponse n'est pas un jeu complet : une nouvelle demande est prête à être collée
+async function redemander(error) { await clipboard.writeText(ai.ENCORE); return { error: `${error} J'ai préparé un message pour Claude : envoie-le.`, encore: true }; }
+async function prendreCopie(id, auto) { // le code copié dans la réponse de Claude. auto : on vient de cliquer sur Copier, on ne dit rien si ce n'est pas du code
+  const { code = '', error } = ai.extract(await clipboard.readText()), files = id === 'new' ? [] : gameFiles(id);
+  if (error) return auto ? null : { error: "Je ne trouve pas de code copié. Dans la réponse de Claude, clique sur Copier, puis reviens ici." };
+  if (ai.estReact(code)) return redemander("Claude a fait un jeu en React, et ça ne marche pas ici.");
+  if (/<!doctype html|<html[\s>]/i.test(code) && !ai.jeuEntier(code)) return redemander('Le code de Claude est coupé avant la fin.');
+  if (!ai.jeuEntier(code)) return auto ? null : { error: "Ce qui est copié n'est pas un jeu entier. Demande à Claude le fichier complet." };
+  if (running.has(id)) return { error: 'Ferme le jeu, puis copie encore une fois le code.' };
   const r = review(id, [{ name: files[0]?.nom || 'index.html', data: Buffer.from(code) }]);
   if (r.error || id !== 'new') return r.error ? r : appliquer(id);
   return appliquer('new', /<title[^>]*>([^<]{1,80})<\/title>/i.exec(code)?.[1].trim() || 'Nouveau jeu', 'jeu');
+}
+ipcMain.handle('fabriqueCopie', guard((id) => prendreCopie(id)));
+ipcMain.handle('fabriqueChoisir', guard(async (id) => { // le fichier est déjà sur l'ordinateur
+  const { canceled, filePaths } = await dialog.showOpenDialog(win, { title: 'Choisis le fichier donné par Claude', defaultPath: app.getPath('downloads'), properties: ['openFile', 'multiSelections'] });
+  return canceled || !filePaths.length ? {} : fabriqueRecevoir(id, filePaths);
 }));
 // Garde la discussion du jeu : la prochaine demande n'a pas besoin de redonner tout le code
 ipcMain.handle('fabriqueDiscussion', guard((id, url) => {
@@ -1029,13 +1040,23 @@ ipcMain.handle('fabriqueDiscussion', guard((id, url) => {
 function brancherVues() {
   vues.brancher(win, {
     recu(fichiers) {
-      const id = attente && (attente.id === 'new' || jeuHtml(attente.id)) ? attente.id : atelierVu;
+      const id = jeuHtml(atelierVu) ? atelierVu : 'new', dire = (info) => push({ fabrique: { info } });
+      if (id === 'new' && !fichiers.some((f) => /\.(html?|zip)$/i.test(f))) { dire(`J'ai bien reçu ${fichiers.map((f) => path.basename(f)).join(', ')}. Télécharge aussi le fichier .html du jeu.`); return 'attendre'; }
+      if (running.has(id)) { dire('Le fichier de Claude est là. Ferme le jeu, et la nouvelle version arrive.'); return 'bientot'; }
       let r;
       try { r = fabriqueRecevoir(id, fichiers); } catch (e) { r = { error: `Ça n'a pas marché : ${e.message}` }; }
       push({ fabrique: r });
     },
     rate: () => push({ fabrique: { error: "Le fichier n'est pas arrivé en entier. Télécharge-le encore une fois." } }),
     refus: () => push({ fabrique: { refus: true } }),
+    async copie() {
+      let r;
+      try { r = await prendreCopie(jeuHtml(atelierVu) ? atelierVu : 'new', true); } catch (e) { r = { error: `Ça n'a pas marché : ${e.message}` }; }
+      if (r && !/même fichier/.test(r.error || '')) push({ fabrique: r });
+    },
+    async autre(nom) {
+      push({ fabrique: /\.(jsx|tsx|ts|vue|py)$/i.test(nom) ? await redemander(`Claude a donné ${nom}, et ce n'est pas un jeu HTML.`) : { info: `${nom} n'est pas un jeu : je l'ai mis dans tes téléchargements.` } });
+    },
     erreur(id, texte) { const g = jeuHtml(id); if (g) { g.erreur = { texte, date: Date.now() }; push(); } },
   });
 }

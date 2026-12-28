@@ -1,5 +1,9 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.29.1', 'Créer un jeu, réparé', [
+    ['Le jeu arrive toujours', 'Clique sur Télécharger ou sur Copier dans la réponse de Claude : ton jeu apparaît à gauche.'],
+    ['Si ça coince', 'Le launcher te dit pourquoi, et prépare le message à envoyer à Claude.'],
+  ]],
   ['0.29.0', 'Mon Office en grand', [
     ['Modèles', 'Lettre, CV, devoir, budget, notes, emploi du temps, exposé : ton document est déjà commencé.'],
     ['Texte', "Marges, page couchée, en-tête et numéros de page, sommaire, cases à cocher, lecture à voix haute."],
