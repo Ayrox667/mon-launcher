@@ -1,5 +1,11 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.33.0', 'Tes jeux, en mieux', [
+    ['Mini-jeux', '2048, Serpent, Démineur, Casse-briques et Mémoire, avec tes records. Sans internet.'],
+    ['Une page pour chaque jeu', 'Choisis un jeu, puis Page du jeu : ta note en étoiles, ton temps de jeu et tes captures.'],
+    ['Objectifs et astuces', 'Sur cette page, note ce que tu veux réussir, tes codes et où tu t\'es arrêté.'],
+    ['Les mieux notés', 'Dans Réglages, Bibliothèque, range tes jeux par étoiles.'],
+  ]],
   ['0.32.0', 'Mon Tableau', [
     ['Un grand tableau blanc', 'Des notes, des formes, des dessins et des images, sans bord. C\'est une nouvelle appli incluse, dans Travail.'],
     ['Cartes mentales', 'Choisis une idée et appuie sur Tab : une nouvelle idée reliée apparaît.'],

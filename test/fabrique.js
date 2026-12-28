@@ -17,7 +17,7 @@ const jeu = (titre, corps) => `<!doctype html><html lang="fr"><meta charset="utf
   const shot = async (n) => { if (process.env.SHOTS) { await page.waitForTimeout(700); const b = await app.evaluate(async ({ BrowserWindow }) => (await BrowserWindow.getAllWindows()[0].webContents.capturePage()).toPNG().toString('base64')); fs.writeFileSync(`${process.env.SHOTS}/${n}.png`, Buffer.from(b, 'base64')); } };
   const vue = (debut, code) => app.evaluate(async ({ webContents }, [d, c]) => { const w = webContents.getAllWebContents().find((x) => x.getType() === 'webview' && x.getURL().startsWith(d)); return w ? w.executeJavaScript(c, true) : null; }, [debut, code]);
   const attendre = async (fn, quoi) => { for (let i = 0; i < 60; i++) { if (await fn().catch(() => false)) return; await page.waitForTimeout(150); } throw new Error(`rien : ${quoi}`); };
-  const jeux = async () => (await page.evaluate(() => launcher.state())).games.filter((g) => g.category === 'jeux');
+  const jeux = async () => (await page.evaluate(() => launcher.state())).games.filter((g) => g.category === 'jeux' && !g.inclus);
   const caseDe = () => vue('https://claude.ai', 'document.querySelector("textarea").value');
 
   // Nouveau jeu : l'idée, le style et les options sont dans la demande

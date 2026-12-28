@@ -79,6 +79,7 @@ const TRIS = {
   nom: (a, b) => a.name.localeCompare(b.name, 'fr', { numeric: true }),
   recent: (a, b) => (b.last || 0) - (a.last || 0),
   joue: (a, b) => b.seconds - a.seconds,
+  note: (a, b) => (b.etoiles || 0) - (a.etoiles || 0),
 };
 function visible(s) {
   const query = plain($('search').value.trim()), order = ordreDe(espaceVu());
@@ -131,7 +132,7 @@ for (const b of document.querySelectorAll('#rail [data-tab]')) b.onclick = () =>
   $('games').scrollTop = 0;
 };
 function drawEntete(s, surAccueil) {
-  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'envies' ? ["Liste d'envies", ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
+  const [titre, texte] = !s.games.length && !centre ? ['', ''] : ouvert || labo ? ['', ''] : centre === 'stats' ? ['Temps de jeu', ''] : centre === 'agenda' ? ['Agenda', ''] : centre === 'fiche' ? ['', ''] : centre === 'envies' ? ["Liste d'envies", ''] : centre === 'cours' ? ['Cours', ''] : centre === 'memos' ? ['Pense-bêtes', ''] : centre === 'concentration' ? ['Concentration', ''] : centre === 'fabrique' ? ['Créer un jeu', ''] : centre ? ['Centre IA', 'Tu écris ce que tu veux, Claude le fait.'] : surAccueil ? bonjour(s)
     : $('search').value.trim() ? ['Recherche', ''] : [tab === 'projets' ? 'Projets' : 'Bibliothèque', ''];
   $('titre').textContent = titre;
   $('sous-titre').textContent = texte;
@@ -298,6 +299,7 @@ function render(s = current) {
   $('play').disabled = !!game && (game.running || !game.found);
   $('install').hidden = !issue?.install;
   $('edit').hidden = !group;
+  $('fiche-ouvrir').hidden = !isGame;
   $('ai').hidden = !game?.found || game.running || !aModifier(game);
   $('ai').lastElementChild.textContent = game?.erreur ? "Corriger l'erreur" : "Modifier avec l'IA";
   $('undo').hidden = !game?.versions?.length || game.running;

@@ -41,8 +41,8 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   await choisir(b); await shot(b, 'y2'); await b.page.click('#perso-close'); await tour(a, b);
   // Réunis : les sites et les applis ; les jeux, les favoris, le temps et le style restent chacun chez soi
   let s = await b.etat(); assert.equal(s.config.nom, 'Mon launcher'); assert.equal(s.config.theme, 'dark'); assert.deepEqual(s.synchro.manque, ['Blender']); assert.equal(s.synchro.appareils.length, 1); assert.equal(s.synchro.erreur, null);
-  assert.deepEqual(s.games.map((g) => g.name).sort(), ['Cartes de révision', 'Mon Créateur de jeux', 'Mon Office', 'Mon PDF', 'Mon Studio Pixel', 'Mon Tableau', 'Que Windows', 'Vidéos', 'minecraft']);
-  s = await a.etat(); assert.equal(s.games.length, 11); assert.equal((await a.jeu('Minecraft')).seconds, 3600); assert(!(await a.jeu('Minecraft')).favori); assert.equal((await b.jeu('minecraft')).seconds, 1200); assert((await b.jeu('minecraft')).favori);
+  assert.deepEqual(s.games.map((g) => g.name).sort(), ['Cartes de révision', 'Mini-jeux', 'Mon Créateur de jeux', 'Mon Office', 'Mon PDF', 'Mon Studio Pixel', 'Mon Tableau', 'Que Windows', 'Vidéos', 'minecraft']);
+  s = await a.etat(); assert.equal(s.games.length, 12); assert.equal((await a.jeu('Minecraft')).seconds, 3600); assert(!(await a.jeu('Minecraft')).favori); assert.equal((await b.jeu('minecraft')).seconds, 1200); assert((await b.jeu('minecraft')).favori);
   await a.page.evaluate((i) => launcher.favori(i), id(3)); await tour(a, b); assert(!(await b.jeu('Vidéos')).favori);
   // Un document voyage, revient modifié
   w = await b.lance('Mon Office'); await ouvre(w, 'Lettre'); assert.match(await w.textContent('#page'), /Bonjour/); await w.click('#page'); await w.keyboard.press('Control+End'); await w.keyboard.type(' de Windows'); await w.waitForFunction(() => document.getElementById('saved').textContent === 'Enregistré'); await b.ferme(w);
@@ -73,13 +73,13 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   const avant = new Set(fs.readdirSync(f('nuage/Launcher commun/contenu'))); w = await a.lance('Mon Office'); await nouveauTexte(w, 'Lent', 'Tard'); await a.ferme(w); const neufs = fs.readdirSync(f('nuage/Launcher commun/contenu')).filter((n) => !avant.has(n)); assert(neufs.length); for (const n of neufs) fs.renameSync(f(`nuage/Launcher commun/contenu/${n}`), f(n));
   await b.sync(); assert((await b.etat()).synchro.attente > 0); for (const n of neufs) fs.renameSync(f(n), f(`nuage/Launcher commun/contenu/${n}`)); await b.sync(); assert.equal((await b.etat()).synchro.attente, 0);
   // Dossier disparu, puis vidé : rien n'est perdu
-  fs.renameSync(f('nuage'), f('nuage2')); await a.sync(); assert.match((await a.etat()).synchro.erreur, /introuvable/); await a.page.click('#personnaliser'); await a.page.click('[data-page=synchro]'); await shot(a, 'y4'); await a.page.click('#perso-close'); fs.mkdirSync(f('nuage')); await tour(a, b, a); s = await a.etat(); assert.equal(s.synchro.erreur, null); assert.equal(s.games.length, 13); assert.equal((await b.etat()).games.length, 8);
+  fs.renameSync(f('nuage'), f('nuage2')); await a.sync(); assert.match((await a.etat()).synchro.erreur, /introuvable/); await a.page.click('#personnaliser'); await a.page.click('[data-page=synchro]'); await shot(a, 'y4'); await a.page.click('#perso-close'); fs.mkdirSync(f('nuage')); await tour(a, b, a); s = await a.etat(); assert.equal(s.synchro.erreur, null); assert.equal(s.games.length, 14); assert.equal((await b.etat()).games.length, 9);
   // Changement juste avant de fermer
   await a.page.evaluate((i) => launcher.rename(i, 'Films 3'), id(3)); await a.app.close(); await b.sync(); assert(await b.jeu('Films 3'));
   a = await start('a'); await a.sync(); assert.equal((await a.jeu('Minecraft')).seconds, 3600);
   // Une vieille sauvegarde remise n'efface rien ailleurs
   const vieille = fs.readdirSync(f('b/Documents/Sauvegardes du launcher')).find((n) => n.includes('avant synchro')); await b.page.evaluate((n) => launcher.sauveLire(n), vieille); const fin = b.app.waitForEvent('close'); await b.page.evaluate(() => launcher.restaurer()); await fin;
-  b = await start('b'); assert.equal((await b.etat()).synchro.actif, false); assert((await b.etat()).synchro.coupee); await a.sync(); assert.equal((await a.etat()).games.length, 13); await choisir(b); await b.page.click('#perso-close'); await tour(a, b); assert.equal((await a.jeu('Minecraft')).seconds, 3600); assert.equal((await b.jeu('minecraft')).seconds, 1200); assert(await b.jeu('Films 3')); assert.equal((await b.etat()).synchro.appareils.length, 1);
+  b = await start('b'); assert.equal((await b.etat()).synchro.actif, false); assert((await b.etat()).synchro.coupee); await a.sync(); assert.equal((await a.etat()).games.length, 14); await choisir(b); await b.page.click('#perso-close'); await tour(a, b); assert.equal((await a.jeu('Minecraft')).seconds, 3600); assert.equal((await b.jeu('minecraft')).seconds, 1200); assert(await b.jeu('Films 3')); assert.equal((await b.etat()).synchro.appareils.length, 1);
   w = await b.lance('Mon Office'); await w.waitForSelector('#docs b'); assert.equal(await w.locator('#docs b').count(), 2); await b.ferme(w);
   await b.page.evaluate(() => launcher.synchroArreter()); assert.equal((await b.etat()).synchro.actif, false);
   await Promise.all([a.app.close(), b.app.close()]);
@@ -98,7 +98,7 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
   // Les deux ont créé le dossier : Google Drive garde les deux, et chaque ordinateur peut les nommer à l'envers de l'autre
   const [un, dx] = [f('n1/Mon Drive'), f('n2/Mon Drive')]; fs.symlinkSync(`${dx}/Launcher commun`, `${un}/Launcher commun (1)`); fs.symlinkSync(`${un}/Launcher commun`, `${dx}/Launcher commun (1)`); await tour(c, d, c, d);
   fs.renameSync(f('d/My Drive'), f('d/Mon Drive')); // le disque change d'adresse
-  for (const o of [c, d]) { s = await o.etat(); assert.equal(s.games.length, 8); assert.equal((await o.jeu('Mine')).seconds, 100); assert.deepEqual(s.synchro.manque, []); assert.equal((await o.jeu('Mon Office')).origine, 'office'); }
+  for (const o of [c, d]) { s = await o.etat(); assert.equal(s.games.length, 9); assert.equal((await o.jeu('Mine')).seconds, 100); assert.deepEqual(s.synchro.manque, []); assert.equal((await o.jeu('Mon Office')).origine, 'office'); }
   await d.page.evaluate(async (i) => launcher.rename(i, 'Mine 2'), id(2)); await tour(d, c); assert.equal((await c.jeu('Mine 2')).id, id(1));
   w = await d.lance('Mon Office'); await w.waitForSelector('h1:text-is("Mon Bureau")'); await d.ferme(w); await c.page.evaluate((i) => launcher.aiUndo(i), office); await tour(c, d); assert.equal((await d.jeu('Mon Office')).inclus, 'office');
   await d.page.evaluate((i) => launcher.remove(i), office); await tour(d, c); assert(!(await c.jeu('Mon Office'))); await c.page.evaluate(() => launcher.remettre()); await tour(c, d); assert((await d.jeu('Mon Office')).found);

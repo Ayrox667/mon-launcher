@@ -46,6 +46,7 @@
     <button id="play"></button>
     <button id="install">Télécharger</button>
     <button id="tout"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9v9H4zM8 16h8.5V8"/></svg>Tout ouvrir</button>
+    <button id="fiche-ouvrir"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v12H3zM3 8h14M6 11h4M6 13.500h6"/></svg>Page du jeu</button>
     <button id="edit"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4h9v9H4zM8 16h8.5V8"/></svg>Modifier le groupe</button>
     <button id="ai"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span></span></button>
     <button id="captures"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h3l1.4-2h5.2L14 6h3v10H3zM10 8.2a2.7 2.7 0 1 1 0 5.4 2.7 2.7 0 0 1 0-5.4z"/></svg><span></span></button>
@@ -243,6 +244,24 @@
     </div></form>
     <div id="f-chat"><p id="f-consigne" role="status"></p><div id="f-claude"></div><div class="ligne"><button id="f-copie" class="bouton fort">Mettre le code copié dans le jeu</button><button id="f-choisir" class="link">Choisir un fichier</button></div></div>
   </div>
+</div>
+<div id="fiche" hidden>
+  <button id="j-retour" class="retour">← Retour</button>
+  <div id="j-tete"><div id="j-image"></div><div>
+    <h2 id="j-nom"></h2><p id="j-genre"></p>
+    <div id="j-etoiles" role="group" aria-label="Ma note"></div>
+    <div class="ligne"><button id="j-jouer" class="bouton fort"></button><select id="j-statut" aria-label="Où j'en suis"><option value="">Sans statut</option><option value="afaire">À faire</option><option value="encours">En cours</option><option value="termine">Terminé</option></select><span id="j-info" class="error" role="alert"></span></div>
+  </div></div>
+  <div id="j-chiffres" class="chiffres"></div>
+  <div id="j-jours" role="img" aria-label="Temps de jeu des 30 derniers jours"></div>
+  <div id="j-colonnes">
+    <div><div class="tete"><h3>Objectifs</h3><span id="j-buts-compte"></span></div>
+      <form id="j-objectif"><input id="j-but" maxlength="200" placeholder="Battre le dernier boss" aria-label="Nouvel objectif"><button class="bouton">Ajouter</button></form>
+      <ul id="j-buts"></ul></div>
+    <div><div class="tete"><h3>Astuces et codes</h3></div><textarea id="j-astuces" maxlength="20000" aria-label="Astuces et codes" placeholder="Raccourcis, codes, où tu t'es arrêté..."></textarea></div>
+  </div>
+  <h3 id="j-photos-titre">Captures</h3>
+  <div id="j-photos"></div>
 </div>
 <div id="envies" hidden>
   <form id="e-ajout"><input id="e-nom" maxlength="60" placeholder="Nom du jeu" aria-label="Nom du jeu"><input id="e-prix" maxlength="12" inputmode="decimal" placeholder="Prix" aria-label="Prix"><input id="e-lien" maxlength="2000" placeholder="Adresse de sa page (facultatif)" aria-label="Adresse de sa page"><button class="bouton">Ajouter</button></form>
@@ -498,6 +517,7 @@
 <script src="accueil.js"></script>
 <script src="cours.js"></script>
 <script src="ludique.js"></script>
+<script src="fiche.js"></script>
 <script src="perso.js"></script>
 </body>
 </html>

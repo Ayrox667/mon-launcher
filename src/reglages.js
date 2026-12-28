@@ -8,7 +8,7 @@ const REGLAGES = {
   zoom: [1, [0.9, 1, 1.15], 'liste'],
   tuiles: ['moyennes', ['petites', 'moyennes', 'grandes']],
   forme: ['large', ['large', 'carree', 'affiche']],
-  tri: ['ajout', ['ajout', 'nom', 'recent', 'joue']],
+  tri: ['ajout', ['ajout', 'nom', 'recent', 'joue', 'note']],
   accueil: ['accueil', ['accueil', 'tout', 'favoris', 'recents']],
   aTaches: [true], aJeux: [true], aSemaine: [true], aCours: [true], aMemos: [true], aCaptures: [true], aMusique: [true], // ce que montre l'accueil ; bandeau = le dernier jeu en grand
   favorisHaut: [true], noms: [true], genres: [true], bandeau: [true],

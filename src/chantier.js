@@ -19,6 +19,8 @@ const SUJETS = {
   office: ['Mon Office', ['office/Mon Office.html']],
   studio: ['Mon Studio Pixel', ['apps/studio.html', 'apps/commun.css', 'apps/commun.js']],
   createur: ['Mon Créateur de jeux', ['apps/createur.html', 'apps/commun.css', 'apps/commun.js']],
+  minijeux: ['Mini-jeux', ['apps/minijeux.html', 'apps/commun.css', 'apps/commun.js']],
+  fiche: ["La page d'un jeu", ['src/fiche.js', 'src/index.html', 'src/style.css']],
   tableau: ['Mon Tableau', ['apps/tableau.html', 'apps/commun.css', 'apps/commun.js']],
   pdf: ['Mon PDF', ['apps/pdf.html', 'apps/commun.css', 'apps/commun.js']],
   cartes: ['Cartes de révision', ['apps/cartes.html', 'apps/commun.css', 'apps/commun.js']],

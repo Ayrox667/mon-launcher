@@ -10,6 +10,7 @@ const INCLUS = [
   { key: 'cartes', id: 'a11c0000-0000-4000-8000-000000000004', name: 'Cartes de révision', texte: 'Apprends tes leçons, un peu chaque jour.' },
   { key: 'pdf', id: 'a11c0000-0000-4000-8000-000000000005', name: 'Mon PDF', texte: 'Réunis des PDF, enlève des pages, transforme tes photos en PDF.' },
   { key: 'tableau', id: 'a11c0000-0000-4000-8000-000000000006', name: 'Mon Tableau', texte: 'Un grand tableau blanc pour tes idées, tes schémas et tes croquis.' },
+  { key: 'minijeux', id: 'a11c0000-0000-4000-8000-000000000007', name: 'Mini-jeux', category: 'jeux', texte: '2048, Serpent, Démineur, Casse-briques et Mémoire.' },
 ].map((a) => ({ ...a, fichier: `${a.name}.html`, path: path.join(__dirname, 'inclus', `${a.key}.html`), icone: `icones/${a.key}.png` }));
 const byKey = (key) => INCLUS.find((a) => a.key === key);
 
@@ -31,7 +32,7 @@ function integrer(games, masques) {
       if (game) { delete game.versions; game.category = 'applis'; }
     }
     if (!game && masques[app.key]) continue;
-    if (!game) { game = { id: app.id, name: app.name, type: 'web', category: 'applis', seconds: 0, last: null }; added.push(game); }
+    if (!game) { game = { id: app.id, name: app.name, type: 'web', category: app.category || 'applis', seconds: 0, last: null }; added.push(game); }
     Object.assign(game, { inclus: app.key, path: app.path }); // le dossier du launcher peut changer
   }
   return [...games, ...added];

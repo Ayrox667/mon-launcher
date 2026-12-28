@@ -15,7 +15,7 @@ button { border: 0; background: var(--raise); border-radius: 8px; height: 36px; 
 button:hover:enabled { background: #303841; } button:disabled { opacity: .45; cursor: default; }
 button.main { background: var(--main); color: var(--on-main); font-weight: 600; } button.main:hover:enabled { background: #fff; }
 button.flat { background: none; color: var(--muted); } button.flat:hover:enabled { color: var(--text); background: none; }
-button.on { background: var(--main); color: var(--on-main); }
+button.on, button.on:hover:enabled { background: var(--main); color: var(--on-main); }
 input:not([type=color], [type=checkbox], [type=range]), select, textarea { background: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; min-width: 0; }
 textarea { resize: none; user-select: text; }
 :focus-visible { outline: 2px solid #8ab4f8; outline-offset: 2px; }

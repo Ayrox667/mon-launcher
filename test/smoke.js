@@ -57,7 +57,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   }
   for (const f of ['Labyrinthe/ok', 'ok-js', 'ok-sh', ...(g.Tetris ? ['ok-java'] : [])]) assert(fs.existsSync(path.join(dir, f)), f);
   await add(path.join(dir, 'Texte.txt')); await text(page, 'dialog-error', 'pas reconnu'); await page.click('#cancel');
-  await page.click('#games li:nth-child(2) button');
+  await page.click('#games .tile:has(b:text-is("Labyrinthe"))');
   await page.fill('#name', 'Le Labyrinthe'); await page.press('#name', 'Enter');
   await text(page, 'games', 'Le Labyrinthe'); await shot(page, '1.png');
 
@@ -231,7 +231,7 @@ const has = (c) => { try { execSync(`command -v ${c}`); return true; } catch { r
   await page.click('#games button:has-text("Soirée")'); await text(page, 'tagline', 'ensemble : youtube.com.');
 
   await page.click('#games li:first-child button'); await menu('remove');
-  await page.waitForFunction((n) => document.querySelectorAll('#games li').length === n, Object.keys(g).length + 3);
+  await page.waitForFunction((n) => document.querySelectorAll('#games li').length === n, Object.keys(g).length + 4);
   assert(fs.existsSync(g.Natif));
   await app.close();
   app = await start(); page = await app.firstWindow(); await page.click('[data-tab=tout]');

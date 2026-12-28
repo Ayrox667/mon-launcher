@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:">
+<title>Mini-jeux</title>
+<style>
+/*commun.css*/
+#cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+.jeu { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; height: auto; padding: 0; background: var(--panel); border-radius: 16px; overflow: hidden; text-align: left; white-space: normal; transition: translate .15s; } .jeu:hover:enabled { background: var(--raise); translate: 0 -3px; }
+.jeu .image { height: 128px; display: grid; place-items: center; } .jeu svg { width: 100%; height: 100%; display: block; } .jeu b, .jeu span, .jeu small { display: block; padding: 0 18px; } .jeu b { margin-top: 14px; font-size: 18px; font-weight: 650; } .jeu span { color: var(--muted); font-size: 14px; } .jeu small { padding: 8px 18px 16px; font-size: 13px; }
+#zone { position: relative; min-height: 0; display: grid; place-items: center; overflow: hidden; } #aide { position: absolute; left: 0; right: 0; bottom: 12px; text-align: center; color: var(--muted); font-size: 13px; }
+#edit > header b { font-size: 16px; } #edit > header .chiffre { color: var(--muted); font-variant-numeric: tabular-nums; } #edit > header .chiffre strong { color: var(--text); } #niveaux { margin-left: auto; display: flex; gap: 4px; }
+#plateau { display: grid; place-items: center; } #plateau canvas { display: block; border-radius: 12px; background: #14181d; }
+#fin { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 14px; background: #0f1215d9; text-align: center; z-index: 3; } #fin h2 { font-size: 34px; } #fin p { color: var(--muted); font-size: 17px; }
+.g2048 { --c: min(108px, calc((100vh - 150px) / 4.5)); position: relative; display: grid; grid-template-columns: repeat(4, var(--c)); gap: calc(var(--c) * .1); padding: calc(var(--c) * .1); border-radius: 16px; background: var(--panel); } .g2048 div { height: var(--c); border-radius: 10px; background: #242a31; display: grid; place-items: center; font-size: calc(var(--c) * .38); font-weight: 700; }
+.g2048 .neuf { animation: neuf .16s; } .g2048 .fusion { animation: fusion .16s; } @keyframes neuf { from { scale: .4; opacity: 0; } } @keyframes fusion { 50% { scale: 1.12; } }
+.mines { display: grid; gap: 3px; touch-action: manipulation; } .mines button { width: var(--c); height: var(--c); padding: 0; border-radius: 5px; font-size: calc(var(--c) * .55); font-weight: 700; line-height: 1; background: #39434d; } .mines button:hover:enabled { background: #46525e; } .mines .vu { background: #1a1f25 !important; cursor: default; } .mines .boum { background: #b23b2c !important; }
+.paires { display: grid; gap: 10px; } .paires button { width: var(--c); height: var(--c); padding: 0; border-radius: 12px; font-size: calc(var(--c) * .5); background: #2d4a63; } .paires button:hover:enabled { background: #37597a; } .paires .vu, .paires .vu:hover:enabled { background: var(--text); } .paires .ok, .paires .ok:hover:enabled { background: #bfe3c7; opacity: .75; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="home"><div class="top"><h1>Mini-jeux</h1></div><div id="cartes"></div></div>
+<div id="edit" hidden>
+  <header><button id="back" class="flat">Tous les jeux</button><b id="nom"></b><span class="chiffre"><span id="mot"></span> <strong id="score"></strong></span><span class="chiffre">Record <strong id="record"></strong></span><span id="niveaux" role="group" aria-label="Niveau"></span><button id="encore">Recommencer</button></header>
+  <div id="zone"><div id="plateau"></div><div id="fin" hidden role="alert"><h2 id="fin-titre"></h2><p id="fin-texte"></p><button id="rejouer" class="main">Rejouer</button></div><p id="aide"></p></div>
+</div>
+<span id="saved" hidden></span><dialog id="dialog"></dialog><div id="toast" role="status" hidden></div><input type="file" id="file" hidden>
+<script>
+/*commun.js*/
+const APP = { key: 'mini-jeux', nom: 'Mini-jeux' };
+let records = {}, jeu = null, niveau = 0, partie = null; // partie : { touche, stop, pause }
+const cleRecord = () => `${jeu.id}${jeu.niveaux ? niveau : ''}`, clair = (v) => (v === undefined ? 'aucun' : String(v)), hasard = (n) => Math.floor(Math.random() * n);
+const score = (v) => { $('score').textContent = v; };
+function finir(gagne, valeur, texte) { // valeur : ce qui compte pour le record, ou null
+  const vieux = records[cleRecord()], mieux = valeur !== null && (vieux === undefined || (jeu.petit ? valeur < vieux : valeur > vieux)) && (jeu.petit || valeur > 0);
+  if (mieux) { records[cleRecord()] = valeur; $('record').textContent = clair(valeur) + (jeu.unite || ''); store('readwrite', (s) => s.put({ id: 'records', date: Date.now(), records })).catch(() => toast("Ton record n'a pas pu être gardé.")); }
+  $('fin-titre').textContent = mieux ? 'Nouveau record !' : gagne ? 'Gagné !' : 'Perdu'; $('fin-texte').textContent = texte; $('fin').hidden = false; partie?.stop?.(); partie = null; $('rejouer').focus();
+}
+function lancer() {
+  partie?.stop?.(); $('fin').hidden = true; $('plateau').replaceChildren(); $('record').textContent = clair(records[cleRecord()]) + (records[cleRecord()] === undefined ? '' : jeu.unite || ''); score(0);
+  $('niveaux').replaceChildren(...(jeu.niveaux || []).map((n, i) => el('button', { textContent: n[0], className: i === niveau ? 'on' : '', onclick: () => { niveau = i; lancer(); } }))); partie = jeu.jouer($('plateau')); document.activeElement?.blur();
+}
+function ouvrir(j) { jeu = j; niveau = 0; $('home').hidden = true; $('edit').hidden = false; $('nom').textContent = j.nom; $('mot').textContent = j.mot; $('aide').textContent = j.aide; document.title = j.nom; lancer(); }
+function accueil() {
+  partie?.stop?.(); partie = jeu = null; document.title = 'Mini-jeux'; $('edit').hidden = true; $('home').hidden = false;
+  $('cartes').replaceChildren(...JEUX.map((j) => { const r = j.niveaux ? j.niveaux.map((n, i) => records[j.id + i] !== undefined && `${n[0]} ${records[j.id + i]}${j.unite || ''}`).filter(Boolean).join(', ') : records[j.id], b = el('button', { className: 'jeu', onclick: () => ouvrir(j) }, el('div', { className: 'image', innerHTML: j.image }), el('b', { textContent: j.nom }), el('span', { textContent: j.texte }), el('small', { textContent: r ? `Record : ${r}` : 'Pas encore de record' })); b.dataset.jeu = j.id; return b; }));
+}
+$('back').onclick = accueil; $('encore').onclick = $('rejouer').onclick = lancer;
+const FLECHES = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }, LETTRES = { KeyW: 'ArrowUp', KeyS: 'ArrowDown', KeyA: 'ArrowLeft', KeyD: 'ArrowRight' }; // la place des touches : ZQSD ou WASD
+document.addEventListener('keydown', (e) => { if (!jeu || e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'Escape') return accueil(); const k = LETTRES[e.code] || e.key; if (partie?.touche?.(k, true, e.repeat)) e.preventDefault(); });
+document.addEventListener('keyup', (e) => { partie?.touche?.(LETTRES[e.code] || e.key, false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) partie?.pause?.(); }); addEventListener('blur', () => partie?.pause?.());
+// Une boucle à pas fixe : la même vitesse sur tous les écrans
+function boucle(pas, faire, dessin) { let id, avant = performance.now(), reste = 0, ok = true; const tour = (t) => { if (!ok) return; reste += Math.min(200, t - avant); avant = t; while (ok && reste >= pas()) { reste -= pas(); faire(); } if (ok) { dessin(); id = requestAnimationFrame(tour); } }; id = requestAnimationFrame(tour); return () => { ok = false; cancelAnimationFrame(id); }; }
+function toile(zone, w, h) { // garde ses proportions dans la fenêtre
+  const c = el('canvas'), x = c.getContext('2d'), regler = () => { const r = $('zone').getBoundingClientRect(), z = Math.min((r.width - 40) / w, (r.height - 84) / h), d = devicePixelRatio || 1; c.style.width = `${w * z}px`; c.style.height = `${h * z}px`; c.width = Math.round(w * z * d); c.height = Math.round(h * z * d); x.setTransform(z * d, 0, 0, z * d, 0, 0); }, o = new ResizeObserver(regler);
+  zone.append(c); regler(); o.observe($('zone')); return { c, x, w, h, fin: () => o.disconnect() };
+}
+function ecrit(t, texte, petit) { const { x, w, h } = t; x.fillStyle = '#0f1215b0'; x.fillRect(0, 0, w, h); x.fillStyle = '#eceff1'; x.textAlign = 'center'; x.font = `600 ${h * 0.07}px system-ui`; x.fillText(texte, w / 2, h / 2); x.font = `${h * 0.038}px system-ui`; x.fillStyle = '#9ea8b1'; x.fillText(petit, w / 2, h / 2 + h * 0.07); }
+
+function jouer2048(zone) {
+  const C = { 2: '#e7dfcf', 4: '#ead6ad', 8: '#f0b46f', 16: '#f09a55', 32: '#ef7d54', 64: '#e85f3b', 128: '#e9c955', 256: '#e8c23a', 512: '#e4b821', 1024: '#57b98a', 2048: '#2f9d6d' }, g = Array(16).fill(0); let pts = 0, gagne = false;
+  const cases = g.map(() => el('div')), plateau = el('div', { className: 'g2048' }, ...cases); zone.append(plateau);
+  const ajoute = () => { const v = g.flatMap((x, i) => (x ? [] : [i])), i = v[hasard(v.length)]; g[i] = Math.random() < 0.9 ? 2 : 4; return i; };
+  const dessin = (neuf = [], fusion = []) => cases.forEach((c, i) => { const v = g[i]; c.textContent = v || ''; c.className = ''; void c.offsetWidth; c.className = neuf.includes(i) ? 'neuf' : fusion.includes(i) ? 'fusion' : ''; c.style.cssText = v ? `background:${C[v] || '#7a52b8'};color:${v > 2048 ? '#fff' : '#22262b'};${v > 999 ? 'font-size:calc(var(--c) * .29)' : ''}` : ''; });
+  const ligne = (n, [dx, dy]) => Array.from({ length: 4 }, (_, k) => { const p = dx + dy > 0 ? 3 - k : k; return dx ? n * 4 + p : p * 4 + n; });
+  const coup = (d, essai) => { let bouge = false; const f = []; for (let n = 0; n < 4; n++) { const l = ligne(n, d), v = l.map((i) => g[i]).filter(Boolean), out = []; for (let i = 0; i < v.length; i++) { if (v[i] === v[i + 1]) { out.push(v[i] * 2); if (!essai) { pts += v[i] * 2; f.push(l[out.length - 1]); } i++; } else out.push(v[i]); } l.forEach((i, k) => { if (g[i] !== (out[k] || 0)) bouge = true; if (!essai) g[i] = out[k] || 0; }); } return essai ? bouge : [bouge, f]; };
+  const joue = (d) => { const [b, f] = coup(d); if (!b) return; dessin([ajoute()], f); score(pts); if (!gagne && g.includes(2048)) { gagne = true; toast('2048 ! Tu peux continuer.'); } if (!Object.values(FLECHES).some((x) => coup(x, true))) finir(false, pts, `${pts} points. Ta plus grande case : ${Math.max(...g)}.`); };
+  let depart = null; plateau.onpointerdown = (e) => { depart = [e.clientX, e.clientY]; plateau.setPointerCapture(e.pointerId); }; plateau.onpointerup = (e) => { if (!depart) return; const dx = e.clientX - depart[0], dy = e.clientY - depart[1]; depart = null; if (Math.max(Math.abs(dx), Math.abs(dy)) > 25) joue(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); }; plateau.style.touchAction = 'none';
+  const debut = [ajoute(), ajoute()]; dessin(debut); return { g, touche: (k, bas) => { if (!FLECHES[k]) return false; if (bas) joue(FLECHES[k]); return true; } };
+}
+
+function jouerSerpent(zone) {
+  const N = 20, M = 15, t = toile(zone, N * 30, M * 30), corps = [[6, 7], [5, 7], [4, 7]]; let dir = [1, 0], file = [], pomme, pts = 0, attend = true, pause = false;
+  const poser = () => { do pomme = [hasard(N), hasard(M)]; while (corps.some(([a, b]) => a === pomme[0] && b === pomme[1])); }; poser();
+  const pas = () => { if (attend || pause) return; if (file.length) dir = file.shift(); const [a, b] = [corps[0][0] + dir[0], corps[0][1] + dir[1]], mange = a === pomme[0] && b === pomme[1]; if (a < 0 || b < 0 || a >= N || b >= M || (mange ? corps : corps.slice(0, -1)).some(([c, d]) => c === a && d === b)) return finir(false, pts, `Tu as mangé ${pts} pomme${pts > 1 ? 's' : ''}.`); corps.unshift([a, b]); if (mange) { score(++pts); if (corps.length === N * M) return finir(true, pts, 'Le serpent remplit tout le terrain !'); poser(); } else corps.pop(); };
+  const dessin = () => { const { x, w, h } = t; x.fillStyle = '#14181d'; x.fillRect(0, 0, w, h); x.fillStyle = '#191e24'; for (let a = 0; a < N; a++) for (let b = a % 2; b < M; b += 2) x.fillRect(a * 30, b * 30, 30, 30); x.fillStyle = '#ef6a55'; x.beginPath(); x.arc(pomme[0] * 30 + 15, pomme[1] * 30 + 16, 10, 0, 7); x.fill(); x.strokeStyle = '#7ccb8e'; x.lineWidth = 4; x.beginPath(); x.moveTo(pomme[0] * 30 + 15, pomme[1] * 30 + 7); x.lineTo(pomme[0] * 30 + 19, pomme[1] * 30 + 2); x.stroke();
+    x.strokeStyle = '#5fc27e'; x.lineWidth = 22; x.lineCap = x.lineJoin = 'round'; x.beginPath(); corps.forEach(([a, b], i) => x[i ? 'lineTo' : 'moveTo'](a * 30 + 15, b * 30 + 15)); x.stroke(); x.fillStyle = '#10261a'; const [a, b] = corps[0], [dx, dy] = file[0] || dir; for (const s of [-1, 1]) { x.beginPath(); x.arc(a * 30 + 15 + dx * 5 + dy * s * 5, b * 30 + 15 + dy * 5 + dx * s * 5, 2.6, 0, 7); x.fill(); } if (attend) ecrit(t, 'Prêt ?', 'Appuie sur une flèche'); else if (pause) ecrit(t, 'Pause', 'Appuie sur une flèche pour reprendre'); };
+  const arret = boucle(() => Math.max(70, 140 - pts * 2), pas, dessin);
+  return { stop: () => { arret(); t.fin(); }, pause: () => { if (!attend) pause = true; }, touche: (k, bas) => { const d = FLECHES[k]; if (!d) return false; if (bas) { const der = file.at(-1) || dir; if (attend || pause) { attend = pause = false; } if (der[0] !== -d[0] && der[1] !== -d[1] && file.length < 3) file.push(d); } return true; } };
+}
+
+function jouerMines(zone) {
+  const [, W, H, B] = jeu.niveaux[niveau], K = ['', '#8ab4f8', '#7ccb8e', '#ff9d8a', '#c9a4ff', '#f0c05a', '#5fd0d6', '#fff', '#aab'], etat = Array(W * H).fill(0); let mines = null, debut = 0, vus = 0, drapeaux = 0, horloge; // 0 caché, 1 vu, 2 drapeau
+  const autour = (i) => { const out = [], a = i % W, b = Math.floor(i / W); for (let y = b - 1; y <= b + 1; y++) for (let x = a - 1; x <= a + 1; x++) if (x >= 0 && y >= 0 && x < W && y < H && (x !== a || y !== b)) out.push(y * W + x); return out; }, compte = (i) => autour(i).filter((j) => mines.has(j)).length, secondes = () => Math.max(1, Math.floor((performance.now() - debut) / 1000));
+  const reste = () => { $('mot').textContent = `Mines ${B - drapeaux}, temps`; }; reste();
+  const cases = etat.map((_, i) => { const b = el('button', { onclick: () => ouvre(i), oncontextmenu: (e) => { e.preventDefault(); marque(i); } }); b.setAttribute('aria-label', `Case ${Math.floor(i / W) + 1}, ${i % W + 1}`); return b; }), grille = el('div', { className: 'mines' }, ...cases); grille.style.cssText = `--c: min(38px, calc((100vh - 130px) / ${H} - 3px), calc((100vw - 40px) / ${W} - 3px)); grid-template-columns: repeat(${W}, var(--c))`; zone.append(grille);
+  const marque = (i) => { if (etat[i] === 1 || !partie) return; etat[i] = etat[i] ? 0 : 2; drapeaux += etat[i] ? 1 : -1; cases[i].textContent = etat[i] ? '🚩' : ''; reste(); };
+  const montre = (i) => { const p = [i]; while (p.length) { const j = p.pop(); if (etat[j]) continue; etat[j] = 1; vus++; const n = compte(j); cases[j].className = 'vu'; cases[j].textContent = n || ''; cases[j].style.color = K[n]; if (!n) p.push(...autour(j)); } };
+  const ouvre = (i) => {
+    if (!partie || etat[i] === 2) return; if (!mines) { const libres = new Set([i, ...autour(i)]), l = etat.map((_, j) => j).filter((j) => !libres.has(j)); mines = new Set(); while (mines.size < B) mines.add(l[hasard(l.length)]); partie.mines = mines; debut = performance.now(); horloge = setInterval(() => score(secondes()), 500); }
+    let cibles = [i]; if (etat[i] === 1) { const a = autour(i); if (a.filter((j) => etat[j] === 2).length !== compte(i)) return; cibles = a.filter((j) => !etat[j]); } // un chiffre complet ouvre ses voisines
+    const boum = cibles.find((j) => mines.has(j)); if (boum !== undefined) { for (const j of mines) { cases[j].textContent = '💣'; cases[j].className = j === boum ? 'boum' : 'vu'; } return finir(false, null, 'Tu as touché une mine.'); }
+    for (const j of cibles) montre(j); if (vus === W * H - B) { const s = secondes(); score(s); finir(true, s, `Terminé en ${s} secondes.`); }
+  };
+  return { stop: () => clearInterval(horloge) };
+}
+
+function jouerBriques(zone) {
+  const W = 720, H = 460, t = toile(zone, W, H), C = ['#ef6a55', '#f0a24f', '#efc94f', '#6cc486', '#5aa7e8', '#a583e0']; let x = W / 2, balle, briques = [], vies = 3, pts = 0, mur = 0, colle = true, pause = false; const bas = new Set();
+  const nouveau = () => { mur++; briques = []; for (let r = 0; r < 6; r++) for (let c = 0; c < 10; c++) if (mur < 2 || (r * (mur + 1) + c * mur) % 5) briques.push({ x: 14 + c * 69.5, y: 46 + r * 25, w: 66, h: 21, r }); poser(); }, poser = () => { colle = true; balle = { x, y: H - 41, dx: 0, dy: 0 }; }; nouveau();
+  const vitesse = () => Math.min(8.5, 4.6 + mur * 0.5 + (60 - Math.min(60, briques.length)) * 0.025), larg = () => Math.max(70, 116 - mur * 8), tirer = () => { if (pause) { pause = false; return; } if (!colle) return; colle = false; const a = -Math.PI / 2 + (Math.random() - 0.5) * 0.7; balle.dx = Math.cos(a) * vitesse(); balle.dy = Math.sin(a) * vitesse(); };
+  const pas = () => {
+    if (pause) return; const l = larg(); x = Math.max(l / 2, Math.min(W - l / 2, x + ((bas.has('ArrowRight') ? 1 : 0) - (bas.has('ArrowLeft') ? 1 : 0)) * 9)); if (colle) { balle.x = x; return; }
+    for (let k = 0; k < 2; k++) { // deux demi-pas : la balle ne traverse rien
+      balle.x += balle.dx / 2; balle.y += balle.dy / 2; if (balle.x < 8 || balle.x > W - 8) { balle.dx = Math.abs(balle.dx) * (balle.x < 8 ? 1 : -1); balle.x = Math.max(8, Math.min(W - 8, balle.x)); } if (balle.y < 8) { balle.dy = Math.abs(balle.dy); balle.y = 8; }
+      if (balle.dy > 0 && balle.y > H - 40 && balle.y < H - 22 && Math.abs(balle.x - x) < l / 2 + 8) { const a = -Math.PI / 2 + Math.max(-1, Math.min(1, (balle.x - x) / (l / 2))) * 1.05, v = vitesse(); balle.dx = Math.cos(a) * v; balle.dy = Math.sin(a) * v; balle.y = H - 40; }
+      const i = briques.findIndex((b) => balle.x > b.x - 8 && balle.x < b.x + b.w + 8 && balle.y > b.y - 8 && balle.y < b.y + b.h + 8); if (i >= 0) { const [b] = briques.splice(i, 1), ex = Math.min(balle.x - b.x + 8, b.x + b.w + 8 - balle.x), ey = Math.min(balle.y - b.y + 8, b.y + b.h + 8 - balle.y); if (ex < ey) balle.dx = Math.abs(balle.dx) * (balle.x < b.x + b.w / 2 ? -1 : 1); else balle.dy = Math.abs(balle.dy) * (balle.y < b.y + b.h / 2 ? -1 : 1); pts += (6 - b.r) * 10; score(pts); if (!briques.length) { nouveau(); return; } }
+    }
+    if (balle.y > H + 12) { if (!--vies) return finir(false, pts, `${pts} points, jusqu'au mur ${mur}.`); poser(); }
+  };
+  const dessin = () => { const c = t.x; c.fillStyle = '#14181d'; c.fillRect(0, 0, W, H); for (const b of briques) { c.fillStyle = C[b.r]; c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 5); c.fill(); } c.fillStyle = '#eceff1'; c.beginPath(); c.roundRect(x - larg() / 2, H - 32, larg(), 12, 6); c.fill(); c.beginPath(); c.arc(balle.x, balle.y, 8, 0, 7); c.fill(); for (let i = 0; i < vies; i++) { c.fillStyle = '#ef6a55'; c.beginPath(); c.arc(20 + i * 20, 22, 6, 0, 7); c.fill(); } c.fillStyle = '#9ea8b1'; c.font = '15px system-ui'; c.textAlign = 'right'; c.fillText(`Mur ${mur}`, W - 16, 27); if (pause) ecrit(t, 'Pause', 'Espace ou clic pour reprendre'); else if (colle) { c.textAlign = 'center'; c.fillText('Espace ou clic pour lancer la balle', W / 2, H - 100); } };
+  t.c.onpointermove = (e) => { const r = t.c.getBoundingClientRect(), l = larg(); x = Math.max(l / 2, Math.min(W - l / 2, ((e.clientX - r.left) / r.width) * W)); }; t.c.onpointerdown = tirer; const arret = boucle(() => 1000 / 60, pas, dessin);
+  return { stop: () => { arret(); t.fin(); }, pause: () => { bas.clear(); if (!colle) pause = true; }, touche: (k, b) => { if (k === ' ') { if (b) tirer(); return true; } if (!['ArrowLeft', 'ArrowRight'].includes(k)) return false; bas[b ? 'add' : 'delete'](k); return true; } };
+}
+
+function jouerPaires(zone) {
+  const [, W, H] = jeu.niveaux[niveau], S = ['🚀', '🐱', '🍕', '⚽', '🎸', '🌵', '🐙', '🍓', '🚲', '🎈', '🦊', '🍩', '⛵', '🌙', '🐢', '🎲', '🍋', '🦖'], n = (W * H) / 2, choix = [...S].sort(() => Math.random() - 0.5).slice(0, n), paquet = [...choix, ...choix]; for (let i = paquet.length - 1; i; i--) { const j = hasard(i + 1); [paquet[i], paquet[j]] = [paquet[j], paquet[i]]; }
+  let ouvertes = [], trouvees = 0, coups = 0, attente; const cache = () => { clearTimeout(attente); for (const i of ouvertes) { cases[i].className = ''; cases[i].textContent = ''; } ouvertes = []; };
+  const cases = paquet.map((s, i) => { const b = el('button', { onclick: () => {
+    if (!partie || b.className) return; if (ouvertes.length === 2) cache(); b.className = 'vu'; b.textContent = s; ouvertes.push(i); if (ouvertes.length < 2) return; score(++coups);
+    if (paquet[ouvertes[0]] === s) { for (const j of ouvertes) cases[j].className = 'ok'; ouvertes = []; if (++trouvees === n) finir(true, coups, `Toutes les paires en ${coups} coups.`); } else attente = setTimeout(cache, 900);
+  } }); b.setAttribute('aria-label', `Carte ${i + 1}`); return b; }), grille = el('div', { className: 'paires' }, ...cases);
+  grille.style.cssText = `--c: min(104px, calc((100vh - 140px) / ${H} - 10px), calc((100vw - 40px) / ${W} - 10px)); grid-template-columns: repeat(${W}, var(--c))`; zone.append(grille); return { paquet, stop: () => clearTimeout(attente) };
+}
+
+const vue = (fond, dedans) => `<svg viewBox="0 0 270 128" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path fill="${fond}" d="M0 0h270v128H0z"/>${dedans}</svg>`, carre = (x, y, s, c, r = 6) => `<rect x="${x}" y="${y}" width="${s}" height="${s}" rx="${r}" fill="${c}"/>`;
+const JEUX = [
+  { id: '2048', nom: '2048', texte: 'Assemble les cases pareilles jusqu’à 2048.', mot: 'Points', aide: 'Flèches ou souris : fais glisser les cases', jouer: jouer2048, image: vue('#4a3b2a', [['2', '#e7dfcf'], ['8', '#f0b46f'], ['64', '#e85f3b']].map(([t, c], i) => `${carre(51 + i * 58, 38, 52, c, 9)}<text x="${77 + i * 58}" y="72" text-anchor="middle" font-family="system-ui" font-size="22" font-weight="700" fill="#22262b">${t}</text>`).join('')) },
+  { id: 'serpent', nom: 'Serpent', texte: 'Mange les pommes sans te mordre.', mot: 'Pommes', aide: 'Flèches ou ZQSD', jouer: jouerSerpent, image: vue('#1d3a29', '<path d="M60 88h56V46h54v42h16" fill="none" stroke="#5fc27e" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><circle cx="222" cy="88" r="10" fill="#ef6a55"/>') },
+  { id: 'mines', nom: 'Démineur', texte: 'Trouve les cases sans mine, le plus vite possible.', mot: 'Temps', unite: ' s', petit: true, aide: 'Clic : ouvrir. Clic droit : poser un drapeau. Clic sur un chiffre complet : ouvrir autour.', niveaux: [['Facile', 9, 9, 10], ['Moyen', 16, 14, 34], ['Difficile', 26, 15, 78]], jouer: jouerMines, image: vue('#26313d', [0, 1, 2, 3, 4].flatMap((a) => [0, 1, 2].map((b) => carre(67 + a * 28, 24 + b * 28, 25, (a + b) % 3 ? '#4b5a69' : '#1a1f25', 4))).join('') + '<path d="M135 60v-16l10 5-10 5" fill="#ef6a55" stroke="#ef6a55" stroke-width="2"/>') },
+  { id: 'briques', nom: 'Casse-briques', texte: 'Casse tous les murs avec trois balles.', mot: 'Points', aide: 'Souris ou flèches pour bouger, Espace ou clic pour lancer', jouer: jouerBriques, image: vue('#1c2740', ['#ef6a55', '#f0a24f', '#6cc486'].flatMap((c, r) => [0, 1, 2, 3, 4].map((a) => `<rect x="${52 + a * 34}" y="${22 + r * 15}" width="31" height="12" rx="3" fill="${c}"/>`)).join('') + '<rect x="106" y="104" width="58" height="8" rx="4" fill="#eceff1"/><circle cx="152" cy="86" r="6" fill="#eceff1"/>') },
+  { id: 'paires', nom: 'Mémoire', texte: 'Retrouve toutes les paires en peu de coups.', mot: 'Coups', unite: ' coups', petit: true, aide: 'Clique sur deux cartes', niveaux: [['Facile', 4, 3], ['Moyen', 6, 4], ['Difficile', 6, 6]], jouer: jouerPaires, image: vue('#3b2a4d', [0, 1, 2, 3].map((i) => carre(50 + i * 44, 44, 38, [0, 2].includes(i) ? '#eceff1' : '#6b5488', 8)).join('') + '<circle cx="69" cy="63" r="9" fill="#ef6a55"/><circle cx="157" cy="63" r="9" fill="#ef6a55"/>') },
+];
+store('readonly', (s) => s.get('records')).then((r) => { records = Object.fromEntries(Object.entries(r?.records || {}).filter(([, v]) => Number.isFinite(v))); }).catch(() => {}).finally(accueil);
+</script>
+</body>
+</html>

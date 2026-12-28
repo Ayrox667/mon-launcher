@@ -6,7 +6,7 @@ const CHOIX = {
   tuiles: [['petites', 'Petites'], ['moyennes', 'Moyennes'], ['grandes', 'Grandes']],
   limite: [[0, 'Aucune'], [30, '30 min'], [60, '1 h'], [90, '1 h 30'], [120, '2 h'], [180, '3 h'], [240, '4 h']],
   forme: [['large', 'Large'], ['carree', 'Carrée'], ['affiche', 'Affiche']],
-  tri: [['ajout', "Ordre d'ajout"], ['nom', 'Nom'], ['recent', 'Utilisés récemment'], ['joue', 'Les plus joués']],
+  tri: [['ajout', "Ordre d'ajout"], ['nom', 'Nom'], ['recent', 'Utilisés récemment'], ['joue', 'Les plus joués'], ['note', 'Les mieux notés']],
   accueil: [['accueil', 'Accueil'], ['tout', 'Tout'], ['favoris', 'Favoris'], ['recents', 'Récents']],
 };
 // Thèmes prêts à l'emploi : base sombre ou claire, et couleur des boutons. Le reste est dans style.css.

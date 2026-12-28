@@ -296,6 +296,22 @@ ipcMain.handle('statut', (_e, id, statut) => {
   if (g) { if (STATUTS.includes(statut)) g.statut = statut; else delete g.statut; verifierTrophees(); save(); }
   push();
 });
+// La page d'un jeu : étoiles, astuces et objectifs
+ipcMain.handle('fiche', (_e, id, patch) => {
+  const g = games.find((x) => x.id === id && x.category === 'jeux'), { etoiles, astuces, but } = patch || {};
+  if (!g) return;
+  if (Number.isInteger(etoiles)) { if (etoiles >= 1 && etoiles <= 5) g.etoiles = etoiles; else delete g.etoiles; }
+  if (typeof astuces === 'string') { if (astuces.trim()) g.astuces = astuces.slice(0, 20000); else delete g.astuces; }
+  if (but) {
+    g.buts = Array.isArray(g.buts) ? g.buts : [];
+    const old = g.buts.find((b) => b.id === but.id), texte = String(but.texte ?? '').trim().slice(0, 200);
+    if (!old && texte && g.buts.length < 200) g.buts.push({ id: randomUUID(), texte, fait: false });
+    else if (old && but.enlever) g.buts = g.buts.filter((b) => b !== old);
+    else if (old && 'fait' in but) old.fait = !!but.fait;
+  }
+  save();
+  push();
+});
 // La couleur et le fond viennent de l'espace affiché
 const cleEspace = (k, espace = perso.espace) => (espace === 'travail' && reglages.PAR_ESPACE.includes(k) ? `${k}T` : k);
 function configVue() {

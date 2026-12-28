@@ -36,7 +36,7 @@ const { checkUpdate, newer } = require('../src/update');
   await pick('faux.png'); await menu('image'); await text(page, 'status', 'ne peut pas être lue');
   await pick('photo.jpg'); await menu('image');
   await page.waitForFunction(() => document.querySelector('#affiche img')?.naturalWidth === 1920);
-  await page.waitForFunction(() => document.querySelector('#games img').naturalWidth === 480); await shot(page, 'x1.png');
+  await page.waitForFunction(() => document.querySelector('#games img:not(.icon)').naturalWidth === 480); await shot(page, 'x1.png');
 
   // Statut des jeux et filtre
   const noms = () => page.locator('#games .tile b').allTextContents(), tuile = '.tile:has(b:text-is("Aventure"))';
@@ -44,7 +44,7 @@ const { checkUpdate, newer } = require('../src/update');
   await page.click('#more'); await page.selectOption('#statut', 'encours'); await page.keyboard.press('Escape'); await page.waitForSelector(`${tuile} em:text-is("En cours")`); await shot(page, 'x7.png');
   await page.selectOption('#filtre', 'encours'); assert.deepEqual(await noms(), ['Aventure']);
   await page.selectOption('#filtre', 'termine'); assert.deepEqual(await noms(), []); await text(page, 'games', 'Aucun jeu avec ce statut');
-  await page.selectOption('#filtre', 'sans'); assert.deepEqual(await noms(), []);
+  await page.selectOption('#filtre', 'sans'); assert.deepEqual(await noms(), ['Mini-jeux']);
   await page.selectOption('#filtre', 'encours'); await page.click('#more'); await page.selectOption('#statut', ''); await page.keyboard.press('Escape'); await page.waitForSelector('#filtre', { state: 'hidden' }); assert((await noms()).length > 1); // plus aucun statut : tout revient
   await page.evaluate(async () => { const g = (await launcher.state()).games.find((x) => x.name === 'Aventure'); await launcher.statut(g.id, 'nimporte'); await launcher.statut(g.id, 'termine'); });
   await page.waitForSelector(`${tuile} em:text-is("Terminé")`); await page.selectOption('#filtre', 'termine'); // ajouter un élément enlève le filtre

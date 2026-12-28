@@ -58,7 +58,7 @@ const sauvegarde = require('../src/sauvegarde');
   fs.writeFileSync(f('copie/src/main.js'), code.replace('setTimeout(sauverAuto, 120000)', 'setTimeout(sauverAuto, 1500)').replace('setInterval(sauverAuto, 900000)', 'setInterval(sauverAuto, 700)'));
   app = await _electron.launch({ colorScheme: 'no-override', executablePath: require('electron'), env: { ...process.env, HOME: dir }, args: ['--no-sandbox', `--user-data-dir=${f('data')}`, f('copie')] }); page = await app.firstWindow(); await app.evaluate(({ app: a }, d) => a.setPath('documents', d), f('Documents'));
   const auto = `Sauvegarde auto ${cle(0)} - Launcher ${V} Linux.zip`; for (let i = 0; i < 60 && !fs.existsSync(path.join(sd, auto)); i++) await page.waitForTimeout(100); await page.waitForTimeout(1800);
-  const reste = fs.readdirSync(sd).sort(); assert.equal(reste.filter((n) => n.startsWith('Sauvegarde auto')).length, 4); assert(!reste.some((n) => n.includes('2026-01-01')) && reste.includes(path.basename(propose))); assert.equal(sauvegarde.lire(path.join(sd, auto)).elements, 8);
+  const reste = fs.readdirSync(sd).sort(); assert.equal(reste.filter((n) => n.startsWith('Sauvegarde auto')).length, 4); assert(!reste.some((n) => n.includes('2026-01-01')) && reste.includes(path.basename(propose))); assert.equal(sauvegarde.lire(path.join(sd, auto)).elements, 9);
   const t1 = fs.statSync(path.join(sd, auto)).mtimeMs; await page.waitForTimeout(900); assert.equal(fs.statSync(path.join(sd, auto)).mtimeMs, t1); await app.close(); // pas deux fois
   // Un réglage abîmé ne doit pas empêcher de démarrer
   fs.mkdirSync(f('casse')); fs.writeFileSync(f('casse/settings.json'), JSON.stringify({ games: [], perso: { theme: 'clair', zoom: 'x', tuiles: 'grandes', nom: 'Garde' } }));
