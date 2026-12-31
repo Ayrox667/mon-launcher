@@ -21,7 +21,7 @@ const jeu = (titre, corps) => `<!doctype html><html lang="fr"><meta charset="utf
   const caseDe = () => vue('https://claude.ai', 'document.querySelector("textarea").value');
 
   // Nouveau jeu : l'idée, le style et les options sont dans la demande
-  await page.click('#fabrique-ouvrir'); await page.waitForSelector('#f-vide:visible'); await page.click('#f-envoyer'); await page.waitForSelector('#f-info:has-text("Écris ton idée")'); await shot('h1');
+  await page.click('#ai-home'); await page.click('[data-centre=creer]'); await page.click('#c-modele'); await page.waitForSelector('#f-vide:visible'); await page.click('#f-envoyer'); await page.waitForSelector('#f-info:has-text("Écris ton idée")'); await shot('h1');
   await page.fill('#f-texte', 'Un chat qui saute'); await page.click('#f-styles .puce:has-text("Pixel")'); await page.click('#f-options .puce:has-text("Sons")');
   // Pas encore connecté : la demande attend, et n'est pas collée dans la page de connexion
   await app.evaluate(() => { connecte = false; }); await page.click('#f-envoyer'); await page.waitForSelector('#f-consigne:has-text("Connecte-toi")'); assert.equal(await caseDe(), '');
@@ -65,6 +65,6 @@ const jeu = (titre, corps) => `<!doctype html><html lang="fr"><meta charset="utf
   await app.evaluate(({ clipboard }, t) => clipboard.writeText(t), jeu('Par onglet', 'Par le bouton')); await page.click('[data-fvue=claude]'); await page.click('#f-copie'); await affiche('Par le bouton');
   // En quittant la page, plus rien ne tourne
   await page.click('#rail [data-tab=accueil]'); await attendre(async () => !(await app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((x) => x.getType() === 'webview').length)), 'pages fermées');
-  await page.click('#fabrique-ouvrir'); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600)); await page.waitForTimeout(500); assert(await page.evaluate(() => { const e = document.getElementById('fabrique'); return e.scrollWidth <= e.clientWidth + 1 && document.getElementById('f-droite').getBoundingClientRect().bottom <= innerHeight; })); await shot('h6');
+  await page.click('#ai-home'); await page.click('[data-centre=creer]'); await page.click('#c-modele'); await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setSize(900, 600)); await page.waitForTimeout(500); assert(await page.evaluate(() => { const e = document.getElementById('fabrique'); return e.scrollWidth <= e.clientWidth + 1 && document.getElementById('f-droite').getBoundingClientRect().bottom <= innerHeight; })); await shot('h6');
   assert.deepEqual(erreurs, []); assert.equal(fs.existsSync(f('data/recus')) ? fs.readdirSync(f('data/recus')).length : 0, 0); await app.close(); fs.rmSync(dir, { recursive: true, force: true }); console.log('OK créer un jeu');
 })().catch(async (e) => { console.error(e); if (global.page) console.error(await global.page.evaluate(() => document.body.innerText).catch(() => '')); process.exit(1); });

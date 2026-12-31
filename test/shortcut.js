@@ -39,7 +39,7 @@ const { fromArgs, fromUrl } = require('../src/shortcut');
   let links = await app.evaluate(() => global.links); const lnk = path.join(desk, "L'été.lnk");
   assert.deepEqual(Object.keys(links), [lnk]); assert.equal(links[lnk].target, 'D:/Jeux/Launcher.exe'); assert.equal(links[lnk].args, `--play=${web}`);
   assert.equal(fs.readdirSync(f('data/raccourcis')).length, 1); fs.copyFileSync(links[lnk].icon, f('i.ico'));
-  await page.click('#personnaliser'); await page.click('[data-page=identite]'); await page.click('#launcher-shortcut'); await text('launcher-shortcut', 'sur ton bureau'); await page.click('#perso-close');
+  await page.click('#personnaliser'); await page.click('[data-page=style]'); await page.click('#launcher-shortcut'); await text('launcher-shortcut', 'sur ton bureau'); await page.click('#perso-close');
   links = await app.evaluate(() => global.links); assert.equal(links[path.join(desk, 'Mon launcher.lnk')].args, '');
   // Mac ; un dossier qui n'est pas à nous garde sa place
   await as('darwin'); fs.mkdirSync(path.join(desk, 'Outil.app'));

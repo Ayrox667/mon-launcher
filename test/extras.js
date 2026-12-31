@@ -94,7 +94,7 @@ const { checkUpdate, newer } = require('../src/update');
   // Apparence
   await page.click('#look'); await page.fill('#couleur', '#5b2bd9'); await page.click('label:has([value=image])');
   await pick('photo.jpg'); await page.click('#fond-set'); await page.waitForFunction(() => document.getElementById('cover').src);
-  await shot(page, 'x4.png'); await page.click('[data-page=identite]'); await page.fill('#nom', 'Le Donjon'); await text(page, 'library', 'Le Donjon'); await page.waitForTimeout(400); await page.click('#perso-close');
+  await shot(page, 'x4.png'); await page.click('[data-page=style]'); await page.fill('#nom', 'Le Donjon'); await text(page, 'library', 'Le Donjon'); await page.waitForTimeout(400); await page.click('#perso-close');
   await page.click('#games button:has-text("Aventure")'); await menu('no-image');
   await page.waitForFunction(() => !document.querySelector('#games img:not(.icon)'));
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.send('update', { version: '0.6.0' }));
