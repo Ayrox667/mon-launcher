@@ -117,6 +117,13 @@ function drawCentre() {
   }
   if (centre === 'launcher') drawChantier();
 }
+$('c-modele').onclick = () => ouvrirFabrique();
+$('c-blocs').onclick = async () => {
+  const appli = current.games.find((g) => g.inclus === 'createur');
+  if (!appli) return void ($('i-info').textContent = 'Remets « Mon Créateur de jeux » avec Ajouter, puis Les applis incluses.');
+  const r = await launcher.play(appli.id);
+  if (r?.error) $('i-info').textContent = r.error;
+};
 $('ai-home').onclick = () => ouvrirCentre(centre && !PAGES[centre] ? centre : 'creer');
 for (const b of document.querySelectorAll('[data-centre]')) b.onclick = () => ouvrirCentre(b.dataset.centre);
 $('i-arreter').onclick = () => launcher.aiStop();

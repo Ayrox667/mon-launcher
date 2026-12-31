@@ -104,8 +104,8 @@ function drawTabs(s) {
     b.setAttribute('aria-pressed', !ouvert && !labo && !centre && k === (['accueil', 'projets'].includes(tab) ? tab : 'tout'));
     b.hidden = k === 'projets' ? s.config.espace !== 'travail' && !count(k) : !s.games.length;
   }
-  $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && !PAGES[centre]));
-  for (const [b, k] of [['stats-ouvrir', 'stats'], ['envies-ouvrir', 'envies'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['cours-ouvrir', 'cours'], ['memos-ouvrir', 'memos'], ['fabrique-ouvrir', 'fabrique']]) $(b).setAttribute('aria-pressed', centre === k);
+  $('ai-home').setAttribute('aria-pressed', !!labo || (!!centre && (centre === 'fabrique' || !PAGES[centre])));
+  for (const [b, k] of [['stats-ouvrir', 'stats'], ['envies-ouvrir', 'envies'], ['agenda-ouvrir', 'agenda'], ['co-ouvrir', 'concentration'], ['cours-ouvrir', 'cours'], ['memos-ouvrir', 'memos']]) $(b).setAttribute('aria-pressed', centre === k);
   $('stats-ouvrir').hidden = !s.games.length;
   $('tabs').hidden = tab === 'projets';
   const focused = document.activeElement?.closest('#tabs button')?.dataset.tab;

@@ -161,7 +161,6 @@ $('f-idees').replaceChildren(...IDEES.jeu.map(([nom, texte]) => puce(nom, () => 
 $('f-styles').replaceChildren(...STYLES.map(([nom]) => { const b = puce(nom, () => { fabStyle = fabStyle === nom ? '' : nom; for (const x of $('f-styles').children) x.setAttribute('aria-pressed', x.textContent === fabStyle); }); b.setAttribute('aria-pressed', false); return b; }));
 $('f-options').replaceChildren(...OPTIONS.jeu.map(([nom, texte]) => { const b = puce(nom, () => b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true')); b.dataset.option = texte; b.setAttribute('aria-pressed', false); return b; }));
 $('f-changements').replaceChildren(...PLUS.map(([nom, texte]) => puce(nom, () => ecrire([$('f-texte').value.trim(), texte].filter(Boolean).join('\n')))));
-$('fabrique-ouvrir').onclick = () => ouvrirFabrique();
 $('l-fabrique').onclick = () => ouvrirFabrique(labo);
 $('f-jeu').onchange = () => { choisirJeu($('f-jeu').value); render(); };
 $('f-form').onsubmit = (e) => { e.preventDefault(); demander(); };

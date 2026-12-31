@@ -58,7 +58,7 @@ ul { list-style: none; padding: 0; }
 #update[hidden] + #personnaliser { margin-top: auto; }
 #co-mini { margin: auto 0 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 12px; background: rgb(var(--fg) / .09); font-size: 14px; } #co-mini b { font-variant-numeric: tabular-nums; } #co-mini:hover { background: rgb(var(--fg) / .15); } #co-mini:not([hidden]) ~ :is(#update, #personnaliser) { margin-top: 0; }
 #espaces button:disabled { opacity: .45; cursor: default; }
-[data-espace=travail] #stats-ouvrir, [data-espace=travail] #envies-ouvrir, [data-espace=travail] #fabrique-ouvrir, [data-espace=jeux] :is(#agenda-ouvrir, #co-ouvrir, #cours-ouvrir, #memos-ouvrir) { display: none; }
+[data-espace=travail] #stats-ouvrir, [data-espace=travail] #envies-ouvrir, [data-espace=jeux] :is(#agenda-ouvrir, #co-ouvrir, #cours-ouvrir, #memos-ouvrir) { display: none; }
 
 header { grid-area: haut; min-width: 0; -webkit-app-region: drag; display: flex; align-items: center; gap: 10px; padding: 28px var(--side) 0; }
 header button, #chercher { -webkit-app-region: no-drag; } .mac header { padding-top: 14px; }
@@ -206,6 +206,7 @@ details .link { margin-top: 8px; }
 #perso nav { display: flex; flex-direction: column; gap: 2px; padding: 24px 12px; background: var(--well); }
 #perso h3 { font-size: 19px; padding: 0 12px; margin-bottom: 18px; }
 #perso nav button { padding: 9px 12px; border-radius: 10px; text-align: left; color: var(--muted); }
+#perso nav small { margin: 12px 12px 2px; color: var(--muted); }
 #perso nav button:hover { color: var(--text); }
 #perso nav [aria-current=true] { color: var(--text); font-weight: 600; background: rgb(var(--fg) / .12); }
 #version { margin-top: auto; padding: 0 12px; font-size: 13px; color: var(--muted); }

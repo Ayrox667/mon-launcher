@@ -19,8 +19,7 @@
     <button id="cours-ouvrir" title="Cours et moyennes"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 7.5 10 4l7.5 3.5L10 11zM5.5 9v4.5c2.5 2 6.500 2 9 0V9M17.500 7.500v5"/></svg><span>Cours</span></button>
     <button id="memos-ouvrir" title="Pense-bêtes"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.500 3.500h13v8.500L12 16.500H3.500zM16.500 12H12v4.500M6.500 7.500h7M6.500 10.500h3.500"/></svg><span>Pense-bêtes</span></button>
     <button id="co-ouvrir" title="Concentration"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM10 8v3.2l2 1.6M8 2h4"/></svg><span>Concentration</span></button>
-    <button id="fabrique-ouvrir" title="Créer un jeu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6.5h8a4 4 0 0 1 3.9 5l-.6 2.6a2 2 0 0 1-3.6.7L12.5 13h-5l-1.2 1.8a2 2 0 0 1-3.6-.7L2.1 11.5A4 4 0 0 1 6 6.5zM7 8.5v3M5.5 10h3M13 10h.01"/></svg><span>Créer un jeu</span></button>
-    <button id="ai-home" title="Centre IA"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span>Centre IA</span></button>
+    <button id="ai-home" title="Créer"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.7 5 5 1.8-5 1.7-1.7 5-1.7-5-5-1.7 5-1.8z"/></svg><span>Créer</span></button>
     <button id="envies-ouvrir" title="Liste d'envies"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16.500S3 12.500 3 7.700A3.700 3.700 0 0 1 10 6a3.700 3.700 0 0 1 7 1.700c0 4.800-7 8.800-7 8.800z"/></svg><span>Envies</span></button>
     <button id="stats-ouvrir" title="Statistiques"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 17v-6M10 17V4M16 17V8"/></svg><span>Statistiques</span></button>
   </nav>
@@ -139,7 +138,8 @@
     <div class="ligne"><button id="i-regarder" class="bouton"></button><button id="i-arreter" class="link">Ne plus attendre</button></div>
   </div>
   <form id="i-creer" class="colonnes">
-    <div><div class="groupe" role="group" aria-label="Quoi créer"><button type="button" data-genre="jeu">Un jeu</button><button type="button" data-genre="appli">Une appli</button></div>
+    <div><div class="ligne"><button type="button" id="c-modele" class="bouton">Partir d'un modèle</button><button type="button" id="c-blocs" class="bouton">Poser les blocs moi-même</button></div>
+    <h3>Ou demander à Claude</h3><div class="groupe" role="group" aria-label="Quoi créer"><button type="button" data-genre="jeu">Un jeu</button><button type="button" data-genre="appli">Une appli</button></div>
     <textarea id="ai-request" rows="5" maxlength="20000" aria-label="Que veux-tu créer ?"></textarea>
     <h3>Ajouter en plus</h3><div id="i-options" class="puces"></div>
     <div class="ligne"><button class="bouton fort">Copier et ouvrir Claude</button><button type="button" id="ai-skip" class="link">J'ai déjà la réponse</button></div></div>
@@ -395,8 +395,9 @@
 <dialog id="perso" aria-labelledby="perso-titre">
   <nav>
     <h3 id="perso-titre">Réglages</h3>
-    <button data-page="style">Style</button><button data-page="accueil">Accueil</button><button data-page="biblio">Bibliothèque</button><button data-page="identite">Nom et logo</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
+    <button data-page="style">Apparence</button><button data-page="accueil">Accueil</button><button data-page="biblio">Bibliothèque</button><button data-page="usage">Comportement</button><button data-page="synchro">Synchro</button><button data-page="sauve">Sauvegarde</button>
     <button id="mode-console">Mode console</button>
+    <small>Aide</small>
     <button id="maj">Mise à jour</button>
     <button id="reparer-ouvrir">Réparer</button>
     <button id="voir-neuf">Quoi de neuf</button>
@@ -415,6 +416,9 @@
       </div>
       <h4>Taille du texte et des boutons</h4><div data-choix="zoom" class="seg"></div>
       <button id="reset" class="link">Remettre le style d'origine</button>
+      <h4>Nom du launcher</h4><input id="nom" maxlength="30" aria-label="Nom du launcher">
+      <h4>Logo</h4><div class="ligne"><img id="logo-vu" alt=""><button id="logo-set" class="bouton">Choisir une image</button><button id="logo-clear" class="link">Enlever</button></div>
+      <h4>Bureau</h4><button id="launcher-shortcut" class="bouton">Mettre le launcher sur le bureau</button>
     </section>
     <section id="page-accueil">
       <h4>Au démarrage, montrer</h4><div data-choix="accueil" class="seg deux"></div>
@@ -435,11 +439,6 @@
       <label class="coche"><span>Favoris en premier</span><input type="checkbox" data-coche="favorisHaut"></label>
       <label class="coche"><span>Afficher les noms</span><input type="checkbox" data-coche="noms"></label>
       <label class="coche"><span>Afficher le type<small>Jeu Python, site web, musique...</small></span><input type="checkbox" data-coche="genres"></label>
-    </section>
-    <section id="page-identite">
-      <h4>Nom du launcher</h4><input id="nom" maxlength="30" aria-label="Nom du launcher">
-      <h4>Logo</h4><div class="ligne"><img id="logo-vu" alt=""><button id="logo-set" class="bouton">Choisir une image</button><button id="logo-clear" class="link">Enlever</button></div>
-      <h4>Bureau</h4><button id="launcher-shortcut" class="bouton">Mettre le launcher sur le bureau</button>
     </section>
     <section id="page-usage">
       <h4>Recherche rapide</h4><p>Une petite barre qui s'ouvre partout, tant que le launcher est ouvert ou réduit. Écris un jeu, un calcul (15% de 80), une conversion (10 miles en km), une page (agenda) ou une tâche (Maths pour vendredi). Dans le launcher, elle s'ouvre aussi avec Ctrl + K, ou Cmd + K sur Mac.</p>

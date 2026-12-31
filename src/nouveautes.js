@@ -1,5 +1,9 @@
 // Quoi de neuf : ce que montre la fenêtre après une mise à jour. La version la plus récente en premier.
 const NOUVEAUTES = [
+  ['0.41.0', 'Du rangement', [
+    ['Créer', 'Tout est au même endroit : partir d\'un modèle, poser les blocs ou demander à Claude.'],
+    ['Réglages', 'Le nom et le logo sont dans Apparence. La mise à jour et la réparation sont sous Aide.'],
+  ]],
   ['0.40.0', 'Réparer et dessiner', [
     ['Réparer', 'Une mise à jour ou un jeu ne marche plus ? Dans Réglages, clique sur Réparer pour remettre la version d\'avant.'],
     ['Un message pour Claude', 'Coche ce qui ne va pas : le launcher écrit le message, avec l\'erreur et le bon code.'],
