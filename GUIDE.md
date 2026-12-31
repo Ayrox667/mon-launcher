@@ -1,7 +1,7 @@
 # Mode d'emploi : changer ton launcher avec GitHub et Claude gratuit
 
 ## Le plus simple : depuis le launcher
-1. Dans le launcher : **Centre IA**, puis **Le launcher**. La première fois, choisis le dossier que GitHub Desktop a créé.
+1. Dans le launcher : **Créer**, puis **Le launcher**. La première fois, choisis le dossier que GitHub Desktop a créé.
 2. Écris ce que tu veux, choisis ce que ça concerne, puis **Copier et ouvrir Claude**.
 3. Colle la demande dans Claude, glisse les fichiers et télécharge la réponse. Le launcher la trouve, la vérifie et range chaque fichier à sa place.
 4. **Ouvrir GitHub Desktop** : colle le message, **Commit to main**, puis **Push origin**.
